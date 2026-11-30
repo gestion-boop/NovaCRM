@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
-import { Contact } from '@/types';
+import { Contact, AutreContact } from '@/types';
 import { useAuth } from '@/context/AuthContext';
 import { toValidUuidOrNull, getAssignedUserIdAsUuid } from '@/data/teamMembers';
 import { ajouterDevant, contactProvisoire, remplacerParId, retirerParId } from '@/lib/peintureImmediate';
@@ -64,6 +64,21 @@ export function matchesAgency(
   }
 
   return contactAgencyId === targetAgencyId;
+}
+
+function lireAutresContacts(brut: unknown): AutreContact[] | undefined {
+  if (!Array.isArray(brut)) return undefined;
+  const liste = brut
+    .filter((c): c is Record<string, unknown> => !!c && typeof c === 'object')
+    .map((c, i) => ({
+      id: typeof c.id === 'string' && c.id ? c.id : `autre-${i}`,
+      relation: typeof c.relation === 'string' ? c.relation : '',
+      firstName: typeof c.firstName === 'string' ? c.firstName : undefined,
+      lastName: typeof c.lastName === 'string' ? c.lastName : undefined,
+      phone: typeof c.phone === 'string' ? c.phone : undefined,
+      email: typeof c.email === 'string' ? c.email : undefined,
+    }));
+  return liste.length > 0 ? liste : undefined;
 }
 
 export function supabaseLeadToContact(item: Record<string, unknown>): Contact {
@@ -144,6 +159,7 @@ export function supabaseLeadToContact(item: Record<string, unknown>): Contact {
     // Lien Vendeur ↔ Acquéreur (7 septembre, ImmoSphera Transactions V2) :
     // `leads.linked_lead_id`, référence vers une autre fiche `leads`.
     linkedLeadId: (item.linked_lead_id as string) || undefined,
+    autresContacts: lireAutresContacts((item.company as Record<string, unknown> | null)?.autres_contacts),
     companyName: ((item.company as Record<string, unknown> | null)?.name as string) || undefined,
     companyAddress: ((item.company as Record<string, unknown> | null)?.address as string) || undefined,
     companySiret: ((item.company as Record<string, unknown> | null)?.siret as string) || undefined,
@@ -457,7 +473,7 @@ export const useContacts = () => {
         ['companySiret', 'siret'],
         ['companyRole', 'role'],
       ];
-      if (clesSociete.some(([champ]) => updates[champ] !== undefined)) {
+      if (updates.autresContacts !== undefined || clesSociete.some(([champ]) => updates[champ] !== undefined)) {
         const { data: ligne } = await supabase
           .from('leads')
           .select('company')
@@ -467,6 +483,9 @@ export const useContacts = () => {
         const fusion: Record<string, unknown> = { ...existant };
         for (const [champ, cle] of clesSociete) {
           if (updates[champ] !== undefined) fusion[cle] = (updates[champ] as string) || null;
+        }
+        if (updates.autresContacts !== undefined) {
+          fusion.autres_contacts = updates.autresContacts.length > 0 ? updates.autresContacts : null;
         }
         patch.company = fusion;
       }

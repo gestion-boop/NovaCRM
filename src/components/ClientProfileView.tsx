@@ -1,3 +1,4 @@
+import { AutresContacts } from '@/components/AutresContacts';
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -2952,6 +2953,12 @@ export default function ClientProfileView({
                 )}
               </div>
             </div>
+
+            <AutresContacts
+              contacts={client.autresContacts || []}
+              onMail={clicMailCrm}
+              onChange={async (liste) => { await updateContact.mutateAsync({ id: client.id, updates: { autresContacts: liste } }); }}
+            />
 
             {(client.revenus || client.apport || client.credits || client.contractType || client.projectType) && (
               <div className="flex flex-wrap gap-1.5 pt-1 border-t border-[#F7BC5F]/15 text-[11px]">

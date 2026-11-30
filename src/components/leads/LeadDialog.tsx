@@ -334,13 +334,19 @@ export const LeadDialog = ({
       } else {
         payload.company = null;
       }
+      // Les autres contacts de la fiche (colonne company.autres_contacts) ne
+      // sont pas éditables ici : on les conserve pour ne pas les effacer.
+      const autresContacts = lead?.company?.autres_contacts;
+      if (Array.isArray(autresContacts) && autresContacts.length > 0) {
+        payload.company = { ...(payload.company || {}), autres_contacts: autresContacts };
+      }
       // Attribution : super_admin peut choisir, sinon par défaut = créateur
       if (isSuperAdmin && form.assigned_to) {
         payload.assigned_to = form.assigned_to;
       }
       return payload;
     },
-    [form, activeAgency, isSuperAdmin],
+    [form, activeAgency, isSuperAdmin, lead],
   );
 
   const submit = async (e: React.FormEvent) => {

@@ -1,4 +1,17 @@
+/** Personne supplémentaire rattachée à une fiche client (conjoint, parent, notaire…). */
+export interface AutreContact {
+  id: string;
+  /** « À qui » correspond ce contact : relation ou rôle saisi librement. */
+  relation: string;
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+  email?: string;
+}
+
 export interface Contact {
+  /** Autres personnes à joindre pour ce dossier (colonne JSON `leads.company.autres_contacts`). */
+  autresContacts?: AutreContact[];
   id: string;
   name: string;
   email: string;
