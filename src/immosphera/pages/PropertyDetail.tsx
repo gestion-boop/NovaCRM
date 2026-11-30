@@ -919,7 +919,7 @@ export default function PropertyDetail() {
             <Button
               variant="outline"
               size="sm"
-              className="w-full border-[#F7BC5F]/70 hover:border-[#F7BC5F] hover:bg-[#F7BC5F]/10"
+              className="w-full border-[#F7BC5F]/70 !text-[#F9C977] transition-colors hover:!border-[#F7BC5F] hover:!bg-[#F7BC5F] hover:!text-[#071317]"
               onClick={() => {
                 setTourShareType("giraffe360");
                 setTourShareOpen(true);
