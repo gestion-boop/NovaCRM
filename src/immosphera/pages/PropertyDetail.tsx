@@ -887,23 +887,6 @@ export default function PropertyDetail() {
               <ExternalLink className="h-4 w-4" />
             </a>
           )}
-          {/* La visite virtuelle est désormais dans la galerie principale
-              (en 1ère position, à la place de la photo de couverture) —
-              on garde ici uniquement le partage du lien temporaire. */}
-          {property.virtual_tour_url && user && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full"
-              onClick={() => {
-                setTourShareType("giraffe360");
-                setTourShareOpen(true);
-              }}
-            >
-              <Clock className="mr-2 h-3.5 w-3.5" /> Partager le lien temporaire
-            </Button>
-          )}
-
           {property.price && (
             <div className="text-3xl font-black text-primary">
               {new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(
@@ -928,6 +911,25 @@ export default function PropertyDetail() {
               </Button>
             </a>
           )}
+          {/* La visite virtuelle est désormais dans la galerie principale
+              (en 1ère position, à la place de la photo de couverture) —
+              on garde ici uniquement le partage du lien temporaire. */}
+          {property.virtual_tour_url && user && (
+            <div className="pt-2 mt-1 border-t border-white/10">
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full border-[#F7BC5F]/70 hover:border-[#F7BC5F] hover:bg-[#F7BC5F]/10"
+              onClick={() => {
+                setTourShareType("giraffe360");
+                setTourShareOpen(true);
+              }}
+            >
+              <Clock className="mr-2 h-3.5 w-3.5" /> Partager le lien temporaire
+            </Button>
+            </div>
+          )}
+
         </div>
       </div>
 
