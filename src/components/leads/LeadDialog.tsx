@@ -340,6 +340,10 @@ export const LeadDialog = ({
       if (Array.isArray(autresContacts) && autresContacts.length > 0) {
         payload.company = { ...(payload.company || {}), autres_contacts: autresContacts };
       }
+      const coordonneesSupp = lead?.company?.coordonnees_supp;
+      if (Array.isArray(coordonneesSupp) && coordonneesSupp.length > 0) {
+        payload.company = { ...(payload.company || {}), coordonnees_supp: coordonneesSupp };
+      }
       // Attribution : super_admin peut choisir, sinon par défaut = créateur
       if (isSuperAdmin && form.assigned_to) {
         payload.assigned_to = form.assigned_to;

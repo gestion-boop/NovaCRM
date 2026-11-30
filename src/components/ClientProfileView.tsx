@@ -1,3 +1,4 @@
+import { CoordonneesSupp } from '@/components/CoordonneesSupp';
 import { AutresContacts } from '@/components/AutresContacts';
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -2954,6 +2955,11 @@ export default function ClientProfileView({
               </div>
             </div>
 
+            <CoordonneesSupp
+              coordonnees={client.coordonneesSupp || []}
+              onMail={clicMailCrm}
+              onChange={async (liste) => { await updateContact.mutateAsync({ id: client.id, updates: { coordonneesSupp: liste } }); }}
+            />
             <AutresContacts
               contacts={client.autresContacts || []}
               onMail={clicMailCrm}

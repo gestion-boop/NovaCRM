@@ -1,3 +1,11 @@
+/** Numéro ou e-mail supplémentaire du contact principal (« Pro », « Perso »…). */
+export interface CoordonneeSupp {
+  id: string;
+  type: 'phone' | 'email';
+  label: string;
+  value: string;
+}
+
 /** Personne supplémentaire rattachée à une fiche client (conjoint, parent, notaire…). */
 export interface AutreContact {
   id: string;
@@ -12,6 +20,8 @@ export interface AutreContact {
 export interface Contact {
   /** Autres personnes à joindre pour ce dossier (colonne JSON `leads.company.autres_contacts`). */
   autresContacts?: AutreContact[];
+  /** Autres numéros et e-mails du contact principal (colonne JSON `leads.company.coordonnees_supp`). */
+  coordonneesSupp?: CoordonneeSupp[];
   id: string;
   name: string;
   email: string;
