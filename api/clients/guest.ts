@@ -27,6 +27,13 @@ const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
  * publique par nature (page de connexion, avant toute authentification).
  */
 export default async function handler(req: any, res: any) {
+  // Réponse aux pré-requêtes du navigateur (formulaire de la carte de visite
+  // hébergé sur un autre domaine).
+  if (req.method === 'OPTIONS') {
+    poserCors(res);
+    res.status(204).end();
+    return;
+  }
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Méthode non autorisée.' });
     return;
@@ -34,6 +41,8 @@ export default async function handler(req: any, res: any) {
 
   try {
     const action = String(req.body?.action || '');
+
+    if (action === 'capture-lead') return handleCaptureLead(req, res);
 
     if (action === 'upload-document') return handleUploadDocument(req, res);
     if (action === 'request-login-link') return handleRequestLoginLink(req, res);
@@ -302,4 +311,162 @@ async function handleRequestLoginLink(req: any, res: any) {
 
   // Toujours la même réponse, que l'e-mail existe ou non / ait été envoyé ou non.
   res.status(200).json(genericResponse);
+}
+
+// ─── Carte de visite digitale → nouvelle fiche dans le CRM ───────────────────
+//
+// POST /api/clients/guest  { action: 'capture-lead', ... }
+// Public par nature (le visiteur de la carte n'a pas de compte) : protégé par
+// une clé partagée (CARTE_VISITE_CLE), un champ piège anti-robot, des contrôles
+// de format et une limite de fréquence par adresse IP.
+//
+// Champs : cle*, conseillerId (identifiant du collaborateur propriétaire de la
+// carte), agencyId (si le collaborateur est dans plusieurs sociétés),
+// prenom, nom, telephone, email, message, website (piège : doit rester vide).
+// Au moins un téléphone OU un e-mail est exigé.
+
+const CORS_ORIGINES = (process.env.CARTE_VISITE_ORIGINES || '*').split(',').map((o) => o.trim()).filter(Boolean);
+
+function poserCors(res: any, origin?: string) {
+  const autorise = CORS_ORIGINES.includes('*') ? '*' : origin && CORS_ORIGINES.includes(origin) ? origin : CORS_ORIGINES[0] || '';
+  res.setHeader('Access-Control-Allow-Origin', autorise);
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Vary', 'Origin');
+}
+
+const passages = new Map<string, number[]>();
+function tropDeDemandes(ip: string): boolean {
+  const maintenant = Date.now();
+  const recentes = (passages.get(ip) || []).filter((t) => maintenant - t < 10 * 60 * 1000);
+  recentes.push(maintenant);
+  passages.set(ip, recentes);
+  return recentes.length > 5;
+}
+
+// Retire les caractères de contrôle (saisie malveillante ou copier-coller sale).
+const nettoyer = (v: unknown, max: number) =>
+  Array.from(String(v ?? ''))
+    .map((c) => (c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127 ? ' ' : c))
+    .join('')
+    .trim()
+    .slice(0, max);
+
+async function handleCaptureLead(req: any, res: any) {
+  poserCors(res, req.headers?.origin);
+  const cleAttendue = process.env.CARTE_VISITE_CLE || '';
+  if (!cleAttendue) {
+    res.status(500).json({ ok: false, error: 'Réception des cartes non configurée (CARTE_VISITE_CLE manquante côté serveur).' });
+    return;
+  }
+  const body = req.body || {};
+  if (String(body.cle || '') !== cleAttendue) {
+    res.status(401).json({ ok: false, error: 'Clé invalide.' });
+    return;
+  }
+  // Champ piège : un robot le remplit, un humain ne le voit pas. On répond OK
+  // sans rien créer pour ne pas l'informer.
+  if (nettoyer(body.website, 200)) {
+    res.status(200).json({ ok: true });
+    return;
+  }
+  const ip = String(req.headers?.['x-forwarded-for'] || '').split(',')[0].trim() || 'inconnue';
+  if (tropDeDemandes(ip)) {
+    res.status(429).json({ ok: false, error: 'Trop de demandes, réessayez dans quelques minutes.' });
+    return;
+  }
+
+  const prenom = nettoyer(body.prenom ?? body.firstName, 80);
+  const nom = nettoyer(body.nom ?? body.lastName, 80);
+  const telephone = nettoyer(body.telephone ?? body.phone, 30);
+  const email = nettoyer(body.email, 160).toLowerCase();
+  const message = nettoyer(body.message ?? body.description, 2000);
+
+  if (!telephone && !email) {
+    res.status(400).json({ ok: false, error: 'Indiquez au moins un téléphone ou une adresse e-mail.' });
+    return;
+  }
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    res.status(400).json({ ok: false, error: 'Adresse e-mail invalide.' });
+    return;
+  }
+  if (telephone && !/^[+\d\s().-]{6,30}$/.test(telephone)) {
+    res.status(400).json({ ok: false, error: 'Numéro de téléphone invalide.' });
+    return;
+  }
+
+  // Collaborateur propriétaire de la carte (celui qui recevra la fiche).
+  const conseillerId = nettoyer(body.conseillerId || process.env.CARTE_VISITE_CONSEILLER_DEFAUT, 64);
+  if (!/^[0-9a-f-]{36}$/i.test(conseillerId)) {
+    res.status(400).json({ ok: false, error: 'Collaborateur de la carte non précisé.' });
+    return;
+  }
+  const { data: profil } = await supabaseAdmin
+    .from('profiles')
+    .select('id, full_name, is_active')
+    .eq('id', conseillerId)
+    .maybeSingle();
+  if (!profil || (profil as any).is_active === false) {
+    res.status(404).json({ ok: false, error: 'Collaborateur introuvable.' });
+    return;
+  }
+  const { data: societes } = await supabaseAdmin.from('agency_members').select('agency_id').eq('user_id', conseillerId);
+  const idsSocietes = ((societes as { agency_id: string }[]) || []).map((m) => m.agency_id);
+  const demandee = nettoyer(body.agencyId, 64);
+  const agencyId = demandee && idsSocietes.includes(demandee) ? demandee : idsSocietes[0];
+  if (!agencyId) {
+    res.status(404).json({ ok: false, error: "Ce collaborateur n'est rattaché à aucune société." });
+    return;
+  }
+
+  const maintenant = new Date().toISOString();
+  const dateFr = new Date().toLocaleString('fr-FR', { timeZone: 'Europe/Paris' });
+  const note = `À CONTACTER — demande reçue via la carte de visite digitale le ${dateFr}.` + (message ? `\n${message}` : '');
+
+  // Déjà connu (même e-mail ou même téléphone dans la société) : on ajoute la
+  // demande à la fiche existante plutôt que de créer un doublon.
+  let existante: { id: string; comments: string | null } | undefined;
+  if (email) {
+    const { data } = await supabaseAdmin.from('leads').select('id, comments').eq('agency_id', agencyId).eq('email', email).limit(1);
+    existante = (data as { id: string; comments: string | null }[] | null)?.[0];
+  }
+  if (!existante && telephone) {
+    const { data } = await supabaseAdmin.from('leads').select('id, comments').eq('agency_id', agencyId).eq('phone', telephone).limit(1);
+    existante = (data as { id: string; comments: string | null }[] | null)?.[0];
+  }
+  if (existante) {
+    const { error: errMaj } = await supabaseAdmin
+      .from('leads')
+      .update({ comments: [existante.comments, note].filter(Boolean).join('\n\n'), updated_at: maintenant })
+      .eq('id', existante.id);
+    if (errMaj) {
+      res.status(500).json({ ok: false, error: "Impossible d'enregistrer la demande." });
+      return;
+    }
+    res.status(200).json({ ok: true, existante: true });
+    return;
+  }
+
+  const nomComplet = [prenom, nom].filter(Boolean).join(' ') || email || telephone || 'Contact carte de visite';
+  const { error } = await supabaseAdmin.from('leads').insert({
+    full_name: nomComplet,
+    first_name: prenom || null,
+    last_name: nom || null,
+    email: email || null,
+    phone: telephone || null,
+    agency_id: agencyId,
+    created_by: conseillerId,
+    assigned_to: conseillerId,
+    source: 'Carte de visite digitale',
+    temperature: 'froid',
+    comments: note,
+    created_at: maintenant,
+    updated_at: maintenant,
+  });
+  if (error) {
+    console.error('[capture-lead] insertion impossible :', error);
+    res.status(500).json({ ok: false, error: "Impossible d'enregistrer la demande." });
+    return;
+  }
+  res.status(200).json({ ok: true });
 }
