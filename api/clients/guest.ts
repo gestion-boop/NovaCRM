@@ -360,7 +360,8 @@ async function handleCaptureLead(req: any, res: any) {
     return;
   }
   const body = req.body || {};
-  if (String(body.cle || '') !== cleAttendue) {
+  if (String(body.cle || '').trim() !== cleAttendue.trim()) {
+    console.warn('[capture-lead] clé refusée');
     res.status(401).json({ ok: false, error: 'Clé invalide.' });
     return;
   }
@@ -395,21 +396,29 @@ async function handleCaptureLead(req: any, res: any) {
     return;
   }
 
-  // Collaborateur propriétaire de la carte (celui qui recevra la fiche).
-  const conseillerId = nettoyer(body.conseillerId || process.env.CARTE_VISITE_CONSEILLER_DEFAUT, 64);
-  if (!/^[0-9a-f-]{36}$/i.test(conseillerId)) {
-    res.status(400).json({ ok: false, error: 'Collaborateur de la carte non précisé.' });
+  // Collaborateur propriétaire de la carte (celui qui recevra la fiche) :
+  // identifiant (UUID) OU, plus simple à brancher, son adresse e-mail dans le CRM.
+  const brutConseiller = nettoyer(body.conseillerId || body.conseillerEmail || process.env.CARTE_VISITE_CONSEILLER_DEFAUT, 160);
+  let profil: { id: string; full_name?: string | null; is_active?: boolean | null } | null = null;
+  if (/^[0-9a-f-]{36}$/i.test(brutConseiller)) {
+    const { data } = await supabaseAdmin.from('profiles').select('id, full_name, is_active').eq('id', brutConseiller).maybeSingle();
+    profil = data as typeof profil;
+  } else if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(brutConseiller)) {
+    // ilike sans joker : on neutralise % et _ avant la recherche insensible à la casse.
+    const exact = brutConseiller.replace(/[\\%_]/g, (c) => `\\${c}`);
+    const { data } = await supabaseAdmin.from('profiles').select('id, full_name, is_active').ilike('email', exact).limit(1);
+    profil = ((data as unknown as NonNullable<typeof profil>[]) || [])[0] ?? null;
+  } else {
+    console.warn('[capture-lead] collaborateur non précisé ou illisible');
+    res.status(400).json({ ok: false, error: 'Collaborateur de la carte non précisé (conseillerId ou conseillerEmail).' });
     return;
   }
-  const { data: profil } = await supabaseAdmin
-    .from('profiles')
-    .select('id, full_name, is_active')
-    .eq('id', conseillerId)
-    .maybeSingle();
-  if (!profil || (profil as any).is_active === false) {
+  if (!profil || profil.is_active === false) {
+    console.warn('[capture-lead] collaborateur introuvable ou inactif');
     res.status(404).json({ ok: false, error: 'Collaborateur introuvable.' });
     return;
   }
+  const conseillerId = profil.id;
   const { data: societes } = await supabaseAdmin.from('agency_members').select('agency_id').eq('user_id', conseillerId);
   const idsSocietes = ((societes as { agency_id: string }[]) || []).map((m) => m.agency_id);
   const demandee = nettoyer(body.agencyId, 64);
@@ -443,6 +452,7 @@ async function handleCaptureLead(req: any, res: any) {
       res.status(500).json({ ok: false, error: "Impossible d'enregistrer la demande." });
       return;
     }
+    console.log('[capture-lead] demande ajoutée à une fiche existante', existante.id);
     res.status(200).json({ ok: true, existante: true });
     return;
   }
@@ -468,5 +478,6 @@ async function handleCaptureLead(req: any, res: any) {
     res.status(500).json({ ok: false, error: "Impossible d'enregistrer la demande." });
     return;
   }
+  console.log('[capture-lead] fiche créée pour', conseillerId, 'société', agencyId);
   res.status(200).json({ ok: true });
 }

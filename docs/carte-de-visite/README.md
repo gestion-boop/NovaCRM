@@ -10,7 +10,7 @@ de la carte. Le visiteur n'a pas besoin de compte.
 |---|---|---|
 | `CARTE_VISITE_CLE` | Clé partagée entre la carte et le CRM (à inventer : 30+ caractères au hasard). | `k9XmP2…` |
 | `CARTE_VISITE_ORIGINES` | (facultatif) Domaines autorisés à appeler le CRM, séparés par des virgules. Sans valeur, tous les domaines sont acceptés. | `https://carte.novavisio.fr` |
-| `CARTE_VISITE_CONSEILLER_DEFAUT` | (facultatif) Identifiant du collaborateur qui reçoit la fiche si la carte n'en précise pas. | `4f6eea64-…` |
+| `CARTE_VISITE_CONSEILLER_DEFAUT` | (facultatif) Identifiant ou e-mail du collaborateur qui reçoit la fiche si la carte n'en précise pas. | `4f6eea64-…` |
 
 `SUPABASE_SERVICE_ROLE_KEY` est déjà configurée (utilisée par les autres routes).
 Après avoir ajouté les variables, redéployer.
@@ -24,7 +24,7 @@ Content-Type: application/json
 {
   "action": "capture-lead",
   "cle": "<CARTE_VISITE_CLE>",
-  "conseillerId": "<identifiant du collaborateur propriétaire de la carte>",
+  "conseillerEmail": "<e-mail du collaborateur dans le CRM>",   // ou "conseillerId": "<UUID>"
   "prenom": "Marie",
   "nom": "Dupont",
   "telephone": "06 12 34 56 78",
