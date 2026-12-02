@@ -369,7 +369,7 @@ async function prevenirConseiller(opts: {
   try {
     const { error } = await supabaseAdmin.from('notifications').insert({
       user_id: opts.conseillerId,
-      type: 'lead_assigned',
+      type: 'carte_visite_contact',
       title: titre,
       body: corps,
       link: lien,
@@ -471,8 +471,27 @@ async function handleCaptureLead(req: any, res: any) {
   const conseillerId = profil.id;
   const { data: societes } = await supabaseAdmin.from('agency_members').select('agency_id').eq('user_id', conseillerId);
   const idsSocietes = ((societes as { agency_id: string }[]) || []).map((m) => m.agency_id);
+  // Société de la fiche : celle demandée par la carte si le collaborateur en
+  // fait partie ; sinon celle où il travaille le plus (fiches récentes qu'il a
+  // créées ou qui lui sont attribuées) ; sinon la première. La liste des
+  // clients et la clochette ne montrent que la société ACTIVE de la personne :
+  // une fiche rangée dans une autre société serait invisible pour elle.
   const demandee = nettoyer(body.agencyId, 64);
-  const agencyId = demandee && idsSocietes.includes(demandee) ? demandee : idsSocietes[0];
+  let agencyId: string | undefined = demandee && idsSocietes.includes(demandee) ? demandee : undefined;
+  if (!agencyId && idsSocietes.length > 1) {
+    const { data: recentes } = await supabaseAdmin
+      .from('leads')
+      .select('agency_id')
+      .or(`created_by.eq.${conseillerId},assigned_to.eq.${conseillerId}`)
+      .order('created_at', { ascending: false })
+      .limit(200);
+    const decompte = new Map<string, number>();
+    ((recentes as { agency_id: string }[]) || []).forEach((l) => {
+      if (idsSocietes.includes(l.agency_id)) decompte.set(l.agency_id, (decompte.get(l.agency_id) || 0) + 1);
+    });
+    agencyId = Array.from(decompte.entries()).sort((a, b) => b[1] - a[1])[0]?.[0];
+  }
+  if (!agencyId) agencyId = idsSocietes[0];
   if (!agencyId) {
     res.status(404).json({ ok: false, error: "Ce collaborateur n'est rattaché à aucune société." });
     return;

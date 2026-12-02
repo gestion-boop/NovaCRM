@@ -656,7 +656,7 @@ export const NotificationsView: React.FC<
     // type ci-dessous et retombait sur le bucket 'support' par défaut — or
     // sur mobile, la clochette est volontairement réduite à 'chat'/'camera'
     // (voir plus bas), donc ce type disparaissait silencieusement.
-    if (['message', 'mention', 'shared_message', 'reaction', 'task_message', 'announcement', 'daily_summary', 'shared_note', 'shared_chat_message', 'client_message', 'confidential_questionnaire_completed', 'internal_task', 'internal_task_message'].includes(type)) {
+    if (['message', 'mention', 'shared_message', 'reaction', 'task_message', 'announcement', 'daily_summary', 'shared_note', 'shared_chat_message', 'client_message', 'confidential_questionnaire_completed', 'carte_visite_contact', 'internal_task', 'internal_task_message'].includes(type)) {
       return 'chat';
     }
     return 'support';
