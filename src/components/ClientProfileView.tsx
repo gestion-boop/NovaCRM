@@ -742,10 +742,25 @@ export default function ClientProfileView({
 
   // Dictée vocale rapide directement sur l'interface principale de la fiche client
   const [quickDictationOpen, setQuickDictationOpen] = useState(false);
+  const [quickReportMode, setQuickReportMode] = useState(false);
   const [quickDictationText, setQuickDictationText] = useState('');
   const [quickDictationListening, setQuickDictationListening] = useState(false);
   const [quickDictationSaving, setQuickDictationSaving] = useState(false);
   const quickRecognitionRef = React.useRef<any>(null);
+  const quickNoteInFlightRef = useRef(false);
+  useEffect(() => {
+    setQuickDictationOpen(false);
+    setQuickDictationText('');
+    setQuickDictationListening(false);
+    setQuickReportMode(false);
+    return () => {
+      const recognition = quickRecognitionRef.current;
+      if (!recognition) return;
+      recognition.onresult = recognition.onerror = recognition.onend = null;
+      quickRecognitionRef.current = null;
+      try { recognition.abort(); } catch { /* Microphone déjà arrêté. */ }
+    };
+  }, [client?.id]);
   const quickDicteeAccRef = React.useRef<((results: any) => string) | null>(null);
 
   // Dictée vocale directe dans le bloc "Commentaire" de la fiche client
@@ -2499,7 +2514,7 @@ export default function ClientProfileView({
   const stopQuickDictation = () => {
     if (quickRecognitionRef.current) {
       try {
-        quickRecognitionRef.current.onend = null;
+        quickRecognitionRef.current.onresult = quickRecognitionRef.current.onerror = quickRecognitionRef.current.onend = null;
         quickRecognitionRef.current.stop();
       } catch { /* ignore */ }
       quickRecognitionRef.current = null;
@@ -2535,23 +2550,31 @@ export default function ClientProfileView({
           setQuickDictationText(quickDicteeAccRef.current(event.results));
         }
       };
-      recognition.onerror = () => setQuickDictationListening(false);
+      recognition.onerror = (event: any) => {
+        setQuickDictationListening(false);
+        if (quickReportMode && event.error !== 'aborted' && event.error !== 'no-speech') {
+          toast.error("Dictée indisponible. Vous pouvez écrire votre compte rendu.");
+        }
+      };
       recognition.onend = () => setQuickDictationListening(false);
       recognition.start();
       quickRecognitionRef.current = recognition;
       setQuickDictationListening(true);
     } catch {
       setQuickDictationListening(false);
+      if (quickReportMode) toast.error("Impossible d’ouvrir le micro. Vous pouvez écrire votre compte rendu.");
     }
   };
 
   const saveQuickDictationAsNote = async () => {
-    if (!client || !currentUser || !quickDictationText.trim()) return;
+    if (!client || !currentUser || !quickDictationText.trim() || quickNoteInFlightRef.current) return;
+    if (quickReportMode && quickDictationListening) return;
+    quickNoteInFlightRef.current = true;
     stopQuickDictation();
     setQuickDictationSaving(true);
     try {
       const now = new Date().toISOString();
-      const title = `Dictée vocale du ${new Date().toLocaleDateString('fr-FR', {
+      const title = `${quickReportMode ? 'Compte rendu' : 'Dictée vocale'} du ${new Date().toLocaleDateString('fr-FR', {
         day: '2-digit',
         month: '2-digit',
         hour: '2-digit',
@@ -2570,11 +2593,12 @@ export default function ClientProfileView({
       setQuickDictationText('');
       setQuickDictationOpen(false);
       setActiveTab('notes');
-      toast.success('Note vocale enregistrée dans la fiche client.');
+      toast.success(quickReportMode ? 'Compte rendu enregistré dans les Notes de la fiche.' : 'Note vocale enregistrée dans la fiche client.');
       await loadNotes();
     } catch {
-      toast.error("Impossible d'enregistrer la note vocale.");
+      toast.error(quickReportMode ? 'Compte rendu non enregistré. Votre texte est conservé.' : "Impossible d'enregistrer la note vocale.");
     } finally {
+      quickNoteInFlightRef.current = false;
       setQuickDictationSaving(false);
     }
   };
@@ -3459,16 +3483,34 @@ export default function ClientProfileView({
               </div>
 
               <div className="flex items-center gap-1.5 flex-wrap">
+                {currentUser && (
+                  <button
+                    type="button"
+                    aria-expanded={quickDictationOpen && quickReportMode}
+                    aria-controls={quickDictationOpen ? 'client-quick-report' : undefined}
+                    onClick={() => {
+                      if (quickDictationOpen && quickReportMode) return;
+                      stopQuickDictation();
+                      setQuickReportMode(true);
+                      setQuickDictationOpen(true);
+                    }}
+                    className="md:hidden inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#F7BC5F]/35 bg-[#F7BC5F]/12 px-3 text-sm font-extrabold text-[#FAD592]"
+                  >
+                    <FileEdit className="h-4 w-4" aria-hidden="true" />
+                    Compte rendu
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => {
                     if (quickDictationOpen && !quickDictationListening) {
                       setQuickDictationOpen(false);
                     } else {
+                      setQuickReportMode(false);
                       toggleQuickDictation();
                     }
                   }}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm ${
+                  className={`hidden md:flex px-3 py-1.5 rounded-xl text-xs font-extrabold items-center gap-1.5 transition-all cursor-pointer shadow-sm ${
                     quickDictationListening
                       ? 'bg-rose-600 text-white animate-pulse shadow-[0_0_20px_rgba(225,29,72,0.5)]'
                       : quickDictationOpen
@@ -3548,7 +3590,7 @@ export default function ClientProfileView({
 
             {/* Tiroir de dictée vocale express directement dans la fiche */}
             {quickDictationOpen && (
-              <div className="p-3.5 rounded-2xl bg-black/45 border border-[#F7BC5F]/35 space-y-2.5 animate-fade-in">
+              <div id="client-quick-report" className="p-3.5 rounded-2xl bg-black/45 border border-[#F7BC5F]/35 space-y-2.5 animate-fade-in">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-bold text-white">
                     <span
@@ -3559,14 +3601,17 @@ export default function ClientProfileView({
                     <span>
                       {quickDictationListening
                         ? `Écoute vocale en cours pour ${client.name}…`
-                        : `Dictée vocale prête à être enregistrée dans la fiche de ${client.name}`}
+                        : quickReportMode
+                          ? `Compte rendu · ${client.name}`
+                          : `Dictée vocale prête à être enregistrée dans la fiche de ${client.name}`}
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => toggleQuickDictation()}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer ${
+                      disabled={quickDictationSaving}
+                      className={`${quickReportMode ? 'min-h-11 px-3' : 'px-2.5 py-1'} rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer disabled:opacity-40 ${
                         quickDictationListening
                           ? 'bg-rose-600 text-white'
                           : 'bg-white/10 hover:bg-white/15 text-slate-200'
@@ -3574,11 +3619,11 @@ export default function ClientProfileView({
                     >
                       {quickDictationListening ? (
                         <>
-                          <Square className="w-3 h-3 fill-current" /> Pause
+                          <Square className="w-3 h-3 fill-current" /> {quickReportMode ? "Arrêter" : "Pause"}
                         </>
                       ) : (
                         <>
-                          <Mic className="w-3 h-3" /> Reprendre micro
+                          <Mic className="w-3 h-3" /> {quickReportMode ? "Dicter" : "Reprendre micro"}
                         </>
                       )}
                     </button>
@@ -3588,7 +3633,9 @@ export default function ClientProfileView({
                         stopQuickDictation();
                         setQuickDictationOpen(false);
                       }}
-                      className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10"
+                      disabled={quickDictationSaving}
+                      className={`${quickReportMode ? 'min-h-11 min-w-11 grid place-items-center' : 'p-1'} rounded-lg text-slate-400 hover:text-white hover:bg-white/10 disabled:opacity-40`}
+                      aria-label={quickReportMode ? 'Fermer le compte rendu' : 'Fermer la dictée'}
                       title="Fermer"
                     >
                       <X className="w-4 h-4" />
@@ -3600,11 +3647,14 @@ export default function ClientProfileView({
                   rows={3}
                   value={quickDictationText}
                   onChange={(e) => setQuickDictationText(e.target.value)}
-                  placeholder="Parlez au micro ou tapez votre texte ici..."
-                  className="w-full p-3 rounded-xl bg-[#030d0f] border border-white/15 focus:border-[#F7BC5F] text-xs sm:text-sm text-white placeholder-slate-500 outline-none resize-y leading-relaxed"
+                  aria-label={quickReportMode ? 'Texte du compte rendu' : 'Texte dicté'}
+                  readOnly={quickReportMode && (quickDictationListening || quickDictationSaving)}
+                  placeholder={quickReportMode ? 'Écrivez ou dictez votre compte rendu…' : 'Parlez au micro ou tapez votre texte ici...'}
+                  className={`w-full p-3 rounded-xl bg-[#030d0f] border border-white/15 focus:border-[#F7BC5F] ${quickReportMode ? 'text-base' : 'text-xs sm:text-sm'} text-white placeholder-slate-500 outline-none resize-y leading-relaxed`}
                 />
 
                 <div className="flex items-center justify-end gap-2 flex-wrap">
+                  {!quickReportMode && (
                   <button
                     type="button"
                     disabled={quickDictationSaving || !quickDictationText.trim()}
@@ -3614,18 +3664,19 @@ export default function ClientProfileView({
                     <MessageSquare className="w-3.5 h-3.5 text-[#F7BC5F]" />
                     <span>Ajouter au Commentaire de la fiche</span>
                   </button>
+                  )}
                   <button
                     type="button"
-                    disabled={quickDictationSaving || !quickDictationText.trim()}
+                    disabled={quickDictationSaving || !quickDictationText.trim() || (quickReportMode && quickDictationListening)}
                     onClick={() => void saveQuickDictationAsNote()}
-                    className="px-3.5 py-1.5 rounded-xl bg-[#F7BC5F] hover:bg-[#f9c977] text-slate-950 text-xs font-extrabold flex items-center gap-1.5 disabled:opacity-40 shadow-sm transition-all cursor-pointer"
+                    className={`px-3.5 py-1.5 rounded-xl bg-[#F7BC5F] hover:bg-[#f9c977] text-slate-950 text-xs font-extrabold flex items-center gap-1.5 disabled:opacity-40 shadow-sm transition-all cursor-pointer ${quickReportMode ? 'min-h-11' : ''}`}
                   >
                     {quickDictationSaving ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     ) : (
                       <FileEdit className="w-3.5 h-3.5" />
                     )}
-                    <span>Enregistrer dans les Notes du client</span>
+                    <span>{quickReportMode ? 'Enregistrer la note' : 'Enregistrer dans les Notes du client'}</span>
                   </button>
                 </div>
               </div>
