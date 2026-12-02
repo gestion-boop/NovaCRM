@@ -352,6 +352,56 @@ const nettoyer = (v: unknown, max: number) =>
     .trim()
     .slice(0, max);
 
+// Prévient le propriétaire de la carte : notification dans la clochette + push
+// sur ses appareils. Au mieux : un échec ici ne doit jamais faire échouer la
+// réception de la demande.
+async function prevenirConseiller(opts: {
+  conseillerId: string;
+  agencyId: string;
+  leadId: string;
+  nom: string;
+  coordonnees: string;
+  existante: boolean;
+}) {
+  const titre = opts.existante ? 'Nouvelle demande depuis votre carte de visite' : 'Nouveau contact depuis votre carte de visite';
+  const corps = [opts.nom, opts.coordonnees].filter(Boolean).join(' — ');
+  const lien = `/clients/${opts.leadId}`;
+  try {
+    const { error } = await supabaseAdmin.from('notifications').insert({
+      user_id: opts.conseillerId,
+      type: 'lead_assigned',
+      title: titre,
+      body: corps,
+      link: lien,
+      entity_type: 'lead',
+      entity_id: opts.leadId,
+      agency_id: opts.agencyId,
+      is_read: false,
+    });
+    if (error) console.warn('[capture-lead] notification clochette impossible :', error.message);
+  } catch (e: any) {
+    console.warn('[capture-lead] notification clochette impossible :', e?.message || e);
+  }
+  try {
+    if (!SUPABASE_URL || !SERVICE_ROLE_KEY) return;
+    const r = await fetch(`${SUPABASE_URL}/functions/v1/send-push`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        user_ids: [opts.conseillerId],
+        title: titre,
+        message: corps,
+        url: lien,
+        tag: `carte-${opts.leadId}`,
+        badgeType: 'lead',
+      }),
+    });
+    if (!r.ok) console.warn('[capture-lead] push impossible, statut', r.status);
+  } catch (e: any) {
+    console.warn('[capture-lead] push impossible :', e?.message || e);
+  }
+}
+
 async function handleCaptureLead(req: any, res: any) {
   poserCors(res, req.headers?.origin);
   const cleAttendue = process.env.CARTE_VISITE_CLE || '';
@@ -453,12 +503,17 @@ async function handleCaptureLead(req: any, res: any) {
       return;
     }
     console.log('[capture-lead] demande ajoutée à une fiche existante', existante.id);
+    await prevenirConseiller({
+      conseillerId, agencyId, leadId: existante.id, existante: true,
+      nom: [prenom, nom].filter(Boolean).join(' '),
+      coordonnees: [telephone, email].filter(Boolean).join(' · '),
+    });
     res.status(200).json({ ok: true, existante: true });
     return;
   }
 
   const nomComplet = [prenom, nom].filter(Boolean).join(' ') || email || telephone || 'Contact carte de visite';
-  const { error } = await supabaseAdmin.from('leads').insert({
+  const { data: creee, error } = await supabaseAdmin.from('leads').insert({
     full_name: nomComplet,
     first_name: prenom || null,
     last_name: nom || null,
@@ -472,12 +527,19 @@ async function handleCaptureLead(req: any, res: any) {
     comments: note,
     created_at: maintenant,
     updated_at: maintenant,
-  });
+  }).select('id').single();
   if (error) {
     console.error('[capture-lead] insertion impossible :', error);
     res.status(500).json({ ok: false, error: "Impossible d'enregistrer la demande." });
     return;
   }
   console.log('[capture-lead] fiche créée pour', conseillerId, 'société', agencyId);
+  if (creee?.id) {
+    await prevenirConseiller({
+      conseillerId, agencyId, leadId: creee.id, existante: false,
+      nom: [prenom, nom].filter(Boolean).join(' '),
+      coordonnees: [telephone, email].filter(Boolean).join(' · '),
+    });
+  }
   res.status(200).json({ ok: true });
 }
