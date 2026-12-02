@@ -2697,6 +2697,117 @@ export default function ClientProfileView({
   );
 
   const agency = AGENCIES.find(a => a.id === client.agencyId);
+  const currentStageName = stages[currentStageIndex]?.name;
+  const phoneLink = String(client.phone ?? '').replace(/[^+\d]/g, '');
+  const nextTask = clientTasks
+    .filter(task => !task.completed && task.dueDate && Number.isFinite(Date.parse(task.dueDate)))
+    .sort((a, b) => Date.parse(a.dueDate) - Date.parse(b.dueDate))[0];
+  const nextTaskDate = nextTask ? getTaskDateStatus(nextTask.dueDate) : null;
+  const nextTaskLabel = nextTask && nextTaskDate
+    ? nextTaskDate.status === 'overdue' ? 'En retard'
+      : nextTaskDate.status === 'today' ? 'Aujourd’hui'
+      : nextTaskDate.status === 'upcoming' ? 'Demain'
+      : new Date(`${nextTask.dueDate.split('T')[0]}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+    : null;
+  const startQuickReport = () => {
+    if (quickDictationOpen && quickReportMode) return;
+    stopQuickDictation();
+    setQuickReportMode(true);
+    setQuickDictationOpen(true);
+  };
+
+  const quickNoteEditor = quickDictationOpen ? (
+    <div id="client-quick-report" className="p-3.5 rounded-2xl bg-black/45 border border-[#F7BC5F]/35 space-y-2.5 animate-fade-in">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-xs font-bold text-white">
+          <span
+            className={`w-2.5 h-2.5 rounded-full ${
+              quickDictationListening ? 'bg-rose-500 animate-ping' : 'bg-[#F7BC5F]'
+            }`}
+          />
+          <span>
+            {quickDictationListening
+              ? `Écoute vocale en cours pour ${client.name}…`
+              : quickReportMode
+                ? `Compte rendu · ${client.name}`
+                : `Dictée vocale prête à être enregistrée dans la fiche de ${client.name}`}
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => toggleQuickDictation()}
+            disabled={quickDictationSaving}
+            className={`${quickReportMode ? 'min-h-11 px-3' : 'px-2.5 py-1'} rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer disabled:opacity-40 ${
+              quickDictationListening
+                ? 'bg-rose-600 text-white'
+                : 'bg-white/10 hover:bg-white/15 text-slate-200'
+            }`}
+          >
+            {quickDictationListening ? (
+              <>
+                <Square className="w-3 h-3 fill-current" /> {quickReportMode ? "Arrêter" : "Pause"}
+              </>
+            ) : (
+              <>
+                <Mic className="w-3 h-3" /> {quickReportMode ? "Dicter" : "Reprendre micro"}
+              </>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              stopQuickDictation();
+              setQuickDictationOpen(false);
+            }}
+            disabled={quickDictationSaving}
+            className={`${quickReportMode ? 'min-h-11 min-w-11 grid place-items-center' : 'p-1'} rounded-lg text-slate-400 hover:text-white hover:bg-white/10 disabled:opacity-40`}
+            aria-label={quickReportMode ? 'Fermer le compte rendu' : 'Fermer la dictée'}
+            title="Fermer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      <textarea
+        rows={3}
+        value={quickDictationText}
+        onChange={(e) => setQuickDictationText(e.target.value)}
+        aria-label={quickReportMode ? 'Texte du compte rendu' : 'Texte dicté'}
+        readOnly={quickReportMode && (quickDictationListening || quickDictationSaving)}
+        placeholder={quickReportMode ? 'Écrivez ou dictez votre compte rendu…' : 'Parlez au micro ou tapez votre texte ici...'}
+        className={`w-full p-3 rounded-xl bg-[#030d0f] border border-white/15 focus:border-[#F7BC5F] ${quickReportMode ? 'text-base' : 'text-xs sm:text-sm'} text-white placeholder-slate-500 outline-none resize-y leading-relaxed`}
+      />
+
+      <div className="flex items-center justify-end gap-2 flex-wrap">
+        {!quickReportMode && (
+        <button
+          type="button"
+          disabled={quickDictationSaving || !quickDictationText.trim()}
+          onClick={() => void saveQuickDictationAsComment()}
+          className="px-3 py-1.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-40 transition-all cursor-pointer"
+        >
+          <MessageSquare className="w-3.5 h-3.5 text-[#F7BC5F]" />
+          <span>Ajouter au Commentaire de la fiche</span>
+        </button>
+        )}
+        <button
+          type="button"
+          disabled={quickDictationSaving || !quickDictationText.trim() || (quickReportMode && quickDictationListening)}
+          onClick={() => void saveQuickDictationAsNote()}
+          className={`px-3.5 py-1.5 rounded-xl bg-[#F7BC5F] hover:bg-[#f9c977] text-slate-950 text-xs font-extrabold flex items-center gap-1.5 disabled:opacity-40 shadow-sm transition-all cursor-pointer ${quickReportMode ? 'min-h-11' : ''}`}
+        >
+          {quickDictationSaving ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          ) : (
+            <FileEdit className="w-3.5 h-3.5" />
+          )}
+          <span>{quickReportMode ? 'Enregistrer la note' : 'Enregistrer dans les Notes du client'}</span>
+        </button>
+      </div>
+    </div>
+  ) : null;
 
   return (
     // Signalé sur mobile : rien n'apparaissait après "Commentaires" (les
@@ -2758,7 +2869,7 @@ export default function ClientProfileView({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight truncate">{client.name}</h1>
+                <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight break-words">{client.name}</h1>
                 {client.type && (
                   <span className="px-2.5 py-0.5 rounded-lg bg-[#F7BC5F]/15 border border-[#F7BC5F]/35 text-[#FAD592] text-[11px] font-bold">
                     {client.type}
@@ -2787,6 +2898,12 @@ export default function ClientProfileView({
                 ) : null}
               </div>
 
+              {currentStageName && (
+                <span className="mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-lg border border-teal-300/25 bg-teal-400/10 px-2.5 py-1 text-xs font-bold text-teal-100">
+                  <span className="size-1.5 shrink-0 rounded-full bg-teal-300" aria-hidden="true" />
+                  <span className="break-words">{currentStageName}</span>
+                </span>
+              )}
               <div className="flex items-center gap-2.5 mt-1.5 flex-wrap">
                 {/* Sélecteur unique et interactif de température (Chaud / Tiède / Froid) */}
                 <div className="inline-flex items-center gap-1 rounded-full bg-black/35 border border-white/10 p-0.5">
@@ -2841,72 +2958,109 @@ export default function ClientProfileView({
             </div>
           </div>
 
-          {/* Boutons d'actions d'en-tête (sans doublons Nova/Dicter qui sont dans le cadre Copilote) */}
-          <div className="flex items-center gap-2 relative z-40 flex-wrap">
-            <button
-              onClick={() => setShowShareModal(true)}
-              aria-label={isSharedWithSomeone ? `Partagé (${shares.length})` : 'Partager'}
-              className={`px-4 py-2.5 max-sm:px-3 font-black text-xs rounded-xl flex items-center gap-2 shadow-lg hover:scale-[1.02] transition-all cursor-pointer ${
-                isSharedWithSomeone
-                  ? 'bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25'
-                  : 'bg-black/40 border border-[#144447]/60 text-slate-200 hover:bg-black/60'
-              }`}
-            >
-              <Share2 className="w-4 h-4 shrink-0" />
-              <span>{isSharedWithSomeone ? `Partagé (${shares.length})` : 'Partager'}</span>
-            </button>
-            <button
-              onClick={() => setShowActionsMenu((v) => !v)}
-              aria-label="Actions"
-              className="px-4 py-2.5 max-sm:px-3 bg-gradient-to-r from-[#c68e36] to-[#a36f20] hover:from-[#d49b3f] hover:to-[#b07b27] text-slate-950 font-black text-xs rounded-xl flex items-center gap-1.5 shadow-md border border-[#F7BC5F]/30 hover:scale-[1.02] transition-all cursor-pointer"
-            >
-              <Plus className="w-4 h-4 stroke-[3] shrink-0" />
-              <span>Actions</span>
-              <ChevronDown className="w-3.5 h-3.5 opacity-80" />
-            </button>
-
-            {showActionsMenu && (
-              <>
-                <div className="fixed inset-0 z-40" onClick={() => setShowActionsMenu(false)} />
-                <div className="absolute right-0 top-full mt-2 w-64 bg-[#081b1e]/98 backdrop-blur-xl border border-[#F7BC5F]/30 rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.85)] z-50 py-1.5 overflow-hidden divide-y divide-white/[0.04]">
-                  {[
-                    ...(estConseilsFinances ? [{ icon: ClipboardCheck, label: 'Questionnaire confidentiel', action: () => setShowQuestionnaireModal(true) }] : []),
-                    { icon: Landmark, label: 'Parcours Crédit', action: () => setShowParcoursCredit(true) },
-                    { icon: Calendar, label: 'Nouveau RDV/tâche', action: () => { setEditingTask(null); setShowTaskModal(true); } },
-                    { icon: MessageSquare, label: 'Nouvelle note', action: () => { setActiveTab('notes'); setShowNewNoteModal(true); } },
-                    { icon: Mail, label: 'Nouveau Mail', action: () => (onComposeMail ? onComposeMail(client.email || '') : toast.info('Ouvrez Mail depuis le menu latéral')) },
-                    { icon: Pencil, label: 'Modifier', action: () => setShowEditModal(true) },
-                    client.archivedAt
-                      ? { icon: ArchiveRestore, label: 'Désarchiver', action: () => void handleUnarchive() }
-                      : { icon: Archive, label: 'Archiver', action: () => setShowArchiveModal(true) },
-                  ].map((item) => (
-                    <button
-                      key={item.label}
-                      onClick={() => { item.action(); setShowActionsMenu(false); }}
-                      className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-semibold text-slate-200 hover:bg-[#F7BC5F]/15 hover:text-[#FAD592] text-left transition-colors cursor-pointer"
-                    >
-                      <item.icon className="w-4 h-4 text-[#F7BC5F] shrink-0" />
-                      <span>{item.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </>
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
+            {phoneLink && (
+              <a
+                href={`tel:${phoneLink}`}
+                title={client.phone}
+                className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-[#F7BC5F]/55 px-3 text-sm font-bold text-[#FAD592] transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F7BC5F] sm:flex-none"
+              >
+                <Phone className="size-4 shrink-0" aria-hidden="true" />
+                Appeler
+              </a>
             )}
+            {currentUser && (
+              <button
+                type="button"
+                aria-expanded={quickDictationOpen && quickReportMode}
+                aria-controls={quickDictationOpen && quickReportMode ? 'client-quick-report' : undefined}
+                onClick={startQuickReport}
+                className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#F7BC5F] px-3 text-sm font-extrabold text-slate-950 transition-colors hover:bg-[#FAD592] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F7BC5F] sm:flex-none"
+              >
+                <FileEdit className="size-4 shrink-0" aria-hidden="true" />
+                Compte rendu
+              </button>
+            )}
+            <div className="relative z-40 flex w-full flex-wrap items-center gap-2 sm:w-auto">
+              <button
+                onClick={() => setShowShareModal(true)}
+                aria-label={isSharedWithSomeone ? `Partagé (${shares.length})` : 'Partager'}
+                className={`px-4 py-2.5 max-sm:px-3 font-black text-xs rounded-xl flex items-center gap-2 shadow-lg hover:scale-[1.02] transition-all cursor-pointer ${
+                  isSharedWithSomeone
+                    ? 'bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25'
+                    : 'bg-black/40 border border-[#144447]/60 text-slate-200 hover:bg-black/60'
+                }`}
+              >
+                <Share2 className="w-4 h-4 shrink-0" />
+                <span>{isSharedWithSomeone ? `Partagé (${shares.length})` : 'Partager'}</span>
+              </button>
+              <button
+                onClick={() => setShowActionsMenu((v) => !v)}
+                aria-label="Actions"
+                className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-xs font-bold text-slate-200 transition-colors hover:bg-white/10"
+              >
+                <Plus className="w-4 h-4 stroke-[3] shrink-0" />
+                <span>Actions</span>
+                <ChevronDown className="w-3.5 h-3.5 opacity-80" />
+              </button>
+
+              {showActionsMenu && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setShowActionsMenu(false)} />
+                  <div className="absolute right-0 top-full mt-2 w-64 bg-[#081b1e]/98 backdrop-blur-xl border border-[#F7BC5F]/30 rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.85)] z-50 py-1.5 overflow-hidden divide-y divide-white/[0.04]">
+                    {[
+                      ...(estConseilsFinances ? [{ icon: ClipboardCheck, label: 'Questionnaire confidentiel', action: () => setShowQuestionnaireModal(true) }] : []),
+                      { icon: Landmark, label: 'Parcours Crédit', action: () => setShowParcoursCredit(true) },
+                      { icon: Calendar, label: 'Nouveau RDV/tâche', action: () => { setEditingTask(null); setShowTaskModal(true); } },
+                      { icon: MessageSquare, label: 'Nouvelle note', action: () => { setActiveTab('notes'); setShowNewNoteModal(true); } },
+                      { icon: Mail, label: 'Nouveau Mail', action: () => (onComposeMail ? onComposeMail(client.email || '') : toast.info('Ouvrez Mail depuis le menu latéral')) },
+                      { icon: Pencil, label: 'Modifier', action: () => setShowEditModal(true) },
+                      client.archivedAt
+                        ? { icon: ArchiveRestore, label: 'Désarchiver', action: () => void handleUnarchive() }
+                        : { icon: Archive, label: 'Archiver', action: () => setShowArchiveModal(true) },
+                    ].map((item) => (
+                      <button
+                        key={item.label}
+                        onClick={() => { item.action(); setShowActionsMenu(false); }}
+                        className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-semibold text-slate-200 hover:bg-[#F7BC5F]/15 hover:text-[#FAD592] text-left transition-colors cursor-pointer"
+                      >
+                        <item.icon className="w-4 h-4 text-[#F7BC5F] shrink-0" />
+                        <span>{item.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* Barre rapide Mobile : Coordonnées en 1 clic + Montant + bouton Déplier les détails */}
+        {quickReportMode && quickNoteEditor}
+
+        <button
+          type="button"
+          className="flex w-full items-center gap-3 rounded-xl border border-white/15 border-l-4 border-l-[#F7BC5F] bg-white/5 p-3 text-left transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F7BC5F] sm:px-4"
+          onClick={() => {
+            setEditingTask(nextTask ?? null);
+            setShowTaskModal(true);
+          }}
+        >
+          <Calendar className="size-5 shrink-0 text-[#F7BC5F]" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-semibold text-slate-300">Prochaine action</span>
+            <span className="block break-words font-bold text-white">{nextTask?.title || 'Planifier une action'}</span>
+          </span>
+          {nextTaskDate && (
+            <span className={`shrink-0 rounded-md px-2 py-1 text-xs font-semibold ${nextTaskDate.color === 'red' ? 'bg-rose-400/15 text-rose-200' : 'bg-white/10 text-slate-200'}`}>
+              {nextTaskLabel}
+            </span>
+          )}
+          <ChevronDown className="size-4 shrink-0 -rotate-90 text-slate-300" aria-hidden="true" />
+        </button>
+
+        {/* Barre rapide mobile : e-mail, montant et accès aux détails. */}
         <div className="flex lg:hidden flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.08]">
           <div className="flex items-center gap-2 flex-wrap min-w-0">
-            {client.phone && (
-              <a
-                href={`tel:${String(client.phone).replace(/[^+\d]/g, '')}`}
-                className="px-2.5 py-1.5 rounded-xl bg-black/35 border border-[#144447] text-xs font-bold text-[#F9C977] flex items-center gap-1.5"
-              >
-                <Phone className="w-3.5 h-3.5 text-[#F7BC5F]" />
-                <span>{client.phone}</span>
-              </a>
-            )}
             {client.email && (
               <a
                 href={`mailto:${client.email}`}
@@ -3483,23 +3637,6 @@ export default function ClientProfileView({
               </div>
 
               <div className="flex items-center gap-1.5 flex-wrap">
-                {currentUser && (
-                  <button
-                    type="button"
-                    aria-expanded={quickDictationOpen && quickReportMode}
-                    aria-controls={quickDictationOpen ? 'client-quick-report' : undefined}
-                    onClick={() => {
-                      if (quickDictationOpen && quickReportMode) return;
-                      stopQuickDictation();
-                      setQuickReportMode(true);
-                      setQuickDictationOpen(true);
-                    }}
-                    className="md:hidden inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#F7BC5F]/35 bg-[#F7BC5F]/12 px-3 text-sm font-extrabold text-[#FAD592]"
-                  >
-                    <FileEdit className="h-4 w-4" aria-hidden="true" />
-                    Compte rendu
-                  </button>
-                )}
                 <button
                   type="button"
                   onClick={() => {
@@ -3588,99 +3725,7 @@ export default function ClientProfileView({
               </div>
             </div>
 
-            {/* Tiroir de dictée vocale express directement dans la fiche */}
-            {quickDictationOpen && (
-              <div id="client-quick-report" className="p-3.5 rounded-2xl bg-black/45 border border-[#F7BC5F]/35 space-y-2.5 animate-fade-in">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-bold text-white">
-                    <span
-                      className={`w-2.5 h-2.5 rounded-full ${
-                        quickDictationListening ? 'bg-rose-500 animate-ping' : 'bg-[#F7BC5F]'
-                      }`}
-                    />
-                    <span>
-                      {quickDictationListening
-                        ? `Écoute vocale en cours pour ${client.name}…`
-                        : quickReportMode
-                          ? `Compte rendu · ${client.name}`
-                          : `Dictée vocale prête à être enregistrée dans la fiche de ${client.name}`}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => toggleQuickDictation()}
-                      disabled={quickDictationSaving}
-                      className={`${quickReportMode ? 'min-h-11 px-3' : 'px-2.5 py-1'} rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer disabled:opacity-40 ${
-                        quickDictationListening
-                          ? 'bg-rose-600 text-white'
-                          : 'bg-white/10 hover:bg-white/15 text-slate-200'
-                      }`}
-                    >
-                      {quickDictationListening ? (
-                        <>
-                          <Square className="w-3 h-3 fill-current" /> {quickReportMode ? "Arrêter" : "Pause"}
-                        </>
-                      ) : (
-                        <>
-                          <Mic className="w-3 h-3" /> {quickReportMode ? "Dicter" : "Reprendre micro"}
-                        </>
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        stopQuickDictation();
-                        setQuickDictationOpen(false);
-                      }}
-                      disabled={quickDictationSaving}
-                      className={`${quickReportMode ? 'min-h-11 min-w-11 grid place-items-center' : 'p-1'} rounded-lg text-slate-400 hover:text-white hover:bg-white/10 disabled:opacity-40`}
-                      aria-label={quickReportMode ? 'Fermer le compte rendu' : 'Fermer la dictée'}
-                      title="Fermer"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-
-                <textarea
-                  rows={3}
-                  value={quickDictationText}
-                  onChange={(e) => setQuickDictationText(e.target.value)}
-                  aria-label={quickReportMode ? 'Texte du compte rendu' : 'Texte dicté'}
-                  readOnly={quickReportMode && (quickDictationListening || quickDictationSaving)}
-                  placeholder={quickReportMode ? 'Écrivez ou dictez votre compte rendu…' : 'Parlez au micro ou tapez votre texte ici...'}
-                  className={`w-full p-3 rounded-xl bg-[#030d0f] border border-white/15 focus:border-[#F7BC5F] ${quickReportMode ? 'text-base' : 'text-xs sm:text-sm'} text-white placeholder-slate-500 outline-none resize-y leading-relaxed`}
-                />
-
-                <div className="flex items-center justify-end gap-2 flex-wrap">
-                  {!quickReportMode && (
-                  <button
-                    type="button"
-                    disabled={quickDictationSaving || !quickDictationText.trim()}
-                    onClick={() => void saveQuickDictationAsComment()}
-                    className="px-3 py-1.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-40 transition-all cursor-pointer"
-                  >
-                    <MessageSquare className="w-3.5 h-3.5 text-[#F7BC5F]" />
-                    <span>Ajouter au Commentaire de la fiche</span>
-                  </button>
-                  )}
-                  <button
-                    type="button"
-                    disabled={quickDictationSaving || !quickDictationText.trim() || (quickReportMode && quickDictationListening)}
-                    onClick={() => void saveQuickDictationAsNote()}
-                    className={`px-3.5 py-1.5 rounded-xl bg-[#F7BC5F] hover:bg-[#f9c977] text-slate-950 text-xs font-extrabold flex items-center gap-1.5 disabled:opacity-40 shadow-sm transition-all cursor-pointer ${quickReportMode ? 'min-h-11' : ''}`}
-                  >
-                    {quickDictationSaving ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <FileEdit className="w-3.5 h-3.5" />
-                    )}
-                    <span>{quickReportMode ? 'Enregistrer la note' : 'Enregistrer dans les Notes du client'}</span>
-                  </button>
-                </div>
-              </div>
-            )}
+            {!quickReportMode && quickNoteEditor}
           </div>
 
           {/* Tabs (30/08/2026, demande explicite : "effet hover et halo lors
