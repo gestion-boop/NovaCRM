@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import NextActionPlanner from './NextActionPlanner';
+import { localReminderDay } from '@/lib/rappelsNavigation';
 import {
   X,
   Calendar as CalendarIcon,
@@ -45,6 +47,7 @@ interface TaskModalProps {
   contacts: Contact[];
   defaultContactId?: string;
   allTasks?: Task[];
+  nextAction?: boolean;
   titleOverride?: string;
   subtitleOverride?: string;
   // Mode édition : si fourni, le formulaire est pré-rempli avec cette tâche
@@ -89,6 +92,7 @@ const TaskModal: React.FC<TaskModalProps> = ({
   contacts,
   defaultContactId,
   allTasks = [],
+  nextAction = false,
   titleOverride,
   subtitleOverride,
   initialTask,
@@ -160,7 +164,7 @@ const TaskModal: React.FC<TaskModalProps> = ({
   const [showOriginDropdown, setShowOriginDropdown] = useState(false);
 
   // Date state (YYYY-MM-DD)
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = nextAction ? localReminderDay() : new Date().toISOString().split('T')[0];
   const [initialDatePart, initialTimePart] = initialTask?.dueDate?.split('T') || [];
   const [date, setDate] = useState(initialDatePart || todayStr);
   const [time, setTime] = useState(initialTimePart?.slice(0, 5) || '09:00');
@@ -180,7 +184,7 @@ const TaskModal: React.FC<TaskModalProps> = ({
   // Raccourcis clavier : Cmd+Enter / Ctrl+Enter pour valider immédiatement, Échap pour fermer
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !nextAction) {
         onClose();
       } else if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
         e.preventDefault();
@@ -190,13 +194,13 @@ const TaskModal: React.FC<TaskModalProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
+  }, [onClose, nextAction]);
 
   const finalTitle = title.trim() || (type === 'Rendez-vous' ? 'Rendez-vous' : 'Nouvelle tâche');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!finalTitle || !date || saving) return;
+    if (!finalTitle || !date || (nextAction && !time) || saving) return;
 
     const dueDate = `${date}T${time}`;
     setSaveError(null);
@@ -239,6 +243,18 @@ const TaskModal: React.FC<TaskModalProps> = ({
       setSaving(false);
     }
   };
+
+  if (nextAction) {
+    return <NextActionPlanner
+      onClose={onClose} onSubmit={handleSubmit} saving={saving} error={saveError}
+      contacts={contacts} contactId={contactId} setContactId={setContactId} allTasks={allTasks}
+      types={TASK_TYPES} type={type} setType={setType} title={title} setTitle={setTitle}
+      presets={availablePresets} presetCount={NB_RAPIDES}
+      date={date} setDate={setDate} time={time} setTime={setTime} quickTimes={QUICK_TIMES}
+      priorities={PRIORITIES} priority={priority} setPriority={setPriority} description={description}
+      setDescription={setDescription} origins={CONTACT_ORIGINS} origin={contactOrigin} setOrigin={setContactOrigin}
+    />;
+  }
 
   // Calendar generation logic
   const year = currentMonth.getFullYear();

@@ -415,7 +415,7 @@ export function RappelsView({ onSelectContact, onBack, initialView }: {
         <TaskModal onClose={() => setModal(null)} onAddTask={task => addTask.mutateAsync(task)}
           onUpdateTask={(id, updates) => updateTask.mutateAsync({ id, updates })} contacts={contacts ?? []}
           defaultContactId={modal.contactId} allTasks={tasks} initialTask={modal.task}
-          titleOverride={modal.nextAction ? 'Planifier la prochaine action' : undefined} />
+          nextAction={modal.nextAction} />
       )}
     </div>
   );

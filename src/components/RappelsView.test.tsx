@@ -20,9 +20,9 @@ vi.mock('@/hooks/useContacts', () => ({
   useContacts: () => ({ contacts: [{ id: 'alice', name: 'Élodie Martin' }, { id: 'bob', name: 'Camille Robin' }] }),
 }));
 vi.mock('./TaskModal', () => ({
-  default: ({ defaultContactId, titleOverride, initialTask, onClose }: {
-    defaultContactId?: string; titleOverride?: string; initialTask?: Task; onClose: () => void;
-  }) => <div role="dialog" aria-label={titleOverride || 'Formulaire de tâche'} data-contact={defaultContactId} data-edit-id={initialTask?.id}>
+  default: ({ defaultContactId, nextAction, initialTask, onClose }: {
+    defaultContactId?: string; nextAction?: boolean; initialTask?: Task; onClose: () => void;
+  }) => <div role="dialog" aria-label={nextAction ? 'Planifier la prochaine action' : 'Formulaire de tâche'} data-contact={defaultContactId} data-edit-id={initialTask?.id}>
     <button type="button" onClick={onClose}>Annuler le formulaire</button>
   </div>,
 }));
