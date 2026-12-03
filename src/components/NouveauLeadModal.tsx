@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { X, UserPlus, Building, Building2, ChevronDown, ChevronUp, User, Briefcase, FileText, Loader2, Pencil, Save } from 'lucide-react';
 import { toast } from 'sonner';
-import { Contact, AGENCIES } from '@/types';
+import { Contact, AGENCIES, type CoordonneeSupp, type AutreContact } from '@/types';
+import { CoordonneesSupp } from './CoordonneesSupp';
+import { AutresContacts } from './AutresContacts';
 import { supabase } from '@/lib/supabase';
 import { matchesAgency } from '@/hooks/useContacts';
 import { useAuth } from '@/context/AuthContext';
@@ -300,6 +302,11 @@ export const NouveauLeadModal: React.FC<NouveauLeadModalProps> = ({
   // création.
   const [caDevis, setCaDevis] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  // undefined = conservé tel quel, [] = suppression explicite de la liste.
+  const [coordonnees, setCoordonnees] = useState<CoordonneeSupp[]>();
+  const [autresContacts, setAutresContacts] = useState<AutreContact[]>();
+  const [coordonneeEnSaisie, setCoordonneeEnSaisie] = useState(false);
+  const [contactEnSaisie, setContactEnSaisie] = useState(false);
 
   // Novavisio, demandé le 2 septembre : « quand on crée le client aussi il
   // faut changer les données ». Mêmes champs retirés qu'à la modification.
@@ -327,6 +334,10 @@ export const NouveauLeadModal: React.FC<NouveauLeadModalProps> = ({
     setLastName(nom);
     setEmail(c?.email || '');
     setPhone(c?.phone || '');
+    setCoordonnees(undefined);
+    setAutresContacts(undefined);
+    setCoordonneeEnSaisie(false);
+    setContactEnSaisie(false);
     const STANDARD_CLIENT_TYPES = ['Acquéreur', 'Vendeur', 'Location', 'Conciergerie', 'Locataire', 'Investisseur', 'Bailleur'];
     if (c?.clientType) {
       if (STANDARD_CLIENT_TYPES.includes(c.clientType)) {
@@ -464,6 +475,10 @@ export const NouveauLeadModal: React.FC<NouveauLeadModalProps> = ({
       return;
     }
     if (submitting) return;
+    if (coordonneeEnSaisie || contactEnSaisie) {
+      toast.error('Validez ou annulez l’ajout avant d’enregistrer la fiche.');
+      return;
+    }
 
     const formattedFirstName = formatFirstName(firstName.trim());
     const formattedLastName = formatLastName(lastName.trim());
@@ -485,6 +500,8 @@ export const NouveauLeadModal: React.FC<NouveauLeadModalProps> = ({
         name: `${formattedFirstName} ${formattedLastName}`.trim() || 'Nouveau Prospect',
         email: email.trim(),
         phone: phone.trim(),
+        ...(coordonnees !== undefined ? { coordonneesSupp: coordonnees } : {}),
+        ...(autresContacts !== undefined ? { autresContacts } : {}),
         agencyId,
         status: STATUT_LABELS[statutLead] || 'Froid',
         contactType,
@@ -666,6 +683,15 @@ export const NouveauLeadModal: React.FC<NouveauLeadModalProps> = ({
                 </div>
               </div>
             </div>
+
+            {initial && (
+              <section aria-label="Coordonnées et contacts supplémentaires" className="space-y-3 rounded-xl border border-[#153c3f] bg-[#030d0f] p-4">
+                <h3 className="text-sm font-bold text-[#F7BC5F]">Coordonnées et contacts supplémentaires</h3>
+                <p className="text-xs text-slate-300">Validez chaque ajout, puis enregistrez la fiche.</p>
+                <CoordonneesSupp coordonnees={coordonnees ?? initial.coordonneesSupp ?? []} canCall={false} onChange={setCoordonnees} onDraftOpen={setCoordonneeEnSaisie} />
+                <AutresContacts contacts={autresContacts ?? initial.autresContacts ?? []} canCall={false} onChange={setAutresContacts} onDraftOpen={setContactEnSaisie} />
+              </section>
+            )}
 
             {/* SECTION 2: QUALIFICATION & TYPOLOGIE */}
             <div className="bg-[#030d0f] border border-[#153c3f] rounded-xl p-4 space-y-4">

@@ -182,6 +182,15 @@ const ClientStageChecklistButton: React.FC<{ leadId: string; stageName: string; 
   );
 };
 
+const PROFILE_HOVER = 'transition-colors motion-reduce:transition-none [@media(hover:hover)]:hover:bg-[#F7BC5F]/10 [@media(hover:hover)]:hover:text-[#FAD592] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F7BC5F] focus-visible:outline-offset-2';
+
+const ACTION_TONE = {
+  red: { card: 'border-rose-400/45 bg-rose-500/15', icon: 'text-rose-300', badge: 'bg-rose-500/25 text-rose-100' },
+  orange: { card: 'border-orange-400/45 bg-orange-500/15', icon: 'text-orange-300', badge: 'bg-orange-500/25 text-orange-100' },
+  green: { card: 'border-emerald-400/45 bg-emerald-500/15', icon: 'text-emerald-300', badge: 'bg-emerald-500/25 text-emerald-100' },
+  neutral: { card: 'border-white/20 bg-white/5', icon: 'text-[#F7BC5F]', badge: '' },
+} as const;
+
 export default function ClientProfileView({
   clientId,
   onBack,
@@ -751,15 +760,21 @@ export default function ClientProfileView({
   const [quickReportMode, setQuickReportMode] = useState(false);
   const [quickDictationText, setQuickDictationText] = useState('');
   const [quickDictationListening, setQuickDictationListening] = useState(false);
+  const [quickDictationFinishing, setQuickDictationFinishing] = useState(false);
   const [quickDictationSaving, setQuickDictationSaving] = useState(false);
   const quickRecognitionRef = React.useRef<any>(null);
+  const quickRecognitionTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const quickNoteTextRef = useRef<HTMLTextAreaElement>(null);
   const quickNoteInFlightRef = useRef(false);
   useEffect(() => {
     setQuickDictationOpen(false);
     setQuickDictationText('');
     setQuickDictationListening(false);
+    setQuickDictationFinishing(false);
     setQuickReportMode(false);
     return () => {
+      if (quickRecognitionTimer.current !== null) clearTimeout(quickRecognitionTimer.current);
+      quickRecognitionTimer.current = null;
       const recognition = quickRecognitionRef.current;
       if (!recognition) return;
       recognition.onresult = recognition.onerror = recognition.onend = null;
@@ -767,7 +782,10 @@ export default function ClientProfileView({
       try { recognition.abort(); } catch { /* Microphone déjà arrêté. */ }
     };
   }, [client?.id]);
-  const quickDicteeAccRef = React.useRef<((results: any) => string) | null>(null);
+  useEffect(() => {
+    const field = quickNoteTextRef.current;
+    if (field && (quickDictationListening || quickDictationFinishing)) field.scrollTop = field.scrollHeight;
+  }, [quickDictationText, quickDictationListening, quickDictationFinishing]);
 
   // Dictée vocale directe dans le bloc "Commentaire" de la fiche client
   const [isDictatingComment, setIsDictatingComment] = useState(false);
@@ -2514,65 +2532,80 @@ export default function ClientProfileView({
     }
   };
 
-  // ── Dictée vocale express dans le bandeau Copilote Nova de la fiche ──
-  const stopQuickDictation = () => {
-    if (quickRecognitionRef.current) {
-      try {
-        quickRecognitionRef.current.onresult = quickRecognitionRef.current.onerror = quickRecognitionRef.current.onend = null;
-        quickRecognitionRef.current.stop();
-      } catch { /* ignore */ }
-      quickRecognitionRef.current = null;
-    }
+  // L’arrêt demandé doit laisser le navigateur livrer la fin de la phrase.
+  // Seule la fermeture/annulation coupe immédiatement les callbacks.
+  const detachQuickRecognition = () => {
+    if (quickRecognitionTimer.current !== null) clearTimeout(quickRecognitionTimer.current);
+    quickRecognitionTimer.current = null;
+    const recognition = quickRecognitionRef.current;
+    quickRecognitionRef.current = null;
+    if (recognition) recognition.onresult = recognition.onerror = recognition.onend = null;
     setQuickDictationListening(false);
+    setQuickDictationFinishing(false);
+    return recognition;
   };
 
-  const toggleQuickDictation = (forceStart = false) => {
-    const SpeechRecognitionApi = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRecognitionApi) {
-      toast.error("La reconnaissance vocale n'est pas disponible sur ce navigateur.");
+  const stopQuickDictation = () => {
+    const recognition = detachQuickRecognition();
+    try { recognition?.abort(); } catch { /* Déjà arrêté. */ }
+  };
+
+  const toggleQuickDictation = () => {
+    if (quickDictationFinishing) return;
+    if (quickRecognitionRef.current) {
+      const recognition = quickRecognitionRef.current;
+      setQuickDictationListening(false);
+      setQuickDictationFinishing(true);
+      // Certains navigateurs n'émettent pas toujours « end ». Le brouillon
+      // reste récupérable et modifiable même dans ce cas.
+      quickRecognitionTimer.current = setTimeout(() => {
+        if (quickRecognitionRef.current === recognition) stopQuickDictation();
+      }, 4000);
+      try { recognition.stop(); } catch { stopQuickDictation(); }
       return;
     }
 
-    if (quickDictationListening && !forceStart) {
-      stopQuickDictation();
+    const SpeechRecognitionApi = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognitionApi) {
+      toast.error("Dictée intégrée indisponible. Vous pouvez écrire ou utiliser le micro de votre clavier.");
       return;
     }
 
     setQuickDictationOpen(true);
     try {
-      if (quickRecognitionRef.current) {
-        try { quickRecognitionRef.current.stop(); } catch { /* ignore */ }
-      }
       const recognition = new SpeechRecognitionApi();
       recognition.lang = 'fr-FR';
       recognition.continuous = true;
       recognition.interimResults = true;
-
-      quickDicteeAccRef.current = creerAccumulateurDictee(quickDictationText.trim());
-      recognition.onresult = (event: any) => {
-        if (quickDicteeAccRef.current) {
-          setQuickDictationText(quickDicteeAccRef.current(event.results));
+      const base = quickDictationText.trimEnd();
+      const accumuler = creerAccumulateurDictee();
+      recognition.onresult = (event: SpeechRecognitionEvent) => {
+        if (quickRecognitionRef.current !== recognition) return;
+        const dictee = accumuler(event.results);
+        if (dictee) setQuickDictationText(base ? `${base} ${dictee}` : dictee);
+      };
+      recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
+        if (quickRecognitionRef.current !== recognition) return;
+        detachQuickRecognition();
+        if (event.error !== 'aborted' && event.error !== 'no-speech') {
+          toast.error("Dictée indisponible. Vous pouvez écrire votre texte ou utiliser le micro du clavier.");
         }
       };
-      recognition.onerror = (event: any) => {
-        setQuickDictationListening(false);
-        if (quickReportMode && event.error !== 'aborted' && event.error !== 'no-speech') {
-          toast.error("Dictée indisponible. Vous pouvez écrire votre compte rendu.");
-        }
+      recognition.onend = () => {
+        if (quickRecognitionRef.current === recognition) detachQuickRecognition();
       };
-      recognition.onend = () => setQuickDictationListening(false);
-      recognition.start();
       quickRecognitionRef.current = recognition;
       setQuickDictationListening(true);
+      recognition.start();
     } catch {
-      setQuickDictationListening(false);
-      if (quickReportMode) toast.error("Impossible d’ouvrir le micro. Vous pouvez écrire votre compte rendu.");
+      stopQuickDictation();
+      toast.error("Impossible d’ouvrir le micro. Vous pouvez toujours écrire votre texte.");
     }
   };
 
   const saveQuickDictationAsNote = async () => {
     if (!client || !currentUser || !quickDictationText.trim() || quickNoteInFlightRef.current) return;
-    if (quickReportMode && quickDictationListening) return;
+    if (quickDictationListening || quickDictationFinishing) return;
     quickNoteInFlightRef.current = true;
     stopQuickDictation();
     setQuickDictationSaving(true);
@@ -2609,7 +2642,7 @@ export default function ClientProfileView({
   };
 
   const saveQuickDictationAsComment = async () => {
-    if (!client || !quickDictationText.trim()) return;
+    if (!client || !quickDictationText.trim() || quickDictationListening || quickDictationFinishing) return;
     stopQuickDictation();
     setQuickDictationSaving(true);
     try {
@@ -2682,7 +2715,7 @@ export default function ClientProfileView({
   // facturer, réponse e-mail en cours, tâche, archivage...). Le geste est
   // désormais coupé tant qu'une de ces modales est ouverte.
   const uneModaleEstOuverte =
-    pipelineOpen || novaToolsOpen || quickDictationOpen ||
+    pipelineOpen || novaToolsOpen || quickDictationOpen || showEditModal ||
     showQuestionnaireModal ||
     showShareModal ||
     lightboxUrl !== null ||
@@ -2735,6 +2768,10 @@ export default function ClientProfileView({
     .filter(task => !task.completed && task.dueDate && Number.isFinite(Date.parse(task.dueDate)))
     .sort((a, b) => Date.parse(a.dueDate) - Date.parse(b.dueDate))[0];
   const nextTaskDate = nextTask ? getTaskDateStatus(nextTask.dueDate) : null;
+  const actionTone = nextTaskDate?.status === 'overdue' ? 'red'
+    : nextTaskDate?.status === 'today' || nextTaskDate?.status === 'upcoming' ? 'orange'
+    : nextTaskDate ? 'green' : 'neutral';
+  const actionColors = ACTION_TONE[actionTone];
   const nextTaskLabel = nextTask && nextTaskDate
     ? nextTaskDate.status === 'overdue' ? 'En retard'
       : nextTaskDate.status === 'today' ? 'Aujourd’hui'
@@ -2757,8 +2794,8 @@ export default function ClientProfileView({
               quickDictationListening ? 'bg-rose-500 animate-ping' : 'bg-[#F7BC5F]'
             }`}
           />
-          <span>
-            {quickDictationListening
+          <span role="status">
+            {quickDictationFinishing ? 'Finalisation de la dictée…' : quickDictationListening
               ? `Écoute vocale en cours pour ${client.name}…`
               : quickReportMode
                 ? `Compte rendu · ${client.name}`
@@ -2769,7 +2806,7 @@ export default function ClientProfileView({
           <button
             type="button"
             onClick={() => toggleQuickDictation()}
-            disabled={quickDictationSaving}
+            disabled={quickDictationSaving || quickDictationFinishing}
             className={`${quickReportMode ? 'min-h-11 px-3' : 'px-2.5 py-1'} rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer disabled:opacity-40 ${
               quickDictationListening
                 ? 'bg-rose-600 text-white'
@@ -2803,20 +2840,25 @@ export default function ClientProfileView({
       </div>
 
       <textarea
-        rows={3}
+        ref={quickNoteTextRef}
+        rows={quickReportMode ? 5 : 3}
         value={quickDictationText}
         onChange={(e) => setQuickDictationText(e.target.value)}
         aria-label={quickReportMode ? 'Texte du compte rendu' : 'Texte dicté'}
-        readOnly={quickReportMode && (quickDictationListening || quickDictationSaving)}
+        readOnly={quickDictationListening || quickDictationFinishing || quickDictationSaving}
         placeholder={quickReportMode ? 'Écrivez ou dictez votre compte rendu…' : 'Parlez au micro ou tapez votre texte ici...'}
         className={`w-full p-3 rounded-xl bg-[#030d0f] border border-white/15 focus:border-[#F7BC5F] ${quickReportMode ? 'text-base' : 'text-xs sm:text-sm'} text-white placeholder-slate-500 outline-none resize-y leading-relaxed`}
       />
+
+      {quickReportMode && quickDictationListening && (
+        <p className="text-xs text-slate-400">Le texte s’affiche dès que le navigateur le transmet. Si rien n’apparaît, faites une courte pause.</p>
+      )}
 
       <div className="flex items-center justify-end gap-2 flex-wrap">
         {!quickReportMode && (
         <button
           type="button"
-          disabled={quickDictationSaving || !quickDictationText.trim()}
+          disabled={quickDictationSaving || !quickDictationText.trim() || quickDictationListening || quickDictationFinishing}
           onClick={() => void saveQuickDictationAsComment()}
           className="px-3 py-1.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-40 transition-all cursor-pointer"
         >
@@ -2826,7 +2868,7 @@ export default function ClientProfileView({
         )}
         <button
           type="button"
-          disabled={quickDictationSaving || !quickDictationText.trim() || (quickReportMode && quickDictationListening)}
+          disabled={quickDictationSaving || !quickDictationText.trim() || quickDictationListening || quickDictationFinishing}
           onClick={() => void saveQuickDictationAsNote()}
           className={`px-3.5 py-1.5 rounded-xl bg-[#F7BC5F] hover:bg-[#f9c977] text-slate-950 text-xs font-extrabold flex items-center gap-1.5 disabled:opacity-40 shadow-sm transition-all cursor-pointer ${quickReportMode ? 'min-h-11' : ''}`}
         >
@@ -2896,7 +2938,7 @@ export default function ClientProfileView({
                 </span>
               </div>
         <div className={`grid grid-cols-1 lg:grid-cols-12 gap-3.5`}>
-          {/* Carte 1 : Coordonnées & Honoraires / Patrimoine (4 col) — dégradé Noir & Or/Jaune */}
+          {/* Carte 1 : Honoraires / Patrimoine (4 col) — dégradé Noir & Or/Jaune */}
           <div className="lg:col-span-4 rounded-2xl nv-bento-gold p-3.5 flex flex-col justify-between gap-3 relative overflow-hidden transition-all duration-200">
             <div className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#F7BC5F]/50 to-transparent" />
             <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#F7BC5F]/20">
@@ -2910,46 +2952,6 @@ export default function ClientProfileView({
                 Honoraires
               </span>
             </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-              <div className="nv-coord-box flex items-center gap-2 min-w-0 p-2 rounded-xl bg-black/50 border border-[#F7BC5F]/20 hover:border-[#F7BC5F]/45 transition-colors">
-                <Mail className="w-3.5 h-3.5 text-[#c68e36] shrink-0" />
-                {client.email ? (
-                  <a
-                    href={`mailto:${client.email}`}
-                    onClick={clicMailCrm(client.email)}
-                    title={client.email}
-                    className="text-slate-200 hover:text-white underline underline-offset-2 truncate font-semibold"
-                  >
-                    {client.email}
-                  </a>
-                ) : (
-                  <span className="text-slate-500">Aucun e-mail</span>
-                )}
-              </div>
-              <div className="nv-coord-box flex items-center gap-2 min-w-0 p-2 rounded-xl bg-black/50 border border-[#F7BC5F]/20 hover:border-[#F7BC5F]/45 transition-colors">
-                <Phone className="w-3.5 h-3.5 text-[#c68e36] shrink-0" />
-                {client.phone ? (
-                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="break-all font-semibold text-slate-200">{client.phone}</span>
-                    <button type="button" className="underline underline-offset-2" onClick={copyClientPhone}>Copier</button>
-                  </div>
-                ) : (
-                  <span className="text-slate-500">Aucun téléphone</span>
-                )}
-              </div>
-            </div>
-
-            <CoordonneesSupp
-              coordonnees={client.coordonneesSupp || []}
-              onMail={clicMailCrm}
-              onChange={async (liste) => { await updateContact.mutateAsync({ id: client.id, updates: { coordonneesSupp: liste } }); }}
-            />
-            <AutresContacts
-              contacts={client.autresContacts || []}
-              onMail={clicMailCrm}
-              onChange={async (liste) => { await updateContact.mutateAsync({ id: client.id, updates: { autresContacts: liste } }); }}
-            />
 
             {(client.revenus || client.apport || client.credits || client.contractType || client.projectType) && (
               <div className="flex flex-wrap gap-1.5 pt-1 border-t border-[#F7BC5F]/15 text-[11px]">
@@ -3210,9 +3212,36 @@ export default function ClientProfileView({
       <div className={`relative z-30 nv-client-hero border-b border-[#F7BC5F]/25 p-4 sm:p-6 flex flex-col gap-4 backdrop-blur-xl ${showHalo ? 'target-halo-bounce' : ''}`}>
         {/* Liseré lumineux supérieur Noir & Or */}
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#F7BC5F] to-transparent opacity-80" />
+        <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button type="button" aria-label="Autres actions" className={cn("inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-200", PROFILE_HOVER)}>
+                  <MoreVertical className="size-5" aria-hidden="true" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-60">
+                {[
+                      { icon: Pencil, label: 'Modifier la fiche', action: () => setShowEditModal(true) },
+                      { icon: Share2, label: isSharedWithSomeone ? 'Gérer le partage' : 'Partager', action: () => setShowShareModal(true) },
+                      ...(estConseilsFinances ? [{ icon: ClipboardCheck, label: 'Questionnaire confidentiel', action: () => setShowQuestionnaireModal(true) }] : []),
+                      { icon: Landmark, label: 'Parcours Crédit', action: () => setShowParcoursCredit(true) },
+                      { icon: Calendar, label: 'Nouveau RDV/tâche', action: () => { setEditingTask(null); setShowTaskModal(true); } },
+                      { icon: MessageSquare, label: 'Nouvelle note', action: () => { setActiveTab('notes'); setShowNewNoteModal(true); } },
+                      { icon: Mail, label: 'Nouveau Mail', action: () => (onComposeMail ? onComposeMail(client.email || '') : toast.info('Ouvrez Mail depuis le menu latéral')) },
+                      client.archivedAt
+                        ? { icon: ArchiveRestore, label: 'Désarchiver', action: () => void handleUnarchive() }
+                        : { icon: Archive, label: 'Archiver', action: () => setShowArchiveModal(true) },
+                ].map(item => (
+                  <DropdownMenuItem key={item.label} onSelect={item.action} className="cursor-pointer data-[highlighted]:bg-[#F7BC5F]/15 data-[highlighted]:text-[#FAD592]">
+                    <item.icon className="mr-2 size-4" aria-hidden="true" />{item.label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+        </div>
         {/* Ligne 1 : Identité client, température interactive & Actions principales */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="flex items-start gap-2.5 sm:gap-3.5 min-w-0">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:pr-14">
+          <div className="flex items-start gap-2.5 sm:gap-3.5 min-w-0 pr-12 sm:pr-0">
             <button
               onClick={onBack}
               title="Retour"
@@ -3257,7 +3286,7 @@ export default function ClientProfileView({
                 if (open) { setPendingStage(null); setPendingPipeline(''); }
               }}>
                 <SheetTrigger asChild>
-                  <button type="button" className="mt-1.5 inline-flex min-h-10 max-w-full items-center gap-2 rounded-lg border border-teal-300/30 bg-teal-400/10 px-2.5 text-xs font-bold text-teal-100">
+                  <button type="button" className={cn("mt-1.5 inline-flex min-h-10 max-w-full items-center gap-2 rounded-lg border border-teal-300/30 bg-teal-400/10 px-2.5 text-xs font-bold text-teal-100", PROFILE_HOVER)}>
                     <span className="break-words text-left">{currentStageName || 'Pipeline'}{currentStageIndex >= 0 ? ` · ${currentStageIndex + 1}/${stages.length}` : ''}</span>
                     <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
                   </button>
@@ -3273,7 +3302,7 @@ export default function ClientProfileView({
                     {stages.map((step, index) => {
                       const current = index === currentStageIndex;
                       return (
-                        <label key={step.id} className={cn("flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-white/15 p-3 text-sm", (current || pendingStage === step.id) && "border-teal-300/50 bg-teal-400/10")}>
+                        <label key={step.id} className={cn("flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-white/15 p-3 text-sm [@media(hover:hover)]:hover:border-[#F7BC5F]/70 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[#F7BC5F]", PROFILE_HOVER, (current || pendingStage === step.id) && "border-teal-300/50 bg-teal-400/10")}>
                           <input type="radio" name="client-pipeline-stage" value={step.id} checked={pendingStage ? pendingStage === step.id : current} onChange={() => setPendingStage(current ? null : step.id)} className="accent-[#F7BC5F]" />
                           <span>{step.name}{current && <small className="block text-slate-300">Étape actuelle</small>}</span>
                         </label>
@@ -3324,51 +3353,56 @@ export default function ClientProfileView({
                 Compte rendu
               </button>
             )}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button type="button" aria-label="Autres actions" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-200 hover:bg-white/10">
-                  <MoreVertical className="size-5" aria-hidden="true" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-60">
-                {[
-                      { icon: Share2, label: isSharedWithSomeone ? 'Gérer le partage' : 'Partager', action: () => setShowShareModal(true) },
-                      ...(estConseilsFinances ? [{ icon: ClipboardCheck, label: 'Questionnaire confidentiel', action: () => setShowQuestionnaireModal(true) }] : []),
-                      { icon: Landmark, label: 'Parcours Crédit', action: () => setShowParcoursCredit(true) },
-                      { icon: Calendar, label: 'Nouveau RDV/tâche', action: () => { setEditingTask(null); setShowTaskModal(true); } },
-                      { icon: MessageSquare, label: 'Nouvelle note', action: () => { setActiveTab('notes'); setShowNewNoteModal(true); } },
-                      { icon: Mail, label: 'Nouveau Mail', action: () => (onComposeMail ? onComposeMail(client.email || '') : toast.info('Ouvrez Mail depuis le menu latéral')) },
-                      { icon: Pencil, label: 'Modifier la fiche', action: () => setShowEditModal(true) },
-                      client.archivedAt
-                        ? { icon: ArchiveRestore, label: 'Désarchiver', action: () => void handleUnarchive() }
-                        : { icon: Archive, label: 'Archiver', action: () => setShowArchiveModal(true) },
-                ].map(item => (
-                  <DropdownMenuItem key={item.label} onSelect={item.action}>
-                    <item.icon className="mr-2 size-4" aria-hidden="true" />{item.label}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+
           </div>
         </div>
+
+        <section aria-label="Coordonnées du client" className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {client.phone && (
+              <div className="flex min-w-0 max-w-full items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 text-sm text-slate-100">
+                <Phone className="size-4 shrink-0 text-[#F7BC5F]" aria-hidden="true" />
+                <span className="select-text break-all py-2">{client.phone}</span>
+                <button type="button" onClick={copyClientPhone} className={cn("min-h-10 shrink-0 rounded px-1 text-xs underline underline-offset-4", PROFILE_HOVER)} aria-label="Copier le numéro de téléphone">Copier</button>
+              </div>
+            )}
+            {client.email && (
+              <a href={`mailto:${client.email}`} onClick={clicMailCrm(client.email)} className={cn("inline-flex min-h-10 max-w-full min-w-0 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-1 text-sm text-slate-100 underline underline-offset-4", PROFILE_HOVER)}>
+                <Mail className="size-4 shrink-0 text-[#F7BC5F]" aria-hidden="true" />
+                <span className="min-w-0 break-all">{client.email}</span>
+              </a>
+            )}
+            {!client.phone && !client.email && <p className="text-xs text-slate-400">Aucune coordonnée principale renseignée.</p>}
+          </div>
+          {((client.coordonneesSupp?.length ?? 0) > 0 || (client.autresContacts?.length ?? 0) > 0) && (
+            <details className="max-w-2xl space-y-2">
+              <summary className={cn("w-fit cursor-pointer rounded-md px-2 py-2 text-xs font-semibold text-slate-200", PROFILE_HOVER)}>
+                Autres coordonnées et contacts ({(client.coordonneesSupp?.length ?? 0) + (client.autresContacts?.length ?? 0)})
+              </summary>
+              {!!client.coordonneesSupp?.length && <CoordonneesSupp readOnly canCall={isMobileSaisieLead && isTouchDevice} coordonnees={client.coordonneesSupp} onMail={clicMailCrm} />}
+              {!!client.autresContacts?.length && <AutresContacts readOnly canCall={isMobileSaisieLead && isTouchDevice} contacts={client.autresContacts} onMail={clicMailCrm} />}
+            </details>
+          )}
+        </section>
 
         {quickReportMode && quickNoteEditor}
 
         <button
           type="button"
-          className="flex w-full items-center gap-3 rounded-xl border border-white/15 border-l-4 border-l-[#F7BC5F] bg-white/5 p-3 text-left transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F7BC5F] sm:px-4"
+          data-tone={actionTone}
+          className={cn("flex w-full max-w-[25rem] items-center gap-2 self-start rounded-xl border border-l-4 px-3 py-2 text-left sm:w-fit sm:min-w-64", actionColors.card, PROFILE_HOVER)}
           onClick={() => {
             setEditingTask(nextTask ?? null);
             setShowTaskModal(true);
           }}
         >
-          <Calendar className="size-5 shrink-0 text-[#F7BC5F]" aria-hidden="true" />
+          <Calendar className={cn("size-5 shrink-0", actionColors.icon)} aria-hidden="true" />
           <span className="min-w-0 flex-1">
             <span className="block text-xs font-semibold text-slate-300">Prochaine action</span>
             <span className="block break-words font-bold text-white">{nextTask?.title || 'Planifier une action'}</span>
           </span>
           {nextTaskDate && (
-            <span className={`shrink-0 rounded-md px-2 py-1 text-xs font-semibold ${nextTaskDate.color === 'red' ? 'bg-rose-400/15 text-rose-200' : 'bg-white/10 text-slate-200'}`}>
+            <span className={cn('shrink-0 rounded-md px-2 py-1 text-xs font-semibold', actionColors.badge)}>
               {nextTaskLabel}
             </span>
           )}
@@ -3393,7 +3427,7 @@ export default function ClientProfileView({
           ] as const).map(([id, label]) => (
             <button key={id} type="button" aria-current={activeGroup === id ? 'page' : undefined}
               onClick={() => setActiveTab(id === 'echanges' ? (peutDiscuterDossier ? 'chat' : 'emails') : id)}
-              className={cn("min-h-12 border-b-2 px-1 text-[11px] font-semibold sm:px-2 sm:text-sm", activeGroup === id ? "border-[#F7BC5F] text-white" : "border-transparent text-slate-300 hover:bg-white/5")}>
+              className={cn("min-h-12 border-b-2 px-1 text-[11px] font-semibold sm:px-2 sm:text-sm", PROFILE_HOVER, activeGroup === id ? "border-[#F7BC5F] text-white" : "border-transparent text-slate-300")}>
               {label}
             </button>
           ))}
@@ -3405,7 +3439,7 @@ export default function ClientProfileView({
               <nav aria-label="Vues de suivi" className="flex flex-wrap gap-1">
                 {([['suivi','Activité'], ['rdv','Tâches'], ['agenda','RDV'], ['notes','Notes']] as const).map(([key,label]) => (
                   <button key={key} type="button" aria-current={activeTab === key ? 'page' : undefined}
-                    className={cn("min-h-10 rounded-lg px-2.5 text-xs font-semibold", activeTab === key ? "bg-white/10 text-[#FAD592]" : "text-slate-300 hover:bg-white/5")}
+                    className={cn("min-h-10 rounded-lg px-2.5 text-xs font-semibold", PROFILE_HOVER, activeTab === key ? "bg-white/10 text-[#FAD592]" : "text-slate-300")}
                     onClick={() => setActiveTab(key)}>{label}</button>
                 ))}
               </nav>
@@ -3423,7 +3457,7 @@ export default function ClientProfileView({
                     ...(guestAccess ? [['espace-client','Espace client'] as const] : []),
                   ]).map(([key,label]) => (
                     <button key={key} type="button" aria-current={activeTab === key ? 'page' : undefined}
-                      className={cn("min-h-10 rounded-lg px-2.5 text-xs font-semibold", activeTab === key ? "bg-white/10 text-[#FAD592]" : "text-slate-300 hover:bg-white/5")}
+                      className={cn("min-h-10 rounded-lg px-2.5 text-xs font-semibold", PROFILE_HOVER, activeTab === key ? "bg-white/10 text-[#FAD592]" : "text-slate-300")}
                       onClick={() => setActiveTab(key)}>{label}</button>
                   ))}
                 </nav>
@@ -4892,21 +4926,10 @@ export default function ClientProfileView({
 
           </div>
           {activeGroup !== 'details' && (
-            <aside aria-label="Coordonnées et dossier" className="hidden min-w-0 space-y-4 border-l border-white/15 py-5 pl-5 lg:block">
-              <h2 className="font-bold text-white">Coordonnées</h2>
-              {client.phone && (
-                <div className="flex flex-wrap items-center gap-2 text-sm text-slate-200">
-                  <span className="select-text break-all">{client.phone}</span>
-                  <button type="button" onClick={copyClientPhone} className="min-h-9 underline underline-offset-4" aria-label="Copier le numéro de téléphone">Copier</button>
-                </div>
-              )}
-              {client.email && <a href={`mailto:${client.email}`} onClick={clicMailCrm(client.email)} className="block break-all text-sm text-slate-200 underline underline-offset-4">{client.email}</a>}
-              {!client.phone && !client.email && <p className="text-sm text-slate-400">Aucune coordonnée renseignée.</p>}
-              <div className="border-t border-white/15 pt-4">
-                <h2 className="font-bold text-white">Dossier</h2>
-                <p className="mt-1 text-sm text-slate-300">{currentPipelineName}</p>
-                <button type="button" onClick={() => setActiveTab('details')} className="min-h-10 text-sm underline underline-offset-4">Voir les détails</button>
-              </div>
+            <aside aria-label="Dossier" className="hidden min-w-0 space-y-1 border-l border-white/15 py-5 pl-5 lg:block">
+              <h2 className="font-bold text-white">Dossier</h2>
+              <p className="text-sm text-slate-300">{currentPipelineName}</p>
+              <button type="button" onClick={() => setActiveTab('details')} className="min-h-10 text-sm underline underline-offset-4">Voir les détails</button>
             </aside>
           )}
         </div>

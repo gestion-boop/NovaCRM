@@ -15,19 +15,27 @@ const nomComplet = (c: AutreContact) => [c.firstName, c.lastName].filter(Boolean
 
 interface Props {
   contacts: AutreContact[];
-  onChange: (liste: AutreContact[]) => Promise<void> | void;
+  readOnly?: boolean;
+  canCall?: boolean;
+  onDraftOpen?: (open: boolean) => void;
+  onChange?: (liste: AutreContact[]) => Promise<void> | void;
   /** Ouvre le client de messagerie du CRM (comme l'e-mail principal). */
   onMail?: (email: string) => (e: React.MouseEvent) => void;
 }
 
-export const AutresContacts: React.FC<Props> = ({ contacts, onChange, onMail }) => {
+export const AutresContacts: React.FC<Props> = ({ contacts, onChange, onMail, readOnly = false, canCall = true, onDraftOpen }) => {
   const [edition, setEdition] = useState<AutreContact | null>(null);
   const [enregistrement, setEnregistrement] = useState(false);
 
   const champ = 'w-full bg-[#030d0f] border border-[#153c3f] rounded-lg px-2 py-1.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-[#F7BC5F]';
 
+  const fermer = () => {
+    setEdition(null);
+    onDraftOpen?.(false);
+  };
+
   const enregistrer = async () => {
-    if (!edition) return;
+    if (!edition || !onChange) return;
     const nettoye: AutreContact = {
       ...edition,
       relation: edition.relation.trim(),
@@ -40,6 +48,7 @@ export const AutresContacts: React.FC<Props> = ({ contacts, onChange, onMail }) 
       toast.error('Renseignez au moins un champ.');
       return;
     }
+    if (nettoye.email && !/^\S+@\S+\.\S+$/.test(nettoye.email)) { toast.error('Adresse e-mail invalide.'); return; }
     const existe = nettoye.id && contacts.some((c) => c.id === nettoye.id);
     const liste = existe
       ? contacts.map((c) => (c.id === nettoye.id ? nettoye : c))
@@ -47,7 +56,7 @@ export const AutresContacts: React.FC<Props> = ({ contacts, onChange, onMail }) 
     setEnregistrement(true);
     try {
       await onChange(liste);
-      setEdition(null);
+      fermer();
     } catch (e: any) {
       toast.error(e?.message || "Impossible d'enregistrer ce contact.");
     } finally {
@@ -56,6 +65,7 @@ export const AutresContacts: React.FC<Props> = ({ contacts, onChange, onMail }) 
   };
 
   const supprimer = async (c: AutreContact) => {
+    if (!onChange) return;
     if (!window.confirm(`Supprimer ce contact (${c.relation || nomComplet(c) || 'sans nom'}) ?`)) return;
     try {
       await onChange(contacts.filter((x) => x.id !== c.id));
@@ -77,21 +87,21 @@ export const AutresContacts: React.FC<Props> = ({ contacts, onChange, onMail }) 
               )}
               {nomComplet(c) && <span className="font-semibold text-white truncate">{nomComplet(c)}</span>}
             </div>
-            <div className="flex items-center gap-0.5 shrink-0">
-              <button type="button" onClick={() => setEdition(c)} className="p-1 text-slate-400 hover:text-white rounded" title="Modifier">
+            {!readOnly && <div className="flex items-center gap-0.5 shrink-0">
+              <button type="button" onClick={() => { setEdition(c); onDraftOpen?.(true); }} className="p-1 text-slate-400 hover:text-white rounded" title="Modifier">
                 <Pencil className="w-3.5 h-3.5" />
               </button>
               <button type="button" onClick={() => void supprimer(c)} className="p-1 text-rose-400 hover:text-rose-300 rounded" title="Supprimer">
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
-            </div>
+            </div>}
           </div>
           {(c.phone || c.email) && (
             <div className="mt-1 flex flex-col gap-0.5">
               {c.phone && (
-                <a href={`tel:${c.phone.replace(/[^+\d]/g, '')}`} className="flex items-center gap-1.5 text-slate-200 hover:text-white underline underline-offset-2 truncate">
+                canCall ? <a href={`tel:${c.phone.replace(/[^+\d]/g, '')}`} className="flex items-center gap-1.5 text-slate-200 hover:text-white underline underline-offset-2 truncate">
                   <Phone className="w-3 h-3 text-[#c68e36] shrink-0" /> {c.phone}
-                </a>
+                </a> : <span className="flex items-center gap-1.5 select-text break-all text-slate-200"><Phone className="size-3 shrink-0 text-[#c68e36]" />{c.phone}</span>
               )}
               {c.email && (
                 <a
@@ -107,11 +117,12 @@ export const AutresContacts: React.FC<Props> = ({ contacts, onChange, onMail }) 
         </div>
       ))}
 
-      {edition ? (
+      {!readOnly && (edition ? (
         <div className="rounded-xl bg-black/50 border border-[#F7BC5F]/30 p-2.5 space-y-2">
           <div>
             <label className="block text-[9px] uppercase font-bold text-slate-400 mb-1">À qui est ce contact ?</label>
             <input
+              aria-label="Lien avec le client"
               list="autres-contacts-relations"
               value={edition.relation}
               onChange={(e) => setEdition({ ...edition, relation: e.target.value })}
@@ -124,30 +135,30 @@ export const AutresContacts: React.FC<Props> = ({ contacts, onChange, onMail }) 
             </datalist>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <input value={edition.firstName || ''} onChange={(e) => setEdition({ ...edition, firstName: e.target.value })} placeholder="Prénom" className={champ} />
-            <input value={edition.lastName || ''} onChange={(e) => setEdition({ ...edition, lastName: e.target.value })} placeholder="Nom" className={champ} />
-            <input value={edition.phone || ''} onChange={(e) => setEdition({ ...edition, phone: e.target.value })} placeholder="Téléphone" inputMode="tel" className={champ} />
-            <input value={edition.email || ''} onChange={(e) => setEdition({ ...edition, email: e.target.value })} placeholder="E-mail" inputMode="email" className={champ} />
+            <input aria-label="Prénom du contact ajouté" value={edition.firstName || ''} onChange={(e) => setEdition({ ...edition, firstName: e.target.value })} placeholder="Prénom" className={champ} />
+            <input aria-label="Nom du contact ajouté" value={edition.lastName || ''} onChange={(e) => setEdition({ ...edition, lastName: e.target.value })} placeholder="Nom" className={champ} />
+            <input aria-label="Téléphone du contact ajouté" value={edition.phone || ''} onChange={(e) => setEdition({ ...edition, phone: e.target.value })} placeholder="Téléphone" inputMode="tel" className={champ} />
+            <input aria-label="E-mail du contact ajouté" value={edition.email || ''} onChange={(e) => setEdition({ ...edition, email: e.target.value })} placeholder="E-mail" inputMode="email" className={champ} />
           </div>
           <div className="flex items-center justify-end gap-1.5">
-            <button type="button" onClick={() => setEdition(null)} disabled={enregistrement} className="px-2.5 py-1.5 rounded-lg text-xs text-slate-300 hover:bg-white/10 flex items-center gap-1">
+            <button type="button" onClick={fermer} disabled={enregistrement} className="px-2.5 py-1.5 rounded-lg text-xs text-slate-300 hover:bg-white/10 flex items-center gap-1">
               <X className="w-3.5 h-3.5" /> Annuler
             </button>
             <button type="button" onClick={() => void enregistrer()} disabled={enregistrement} className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#F7BC5F] text-slate-950 hover:bg-[#F9C977] disabled:opacity-50 flex items-center gap-1">
-              <Check className="w-3.5 h-3.5" /> {enregistrement ? 'Enregistrement…' : 'Enregistrer'}
+              <Check className="w-3.5 h-3.5" /> {enregistrement ? 'Validation…' : 'Valider'}
             </button>
           </div>
         </div>
       ) : (
         <button
           type="button"
-          onClick={() => setEdition(vide())}
+          onClick={() => { setEdition(vide()); onDraftOpen?.(true); }}
           className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-xl border border-dashed border-[#F7BC5F]/30 text-[11px] font-semibold text-[#e0b263] hover:bg-[#F7BC5F]/10 transition-colors"
         >
           {contacts.length === 0 ? <UserPlus className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
           Ajouter un contact (nom, téléphone, e-mail)
         </button>
-      )}
+      ))}
     </div>
   );
 };
