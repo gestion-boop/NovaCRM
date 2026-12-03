@@ -186,12 +186,14 @@ const PROFILE_HOVER = 'transition-colors motion-reduce:transition-none [@media(h
 
 const PROFILE_ACTION = 'flex h-12 w-full min-w-0 items-center gap-1.5 rounded-lg border px-1.5 text-left text-xs leading-tight sm:px-2.5';
 
-function clientNavTile(current: boolean) {
+function clientNavTile(current: boolean, overdue = false) {
   return cn(
     'min-h-12 min-w-0 rounded-xl border px-1 text-center text-[11px] font-bold leading-tight min-[380px]:text-xs sm:px-2 sm:text-base lg:min-h-14 lg:w-[6.25rem] lg:shrink-0 xl:w-32',
-    current
-      ? 'border-[#F7BC5F] bg-[#F7BC5F] text-slate-950 transition-colors hover:bg-[#FAD592] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F7BC5F] focus-visible:outline-offset-2'
-      : cn(PROFILE_HOVER, 'border-white/15 bg-white/5 text-slate-200'),
+    overdue
+      ? cn("inline-flex items-center justify-center gap-1 border-red-400/75 bg-red-700 text-white transition-colors hover:bg-red-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-300 focus-visible:outline-offset-2", current && "border-red-200 ring-1 ring-red-200")
+      : current
+        ? 'border-[#F7BC5F] bg-[#F7BC5F] text-slate-950 transition-colors hover:bg-[#FAD592] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F7BC5F] focus-visible:outline-offset-2'
+        : cn(PROFILE_HOVER, 'border-white/15 bg-white/5 text-slate-200'),
   );
 }
 
@@ -743,6 +745,9 @@ export default function ClientProfileView({
     .filter(t => t.contactId === clientId)
     .filter(isMyTask)
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+  const overdueTaskCount = clientTasks.filter(task => !task.completed && getTaskDateStatus(task.dueDate).status === 'overdue').length;
+  const overdueTaskLabel = overdueTaskCount === 1 ? '1 tâche en retard' : `${overdueTaskCount} tâches en retard`;
 
   // Notes tab states
   const [contactComments, setContactComments] = useState(client?.comments || '');
@@ -3432,12 +3437,20 @@ export default function ClientProfileView({
 
       <div className="min-w-0 px-4 pb-6 sm:px-6">
         <nav data-tour="client-tabs" aria-label="Rubriques de la fiche" className="grid grid-cols-4 auto-rows-fr gap-1.5 border-b border-white/15 py-3 sm:gap-2 lg:flex lg:flex-wrap">
-          {profileViews.map(({ tab, label }) => (
-            <button key={tab} type="button" aria-current={activeTab === tab ? 'page' : undefined}
-              onClick={() => setActiveTab(tab)} className={clientNavTile(activeTab === tab)}>
-              {label}
-            </button>
-          ))}
+          {profileViews.map(({ tab, label }) => {
+            const overdue = tab === 'rdv' && overdueTaskCount > 0;
+            return (
+              <button key={tab} type="button" aria-current={activeTab === tab ? 'page' : undefined}
+                aria-label={overdue ? `${label} : ${overdueTaskLabel}` : undefined}
+                title={overdue ? overdueTaskLabel : undefined}
+                onClick={() => setActiveTab(tab)} className={clientNavTile(activeTab === tab, overdue)}>
+                {label}
+                {overdue && <span aria-hidden="true" className="shrink-0 rounded-full bg-white px-1 text-[9px] font-black leading-4 text-red-800 sm:px-1.5 sm:text-xs">
+                  {overdueTaskCount > 99 ? '99+' : overdueTaskCount}
+                </span>}
+              </button>
+            );
+          })}
         </nav>
 
         <div className="min-w-0 space-y-4 py-4 sm:py-5" data-client-profile-content>

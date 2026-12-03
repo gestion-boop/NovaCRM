@@ -83,6 +83,27 @@ describe('fiche client remaniée', () => {
     expect(within(navigation).getByRole('button', { name: 'Activité' }).getAttribute('aria-current')).toBe('page');
   });
 
+  it('signale uniquement les tâches ouvertes en retard de la fiche, même sur l’onglet sélectionné', () => {
+    const task = { id: 'todo-overdue', title: 'Rappeler', dueDate: '2000-01-01', contactId: fx.contact.id, completed: false } as Task;
+    const future = { ...task, id: 'future', dueDate: '2099-01-01' };
+    const completed = { ...task, id: 'done', completed: true };
+    const distantClient = { ...task, id: 'other', contactId: 'other-contact' };
+    fx.tasks = [task, { ...task, id: 'todo-overdue-2' }, future, completed, distantClient];
+    open(false);
+    const navigation = screen.getByRole('navigation', { name: 'Rubriques de la fiche' });
+    const tasks = within(navigation).getByRole('button', { name: 'Tâches : 2 tâches en retard' });
+    expect(tasks.classList.contains('bg-red-700')).toBe(true);
+    fireEvent.click(tasks);
+    expect(tasks.getAttribute('aria-current')).toBe('page');
+    expect(tasks.classList.contains('bg-red-700')).toBe(true);
+    cleanup();
+
+    fx.tasks = [future, { ...task, completed: true }, completed, distantClient];
+    open(false);
+    const neutral = within(screen.getByRole('navigation', { name: 'Rubriques de la fiche' })).getByRole('button', { name: 'Tâches' });
+    expect(neutral.classList.contains('bg-red-700')).toBe(false);
+  });
+
   it('garde Mail accessible aux personnes qui n’ont pas accès au chat', () => {
     fx.canChat = false;
     open(false);
