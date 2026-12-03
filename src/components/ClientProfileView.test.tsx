@@ -116,7 +116,7 @@ describe('fiche client remaniée', () => {
   it.each([false, true])('ouvre directement la discussion Nova depuis la mascotte centrée (mobile=%s)', async (mobile) => {
     const nova = open(mobile);
     fireEvent.click(screen.getByRole('button', { name: 'Documents' }));
-    const trigger = screen.getByRole('button', { name: 'Nova', exact: true });
+    const trigger = screen.getByRole('button', { name: "Nova" });
     expect(trigger.querySelector('img')?.getAttribute('src')).toBe('/nova-mascotte/states/nova-idle.png');
     expect(trigger.classList.contains('justify-self-center')).toBe(true);
     fireEvent.click(trigger);

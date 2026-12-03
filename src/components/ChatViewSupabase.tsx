@@ -1399,7 +1399,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
   // italique et souligné sur les segments de texte hors URL.
   const linkifyText = (text: string, surJaune = false): React.ReactNode[] => {
     const parts = compactChatLineSpacing(text).split(URL_REGEX);
-    return parts.flatMap((part, i) => {
+    return parts.flatMap<React.ReactNode>((part, i) => {
       if (!IS_URL_REGEX.test(part)) {
         return parseRichContent(part, `txt-${i}`);
       }

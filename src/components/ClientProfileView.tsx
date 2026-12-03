@@ -4631,7 +4631,6 @@ export default function ClientProfileView({
                     type="text"
                     value={chatInput}
                     onChange={(e) => setChatInput(e.target.value)}
-                    onPaste={(e) => pasteCompactChatText(e, setChatInput)}
                     placeholder="Écrire un message..."
                     disabled={isRecordingChat}
                     className="w-full bg-[#0a1e20] border border-[#144447]/60 rounded-full px-5 py-3 text-sm text-white focus:outline-none focus:border-[#F7BC5F] disabled:opacity-40"
