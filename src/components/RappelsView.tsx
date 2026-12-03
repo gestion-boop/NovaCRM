@@ -171,7 +171,7 @@ export function RappelsView({ onSelectContact, onBack, initialView }: {
 
   const details = selected && (
     <div className="space-y-4">
-      <div>
+      <div className="pr-10">
         <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Tâche sélectionnée</p>
         <h2 className="mt-1 break-words text-xl font-extrabold text-white">{selected.title}</h2>
         <p className="mt-1 break-words text-sm font-semibold text-[#FAD592]">{nameOf(selected.contactId)}</p>
@@ -362,9 +362,10 @@ export function RappelsView({ onSelectContact, onBack, initialView }: {
 
       {!isWide && (
         <Sheet open={!!selected && !modal} onOpenChange={open => { if (!open && !modal) closeDetails(); }}>
-          <SheetContent side="bottom" className="max-h-[85dvh] space-y-3 overflow-y-auto rounded-t-2xl border-white/15 bg-[#132d32] pb-[max(1.25rem,env(safe-area-inset-bottom))]" onCloseAutoFocus={event => event.preventDefault()}>
+          <SheetContent side="bottom" hideClose className="max-h-[85dvh] space-y-3 overflow-y-auto rounded-t-2xl border-white/15 bg-[#132d32] pb-[max(1.25rem,env(safe-area-inset-bottom))]" onCloseAutoFocus={event => event.preventDefault()}>
             <SheetTitle className="sr-only">Détail de la tâche</SheetTitle>
             <SheetDescription className="sr-only">Actions et échéance du rappel sélectionné.</SheetDescription>
+            <button type="button" aria-label="Fermer le détail" onClick={closeDetails} className={cn('absolute right-3 top-3 grid size-11 place-items-center rounded-lg border border-white/15 bg-[#132d32] text-slate-200', FOCUS)}><X className="size-4" aria-hidden="true" /></button>
             {details}
           </SheetContent>
         </Sheet>

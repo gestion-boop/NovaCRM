@@ -94,6 +94,7 @@ describe('Rappels & Alertes', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ouvrir la tâche : Relancer la banque' }));
     const panel = await screen.findByRole('dialog', { name: 'Détail de la tâche' });
     expect(panel.getAttribute('data-side')).toBe('bottom');
+    expect(within(panel).getByRole('button', { name: 'Fermer le détail' })).toBeTruthy();
     fireEvent.click(within(panel).getByRole('button', { name: 'Reporter' }));
     fireEvent.change(within(panel).getByLabelText('Nouvelle échéance'), { target: { value: '2099-01-03' } });
     fireEvent.click(within(panel).getByRole('button', { name: 'Valider le report' }));
