@@ -8,6 +8,7 @@ import type { Task } from '@/types';
 
 const fx = vi.hoisted(() => ({
   mobile: false,
+  canChat: true,
   stage: 'stage-1',
   rpc: vi.fn(),
   insert: vi.fn(),
@@ -30,7 +31,7 @@ vi.mock('@/lib/supabase', () => {
   };
   return { supabase: { from: builder, channel: () => builder('channel'), removeChannel: vi.fn(), auth: { getSession: async () => ({ data: { session: null } }) }, rpc: async (name: string, value: any) => { fx.rpc(name, value); fx.stage = value.p_stage_id; return { error: null }; } } };
 });
-vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ currentUser: { uid: 'user-test', email: 'agent@example.invalid', displayName: 'Agent' }, userProfile: { role: 'agent' } }) }));
+vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ currentUser: { uid: 'user-test', email: 'agent@example.invalid', displayName: 'Agent' }, userProfile: { role: 'agent', agencyIds: fx.canChat ? [fx.contact.agencyId] : [] } }) }));
 vi.mock('@/hooks/useContacts', () => ({ useContacts: () => ({ contacts: [fx.contact], updateContact: { mutateAsync: fx.update } }), matchesAgency: () => true }));
 vi.mock('@/hooks/useDeals', () => ({ useDeals: () => ({ deals: [] }) }));
 vi.mock('@/hooks/useTasks', () => ({ useTasks: () => ({ tasks: fx.tasks }) }));
@@ -48,7 +49,7 @@ function open(mobile: boolean) {
   render(<QueryClientProvider client={client}><ClientProfileView clientId={fx.contact.id} onBack={vi.fn()} onOpenNova={nova} /></QueryClientProvider>);
   return nova;
 }
-afterEach(() => { cleanup(); fx.tasks = []; vi.unstubAllGlobals(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); fx.tasks = []; fx.canChat = true; vi.unstubAllGlobals(); vi.clearAllMocks(); });
 describe('fiche client remaniée', () => {
   it('ne propose pas Appeler sur PC et mène aux Notes et aux Détails', async () => {
     open(false);
@@ -60,26 +61,35 @@ describe('fiche client remaniée', () => {
     expect(screen.getByRole('heading', { name: 'Détails du dossier' })).toBeTruthy();
   });
 
-  it('affiche les vues de suivi en premier dans la navigation horizontale', async () => {
+  it('affiche les raccourcis permanents, Chat et Mail sans case Suivi', async () => {
     open(false);
     const actions = screen.getByRole('group', { name: 'Actions de la fiche' });
     await within(actions).findByRole('button', { name: /Prise de contact/ });
     expect(within(actions).getAllByRole('button')).toHaveLength(3);
     const navigation = screen.getByRole('navigation', { name: 'Rubriques de la fiche' });
     expect(within(navigation).getAllByRole('button').map(button => button.textContent))
-      .toEqual(['Activité', 'Tâches', 'RDV', 'Notes', 'Suivi', 'Échanges', 'Documents', 'Détails']);
-    expect(screen.queryByRole('complementary', { name: 'Dossier' })).toBeNull();
+      .toEqual(['Activité', 'Tâches', 'RDV', 'Notes', 'Chat', 'Mail', 'Documents', 'Détails']);
+    const mail = within(navigation).getByRole('button', { name: 'Mail' });
+    fireEvent.click(mail);
+    expect(mail.getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('heading', { name: 'E-mails' })).toBeTruthy();
+    fireEvent.click(within(navigation).getByRole('button', { name: 'Chat' }));
+    expect(screen.getByRole('heading', { name: 'Chat' })).toBeTruthy();
+    expect(screen.getByText('Aucune personne invitée sur ce dossier')).toBeTruthy();
+    fireEvent.click(within(navigation).getByRole('button', { name: 'Détails' }));
     fireEvent.click(within(navigation).getByRole('button', { name: 'Notes' }));
     expect(screen.getByRole('button', { name: 'Ajouter une note' })).toBeTruthy();
-    fireEvent.click(within(navigation).getByRole('button', { name: 'Échanges' }));
-    const emails = within(navigation).getByRole('button', { name: 'E-mails' });
-    fireEvent.click(emails);
-    expect(emails.getAttribute('aria-current')).toBe('page');
-    expect(screen.queryByRole('navigation', { name: 'Canaux d’échange' })).toBeNull();
-    fireEvent.click(within(navigation).getByRole('button', { name: 'Détails' }));
-    expect(within(navigation).queryByRole('button', { name: 'Notes' })).toBeNull();
-    fireEvent.click(within(navigation).getByRole('button', { name: 'Suivi' }));
+    fireEvent.click(within(navigation).getByRole('button', { name: 'Activité' }));
     expect(within(navigation).getByRole('button', { name: 'Activité' }).getAttribute('aria-current')).toBe('page');
+  });
+
+  it('garde Mail accessible aux personnes qui n’ont pas accès au chat', () => {
+    fx.canChat = false;
+    open(false);
+    const navigation = screen.getByRole('navigation', { name: 'Rubriques de la fiche' });
+    expect(within(navigation).queryByRole('button', { name: 'Chat' })).toBeNull();
+    fireEvent.click(within(navigation).getByRole('button', { name: 'Mail' }));
+    expect(screen.getByRole('heading', { name: 'E-mails' })).toBeTruthy();
   });
 
   it('place Appeler sur mobile et attend une validation avant de déplacer le dossier', async () => {

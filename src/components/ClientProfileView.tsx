@@ -186,12 +186,12 @@ const PROFILE_HOVER = 'transition-colors motion-reduce:transition-none [@media(h
 
 const PROFILE_ACTION = 'flex h-12 w-full min-w-0 items-center gap-1.5 rounded-lg border px-1.5 text-left text-xs leading-tight sm:px-2.5';
 
-function clientNavTile(current: boolean, section = false) {
+function clientNavTile(current: boolean) {
   return cn(
-    'min-h-12 min-w-0 rounded-xl border px-1 text-center text-[11px] font-bold leading-tight min-[380px]:text-xs sm:px-2 sm:text-base lg:min-h-14 lg:w-28 lg:shrink-0 xl:w-32',
+    'min-h-12 min-w-0 rounded-xl border px-1 text-center text-[11px] font-bold leading-tight min-[380px]:text-xs sm:px-2 sm:text-base lg:min-h-14 lg:w-[6.25rem] lg:shrink-0 xl:w-32',
     current
       ? 'border-[#F7BC5F] bg-[#F7BC5F] text-slate-950 transition-colors hover:bg-[#FAD592] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F7BC5F] focus-visible:outline-offset-2'
-      : cn(PROFILE_HOVER, section ? 'border-[#F7BC5F]/55 bg-[#F7BC5F]/10 text-[#FAD592]' : 'border-white/15 bg-white/5 text-slate-200'),
+      : cn(PROFILE_HOVER, 'border-white/15 bg-white/5 text-slate-200'),
   );
 }
 
@@ -2789,24 +2789,17 @@ export default function ClientProfileView({
       : nextTaskDate.status === 'upcoming' ? 'Demain'
       : new Date(`${nextTask.dueDate.split('T')[0]}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
     : null;
-  const followUpViews = [
+  const profileViews = [
     { tab: 'suivi', label: 'Activité' },
     { tab: 'rdv', label: 'Tâches' },
     { tab: 'agenda', label: 'RDV' },
     { tab: 'notes', label: 'Notes' },
-  ] as const;
-  const exchangeViews = [
     ...(peutDiscuterDossier ? [{ tab: 'chat', label: 'Chat' } as const] : []),
-    { tab: 'emails', label: 'E-mails' } as const,
-    ...(guestAccess ? [{ tab: 'espace-client', label: 'Espace client' } as const] : []),
-  ];
-  const sectionViews = activeGroup === 'suivi' ? followUpViews : activeGroup === 'echanges' ? exchangeViews : [];
-  const sectionTiles = sectionViews.map(({ tab, label }) => (
-    <button key={tab} type="button" aria-current={activeTab === tab ? 'page' : undefined}
-      onClick={() => setActiveTab(tab)} className={clientNavTile(activeTab === tab)}>
-      {label}
-    </button>
-  ));
+    { tab: 'emails', label: 'Mail' },
+    { tab: 'documents', label: 'Documents' },
+    { tab: 'details', label: 'Détails' },
+    ...(activeGroup === 'echanges' && guestAccess ? [{ tab: 'espace-client', label: 'Espace client' } as const] : []),
+  ] as const;
   const startQuickReport = () => {
     if (quickDictationOpen && quickReportMode) return;
     stopQuickDictation();
@@ -3432,29 +3425,18 @@ export default function ClientProfileView({
 
       <div className="min-w-0 px-4 pb-6 sm:px-6">
         <nav data-tour="client-tabs" aria-label="Rubriques de la fiche" className="grid grid-cols-4 auto-rows-fr gap-1.5 border-b border-white/15 py-3 sm:gap-2 lg:flex lg:flex-wrap">
-          {activeGroup === 'suivi' && sectionTiles}
-          {([
-            ['suivi', 'Suivi'], ['echanges', 'Échanges'], ['documents', 'Documents'], ['details', 'Détails'],
-          ] as const).map(([id, label]) => {
-            const isSection = activeGroup === id;
-            const isCurrent = isSection && sectionViews.length === 0;
-            return (
-              <button key={id} type="button"
-                aria-current={isCurrent ? 'page' : undefined}
-                aria-pressed={id === 'suivi' || id === 'echanges' ? isSection : undefined}
-                onClick={() => setActiveTab(id === 'echanges' ? (peutDiscuterDossier ? 'chat' : 'emails') : id)}
-                className={clientNavTile(isCurrent, isSection)}>
-                {label}
-              </button>
-            );
-          })}
-          {activeGroup !== 'suivi' && sectionTiles}
+          {profileViews.map(({ tab, label }) => (
+            <button key={tab} type="button" aria-current={activeTab === tab ? 'page' : undefined}
+              onClick={() => setActiveTab(tab)} className={clientNavTile(activeTab === tab)}>
+              {label}
+            </button>
+          ))}
         </nav>
 
         <div className="min-w-0 space-y-4 py-4 sm:py-5" data-client-profile-content>
             {activeGroup === 'echanges' && (
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-xl font-bold text-white">Échanges</h2>
+                <h2 className="text-xl font-bold text-white">{activeTab === 'chat' ? 'Chat' : activeTab === 'emails' ? 'E-mails' : 'Espace client'}</h2>
                 {activeTab === 'emails' && onComposeMail && client.email && <button type="button" onClick={() => onComposeMail(client.email)} className={cn("min-h-10 rounded-lg border border-white/20 px-3 text-sm font-semibold", PROFILE_HOVER)}>Écrire</button>}
               </div>
             )}
