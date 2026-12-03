@@ -121,7 +121,7 @@ describe('Rappels & Alertes', () => {
     const panel = screen.getByRole('complementary', { name: 'Détail de la tâche' });
     expect(within(panel).getByText('Demander un retour.')).toBeTruthy();
     fireEvent.click(within(panel).getByRole('button', { name: 'Ouvrir la fiche client' }));
-    expect(onSelectContact).toHaveBeenCalledWith('alice', expect.objectContaining({ status: 'overdue', selectedId: 'old' }));
+    expect(onSelectContact).toHaveBeenCalledWith('alice', expect.objectContaining({ status: 'overdue', selectedId: 'old' }), 'rdv');
     fireEvent.click(within(panel).getByRole('button', { name: 'Marquer terminée' }));
     await waitFor(() => expect(fixture.update).toHaveBeenCalledWith({ id: 'old', updates: { completed: true } }));
     expect(fixture.remove).not.toHaveBeenCalled();
@@ -129,6 +129,30 @@ describe('Rappels & Alertes', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Terminées' }));
     expect(screen.getByRole('heading', { name: '2 tâches terminées' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Ouvrir la tâche : Relancer la banque/ })).toBeTruthy();
+  });
+
+  it.each([true, false])('affiche Ouvrir et cible directement les tâches du bon client (bureau=%s)', (wide) => {
+    fixture.wide = wide;
+    const onSelectContact = vi.fn();
+    render(<RappelsView onSelectContact={onSelectContact} />);
+    const action = screen.getByRole('button', { name: 'Ouvrir les tâches de Camille Robin : Confirmer le dossier' });
+    expect(action.textContent).toBe('Ouvrir');
+    expect(screen.queryByText('Ouvert', { exact: true })).toBeNull();
+    fireEvent.click(action);
+    expect(onSelectContact).toHaveBeenCalledWith('bob', expect.objectContaining({ status: 'overdue', selectedId: 'recent' }), 'rdv');
+    expect(fixture.update).not.toHaveBeenCalled();
+  });
+
+  it('garde le détail accessible avec Ouvrir si aucun client n’est lié', () => {
+    fixture.wide = false;
+    fixture.tasks = [task('solo', 'Tâche sans client', '2000-02-01', { contactId: undefined })];
+    const onSelectContact = vi.fn();
+    render(<RappelsView onSelectContact={onSelectContact} />);
+    const action = screen.getByRole('button', { name: 'Ouvrir le détail : Tâche sans client' });
+    expect(action.textContent).toBe('Ouvrir');
+    fireEvent.click(action);
+    expect(screen.getByRole('dialog', { name: 'Détail de la tâche' })).toBeTruthy();
+    expect(onSelectContact).not.toHaveBeenCalled();
   });
 
   it('restaure les filtres et la tâche ouverte au retour de la fiche client', () => {

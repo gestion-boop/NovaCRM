@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import type { ClientProfileDestinationTab } from './clientProfileNavigation';
 import { figerDispositionAvantMiseAJour } from '@/lib/dispositionAccueil';
 
 export interface ServerVersion {
@@ -264,7 +265,7 @@ export function isSafeToAutoReload(): boolean {
 export function applyUpdateOnNavigation(destination: {
   nav?: string;
   clientId?: string | null;
-  tab?: 'espace-client' | 'questionnaire';
+  tab?: ClientProfileDestinationTab;
 }): boolean {
   if (!isUpdatePending) return false;
   // Ne JAMAIS recharger si la destination est une fiche client

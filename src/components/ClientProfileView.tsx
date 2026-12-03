@@ -9,7 +9,7 @@ import { creerAccumulateurDictee } from '@/lib/dictee';
 import { pickVoiceMimeType } from '@/lib/audioRecording';
 import { useIsCoarsePointer, useIsMobile } from '@/hooks/use-mobile';
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { groupForClientTab, type ClientTab } from '@/lib/clientProfileNavigation';
+import { CLIENT_TASKS_TAB, groupForClientTab, type ClientTab } from '@/lib/clientProfileNavigation';
 import { useSwipeBack } from '@/hooks/useSwipeBack';
 import { AGENCIES, NoteItem, DocItem, Task } from '@/types';
 import TransactionChecklistModal, {
@@ -2795,7 +2795,7 @@ export default function ClientProfileView({
     : null;
   const profileViews = [
     { tab: 'suivi', label: 'Activité' },
-    { tab: 'rdv', label: 'Tâches' },
+    { tab: CLIENT_TASKS_TAB, label: 'Tâches' },
     { tab: 'agenda', label: 'RDV' },
     { tab: 'notes', label: 'Notes' },
     ...(peutDiscuterDossier ? [{ tab: 'chat', label: 'Chat' } as const] : []),
@@ -3523,7 +3523,7 @@ export default function ClientProfileView({
               </section>
             )}
             {clientDetails}
-            {activeTab === 'rdv' && (
+            {activeTab === CLIENT_TASKS_TAB && (
               <div className="space-y-6">
                 <div className="flex justify-between items-center">
                   <div>

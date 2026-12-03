@@ -8,6 +8,7 @@ import { useContacts } from '@/hooks/useContacts';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { getTaskDateStatus } from '@/lib/taskUtils';
+import { CLIENT_TASKS_TAB } from '@/lib/clientProfileNavigation';
 import { localReminderDay, pickReminders, reminderDate, reminderStatus, rescheduledDueDate, type ReminderFilter, type ReminderOrder, type ReminderStatus } from '@/lib/rappelsNavigation';
 import { cn } from '@/lib/utils';
 import TaskModal from './TaskModal';
@@ -58,7 +59,7 @@ export interface RappelsReturnState {
 }
 
 export function RappelsView({ onSelectContact, onBack, initialView }: {
-  onSelectContact: (contactId: string, view: RappelsReturnState) => void;
+  onSelectContact: (contactId: string, view: RappelsReturnState, tab: typeof CLIENT_TASKS_TAB) => void;
   onBack?: () => void;
   initialView?: RappelsReturnState;
 }) {
@@ -132,7 +133,7 @@ export function RappelsView({ onSelectContact, onBack, initialView }: {
   }
   function openClient(task: Task) {
     if (!task.contactId) return;
-    onSelectContact(task.contactId, { status, search, priority, order, manualIds, limit, selectedId: task.id });
+    onSelectContact(task.contactId, { status, search, priority, order, manualIds, limit, selectedId: task.id }, CLIENT_TASKS_TAB);
   }
   function planNextAction(task: Task) {
     setModal({ contactId: task.contactId, nextAction: true, agencyId: task.agencyId });
@@ -355,20 +356,25 @@ export function RappelsView({ onSelectContact, onBack, initialView }: {
                                     {task.completed ? <Check className="size-4 text-emerald-300" aria-hidden="true" />
                                       : <span aria-hidden="true" className="size-4 rounded-full border border-current" />}
                                   </button>
-                                  <button type="button" className={cn('grid min-h-[52px] w-full min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 rounded-lg px-2 py-2 text-left transition-colors hover:bg-white/5 sm:px-3 md:py-1', ROW_GRID, FOCUS)}
-                                    onClick={event => openTask(task, event.currentTarget)}
-                                    aria-label={`Ouvrir la tâche : ${task.title} · ${nameOf(task.contactId)}`} aria-expanded={current}>
-                                    <span className={cn('col-start-1 row-start-1 min-w-0 break-words text-sm font-bold text-white', order === 'manual' ? 'pl-16' : 'pl-9')}>
-                                      {task.title}
-                                    </span>
-                                    <span className="col-start-1 row-start-2 min-w-0 break-words text-xs font-semibold text-[#FAD592] md:col-start-2 md:row-start-1 md:text-sm">{nameOf(task.contactId)}</span>
-                                    <span title={date.dateLabel} className={cn('col-start-1 row-start-3 flex items-center gap-1.5 text-xs font-semibold md:col-start-3 md:row-start-1 md:text-sm', date.className)}>
-                                      {reminderStatus(task) === 'overdue' ? <Clock className="size-3.5 shrink-0" aria-hidden="true" /> : <Calendar className="size-3.5 shrink-0" aria-hidden="true" />}{date.label}
-                                    </span>
-                                    <span data-rappels-surface="button" aria-hidden="true" className={cn(SOFT, 'col-start-2 row-start-1 row-span-3 inline-flex min-h-11 items-center justify-center whitespace-nowrap px-2.5 text-xs md:col-start-4 md:row-span-1 lg:min-h-8')}>
-                                      {current ? 'Ouvert' : 'Ouvrir'}<ChevronRight className="ml-0.5 size-3.5" aria-hidden="true" />
-                                    </span>
-                                  </button>
+                                  <div className={cn('grid min-h-[52px] w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 px-2 py-1 sm:px-3', ROW_GRID)}>
+                                    <button type="button" className={cn('col-start-1 row-start-1 grid min-h-11 min-w-0 grid-cols-1 items-center gap-y-1 rounded-lg py-1 text-left transition-colors hover:bg-white/5 md:col-span-3 md:grid-cols-subgrid md:gap-x-5', FOCUS)}
+                                      onClick={event => openTask(task, event.currentTarget)}
+                                      aria-label={`Ouvrir la tâche : ${task.title} · ${nameOf(task.contactId)}`} aria-expanded={current}>
+                                      <span className={cn('col-start-1 row-start-1 min-w-0 break-words text-sm font-bold text-white', order === 'manual' ? 'pl-16' : 'pl-9')}>
+                                        {task.title}
+                                      </span>
+                                      <span className="col-start-1 row-start-2 min-w-0 break-words pl-9 text-xs font-semibold text-[#FAD592] md:col-start-2 md:row-start-1 md:pl-0 md:text-sm">{nameOf(task.contactId)}</span>
+                                      <span title={date.dateLabel} className={cn('col-start-1 row-start-3 flex items-center gap-1.5 pl-9 text-xs font-semibold md:col-start-3 md:row-start-1 md:pl-0 md:text-sm', date.className)}>
+                                        {reminderStatus(task) === 'overdue' ? <Clock className="size-3.5 shrink-0" aria-hidden="true" /> : <Calendar className="size-3.5 shrink-0" aria-hidden="true" />}{date.label}
+                                      </span>
+                                    </button>
+                                    <button type="button" data-rappels-surface="button"
+                                      aria-label={task.contactId ? `Ouvrir les tâches de ${nameOf(task.contactId)} : ${task.title}` : `Ouvrir le détail : ${task.title}`}
+                                      onClick={event => task.contactId ? openClient(task) : openTask(task, event.currentTarget)}
+                                      className={cn(SOFT, 'col-start-2 row-start-1 inline-flex min-h-11 items-center justify-center whitespace-nowrap px-2.5 text-xs md:col-start-4 lg:min-h-8')}>
+                                      Ouvrir<ChevronRight className="ml-0.5 size-3.5" aria-hidden="true" />
+                                    </button>
+                                  </div>
                                 </li>
                               )}
                             </Draggable>

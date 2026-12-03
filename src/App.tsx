@@ -67,6 +67,7 @@ import { EVENEMENT_COMPOSER_MAIL } from './lib/composerMail';
 import { EcranErrorBoundary } from './components/EcranErrorBoundary';
 import UpdateBanner from './components/UpdateBanner';
 import { applyUpdateOnNavigation } from './lib/updateStatus';
+import type { ClientProfileDestinationTab } from './lib/clientProfileNavigation';
 import { installerDiagnosticEcran } from './lib/diagnosticEcran';
 import GoogleWorkspaceStatus from './components/GoogleWorkspaceStatus';
 import AutoEnablePush from './components/AutoEnablePush';
@@ -85,7 +86,7 @@ const ChargementEcran = () => (
   </div>
 );
 
-function getRestoredNavigation(): { nav: string; clientId: string | null; tab?: 'espace-client' | 'questionnaire' } | null {
+function getRestoredNavigation(): { nav: string; clientId: string | null; tab?: ClientProfileDestinationTab } | null {
   try {
     const raw = sessionStorage.getItem('novasphere:restore-nav');
     if (raw) {
@@ -764,11 +765,11 @@ function App() {
     React.startTransition(() => setSelectedClientProfileIdImmediat(valeur));
   }, []);
 
-  const [selectedClientProfileTab, setSelectedClientProfileTab] = useState<'espace-client' | 'questionnaire' | undefined>(
+  const [selectedClientProfileTab, setSelectedClientProfileTab] = useState<ClientProfileDestinationTab | undefined>(
     restoredNav?.tab
   );
 
-  const openClientProfile = (contactId: string | null, tab?: 'espace-client' | 'questionnaire') => {
+  const openClientProfile = (contactId: string | null, tab?: ClientProfileDestinationTab) => {
     // RÈGLE ABSOLUE : Jamais de rechargement/mise à jour automatique lors de l'accès à une fiche client
     setSelectedClientProfileId(contactId);
     setSelectedClientProfileTab(contactId ? tab : undefined);
@@ -787,7 +788,7 @@ function App() {
     id: string;
     nav: string;
     selectedClientProfileId: string | null;
-    selectedClientProfileTab: 'espace-client' | 'questionnaire' | undefined;
+    selectedClientProfileTab: ClientProfileDestinationTab | undefined;
     title: string;
   }
   const [tabs, setTabs] = useState<AppTab[]>(() => [{
@@ -811,7 +812,7 @@ function App() {
   // le cas échéant — ex. depuis une carte contact). Capture d'abord l'état
   // courant dans l'onglet qu'on quitte, pour le retrouver intact à son
   // prochain tour (voir switchToTab/closeTab, même principe).
-  const openInNewTab = React.useCallback((nav: string, clientId: string | null = null, clientTab?: 'espace-client' | 'questionnaire') => {
+  const openInNewTab = React.useCallback((nav: string, clientId: string | null = null, clientTab?: ClientProfileDestinationTab) => {
     const newId = crypto.randomUUID();
     const tabsAJour = tabs.map((t) =>
       t.id === activeTabId
@@ -1387,10 +1388,9 @@ function App() {
           {currentNav === 'rappels' && (
             <RappelsView
               initialView={rappelsRetour.current?.scope === rappelsScope ? rappelsRetour.current.view : undefined}
-              onSelectContact={(id, view) => {
+              onSelectContact={(id, view, tab) => {
                 rappelsRetour.current = { scope: rappelsScope, top: mainRef.current?.scrollTop ?? 0, view };
-                setSelectedClientProfileTab(undefined);
-                setSelectedClientProfileId(id);
+                openClientProfile(id, tab);
               }}
               onBack={() => setCurrentNav('accueil')}
             />

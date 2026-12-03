@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ClientProfileView from './ClientProfileView';
+import { CLIENT_TASKS_TAB } from '@/lib/clientProfileNavigation';
 
 import type { Task } from '@/types';
 
@@ -43,12 +44,12 @@ vi.mock('@/hooks/use-mobile', () => ({ useIsMobile: () => fx.mobile, useIsCoarse
 vi.mock('@/hooks/useLeadChat', () => ({ useLeadChat: () => ({ messages: [] }) }));
 vi.mock('@/hooks/useDocumentRequests', () => ({ useDocumentRequests: () => ({ requests: [] }), DOC_REQUEST_STATUS_LABELS: {}, DOC_CATEGORIES: [] }));
 
-function open(mobile: boolean) {
+function open(mobile: boolean, initialTab?: typeof CLIENT_TASKS_TAB) {
   fx.mobile = mobile;
   fx.stage = 'stage-1';
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const nova = vi.fn();
-  render(<QueryClientProvider client={client}><ClientProfileView clientId={fx.contact.id} onBack={vi.fn()} onOpenNova={nova} /></QueryClientProvider>);
+  render(<QueryClientProvider client={client}><ClientProfileView clientId={fx.contact.id} onBack={vi.fn()} onOpenNova={nova} initialTab={initialTab} /></QueryClientProvider>);
   return nova;
 }
 afterEach(() => { cleanup(); fx.tasks = []; fx.notes = []; fx.canChat = true; vi.unstubAllGlobals(); vi.clearAllMocks(); });
@@ -88,6 +89,14 @@ describe('fiche client remaniée', () => {
     fireEvent.click(within(section).getByRole('button', { name: 'Voir les notes' }));
     expect(screen.getByRole('button', { name: 'Ajouter une note' })).toBeTruthy();
     expect(screen.getByText('Note ancienne')).toBeTruthy();
+  });
+
+  it('ouvre directement l’onglet Tâches quand la fiche vient de Rappels', () => {
+    open(false, CLIENT_TASKS_TAB);
+    const navigation = screen.getByRole('navigation', { name: 'Rubriques de la fiche' });
+    expect(within(navigation).getByRole('button', { name: 'Tâches' }).getAttribute('aria-current')).toBe('page');
+    expect(within(navigation).getByRole('button', { name: 'RDV' }).hasAttribute('aria-current')).toBe(false);
+    expect(screen.queryByRole('heading', { name: 'Activité récente' })).toBeNull();
   });
 
   it('affiche les raccourcis permanents, Chat et Mail sans case Suivi', async () => {
