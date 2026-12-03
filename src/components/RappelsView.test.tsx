@@ -20,9 +20,9 @@ vi.mock('@/hooks/useContacts', () => ({
   useContacts: () => ({ contacts: [{ id: 'alice', name: 'Élodie Martin' }, { id: 'bob', name: 'Camille Robin' }] }),
 }));
 vi.mock('./TaskModal', () => ({
-  default: ({ defaultContactId, nextAction, initialTask, onClose }: {
-    defaultContactId?: string; nextAction?: boolean; initialTask?: Task; onClose: () => void;
-  }) => <div role="dialog" aria-label={nextAction ? 'Planifier la prochaine action' : 'Formulaire de tâche'} data-contact={defaultContactId} data-edit-id={initialTask?.id}>
+  default: ({ defaultContactId, nextAction, nextActionAgencyId, initialTask, onClose }: {
+    defaultContactId?: string; nextAction?: boolean; nextActionAgencyId?: string; initialTask?: Task; onClose: () => void;
+  }) => <div role="dialog" aria-label={nextAction ? 'Planifier la prochaine action' : 'Formulaire de tâche'} data-contact={defaultContactId} data-agency={nextActionAgencyId} data-edit-id={initialTask?.id}>
     <button type="button" onClick={onClose}>Annuler le formulaire</button>
   </div>,
 }));
@@ -104,6 +104,7 @@ describe('Rappels & Alertes', () => {
     fireEvent.click(circle);
     const form = screen.getByRole('dialog', { name: 'Planifier la prochaine action' });
     expect(form.getAttribute('data-contact')).toBe('bob');
+    expect(form.getAttribute('data-agency')).toBe('agency-1');
     expect(form.hasAttribute('data-edit-id')).toBe(false);
     expect(fixture.update).not.toHaveBeenCalled();
     expect(fixture.remove).not.toHaveBeenCalled();

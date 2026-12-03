@@ -21,9 +21,10 @@ import {
   ChevronDown,
   Layers
 } from 'lucide-react';
-import { Contact, Task } from '@/types';
+import { AGENCIES, type Contact, type Task } from '@/types';
+import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
-import { DEFAULT_APPOINTMENT_TITLES, defaultTaskTitlesFor, taskTitlesKey, lireTitresAgence } from './ParametresView';
+import { CONSEILS_FINANCES_AGENCY_ID, DEFAULT_APPOINTMENT_TITLES, defaultTaskTitlesFor, taskTitlesKey, lireTitresAgence, nextActionTaskTitles } from '@/lib/taskTitlePresets';
 
 // Mêmes clés de stockage que la page Paramètres ("Titres des tâches et
 // rendez-vous") — pour que la liste proposée ici soit toujours identique à
@@ -43,11 +44,12 @@ const readTitleList = (key: string, fallback: string[]): string[] => {
 
 interface TaskModalProps {
   onClose: () => void;
-  onAddTask: (task: Omit<Task, 'id' | 'createdAt' | 'agencyId'>) => void | Promise<unknown>;
+  onAddTask: (task: Omit<Task, 'id' | 'createdAt' | 'agencyId'> & { agencyId?: string }) => void | Promise<unknown>;
   contacts: Contact[];
   defaultContactId?: string;
   allTasks?: Task[];
   nextAction?: boolean;
+  nextActionAgencyId?: string;
   titleOverride?: string;
   subtitleOverride?: string;
   // Mode édition : si fourni, le formulaire est pré-rempli avec cette tâche
@@ -93,6 +95,7 @@ const TaskModal: React.FC<TaskModalProps> = ({
   defaultContactId,
   allTasks = [],
   nextAction = false,
+  nextActionAgencyId,
   titleOverride,
   subtitleOverride,
   initialTask,
@@ -105,6 +108,40 @@ const TaskModal: React.FC<TaskModalProps> = ({
   const [priority, setPriority] = useState<'Urgent' | 'Haute' | 'Moyenne' | 'Basse'>(
     (initialTask?.priority as 'Urgent' | 'Haute' | 'Moyenne' | 'Basse') || 'Urgent'
   );
+
+  const [contactId, setContactId] = useState(initialTask?.contactId || defaultContactId || '');
+  const sourceAgencyId = nextActionAgencyId || contacts.find(c => c.id === contactId)?.agencyId;
+  const plannerAgencyId = activeAgency?.id === 'all'
+    ? AGENCIES.find(agency => agency.id === sourceAgencyId && agency.id !== 'all')?.id || CONSEILS_FINANCES_AGENCY_ID
+    : activeAgency?.id || CONSEILS_FINANCES_AGENCY_ID;
+  const plannerAgencyName = AGENCIES.find(agency => agency.id === plannerAgencyId)?.name
+    ?? activeAgency?.name ?? '';
+  const userId = currentUser?.uid;
+  const [plannerTemplates, setPlannerTemplates] = useState<{
+    userId: string;
+    tasks: unknown;
+    appointments: unknown;
+  } | null>(null);
+
+  // Le planificateur lit les mêmes réglages personnels que Paramètres,
+  // sans reprendre le cache historique du navigateur (non lié au compte).
+  useEffect(() => {
+    if (!nextAction || !userId) return;
+    let cancelled = false;
+    const requestUserId = userId;
+    async function readTemplates() {
+      try {
+        const { data, error } = await supabase.from('user_event_templates')
+          .select('task_titles, rdv_titles').eq('user_id', requestUserId).maybeSingle();
+        if (error) throw error;
+        if (!cancelled) setPlannerTemplates({ userId: requestUserId, tasks: data?.task_titles, appointments: data?.rdv_titles });
+      } catch (error) {
+        if (!cancelled) console.warn('Lecture des titres du planificateur :', error);
+      }
+    }
+    void readTemplates();
+    return () => { cancelled = true; };
+  }, [nextAction, userId]);
 
   // Titres configurés dans Paramètres > "Titres des tâches et rendez-vous"
   const [taskTitlesList, setTaskTitlesList] = useState<string[]>(() =>
@@ -119,7 +156,7 @@ const TaskModal: React.FC<TaskModalProps> = ({
 
   // Resynchronise depuis le serveur
   useEffect(() => {
-    if (!currentUser) return;
+    if (!currentUser || nextAction) return;
     (async () => {
       try {
         const token = await currentUser.getIdToken();
@@ -140,14 +177,22 @@ const TaskModal: React.FC<TaskModalProps> = ({
         console.warn('Erreur synchronisation des titres depuis Paramètres :', err);
       }
     })();
-  }, [currentUser, activeAgency]);
+  }, [currentUser, activeAgency, nextAction]);
 
-  const availablePresetsBruts = type === 'Rendez-vous' ? appointmentTitlesList : taskTitlesList;
+  const templates = userId && plannerTemplates?.userId === userId ? plannerTemplates : null;
+  const savedAppointments = Array.isArray(templates?.appointments)
+    ? templates.appointments.filter((title): title is string => typeof title === 'string' && !!title.trim())
+    : [];
+  const availablePresetsBruts = nextAction
+    ? type === 'Rendez-vous'
+      ? (savedAppointments.length ? savedAppointments : DEFAULT_APPOINTMENT_TITLES)
+      : nextActionTaskTitles(templates?.tasks, plannerAgencyId, plannerAgencyName)
+    : type === 'Rendez-vous' ? appointmentTitlesList : taskTitlesList;
 
   // Demandé : les 4 derniers libellés utilisés passent en tête (1 clic), le
   // reste reste dans « Autres… ». Mémorisé par navigateur, par société pour
   // les tâches et à part pour les rendez-vous.
-  const cleRecents = `novasphere:titres-recents:${type === 'Rendez-vous' ? 'rdv' : 'tache'}:${activeAgency?.id || 'default'}`;
+  const cleRecents = `novasphere:titres-recents:${type === 'Rendez-vous' ? 'rdv' : 'tache'}:${nextAction ? `${userId || 'guest'}:${plannerAgencyId}` : activeAgency?.id || 'default'}`;
   const lireRecents = (): string[] => {
     try {
       const v = JSON.parse(localStorage.getItem(cleRecents) || '[]');
@@ -168,7 +213,6 @@ const TaskModal: React.FC<TaskModalProps> = ({
   const [initialDatePart, initialTimePart] = initialTask?.dueDate?.split('T') || [];
   const [date, setDate] = useState(initialDatePart || todayStr);
   const [time, setTime] = useState(initialTimePart?.slice(0, 5) || '09:00');
-  const [contactId, setContactId] = useState(initialTask?.contactId || defaultContactId || '');
   const [showChangeContact, setShowChangeContact] = useState(false);
   const [description, setDescription] = useState(initialTask?.description || '');
 
@@ -219,6 +263,7 @@ const TaskModal: React.FC<TaskModalProps> = ({
         });
       } else {
         await onAddTask({
+          ...(nextAction && activeAgency?.id === 'all' ? { agencyId: plannerAgencyId } : {}),
           title: finalTitle,
           type,
           priority: priority || 'Urgent',

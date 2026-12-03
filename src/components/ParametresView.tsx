@@ -1,3 +1,4 @@
+import { CONSEILS_FINANCES_AGENCY_ID, DEFAULT_TASK_TITLES, DEFAULT_APPOINTMENT_TITLES, defaultTaskTitlesFor, taskTitlesKey, lireTitresAgence } from '@/lib/taskTitlePresets';
 import { basculerDiagnosticEcran } from '@/lib/diagnosticEcran';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -92,96 +93,6 @@ const DEFAULT_SECTIONS: SectionConfig[] = [
   { id: 'announcements', label: 'Annonces', icon: Megaphone, adminOnly: true },
 ];
 
-// Exportés pour que TaskModal (création/édition de tâche) utilise exactement
-// les mêmes valeurs par défaut et la même source que cette page Paramètres.
-// Libellés proposés à la création d'une tâche — CLOISONNÉS PAR AGENCE depuis
-// le 31/08/2026 (demande : « il faut que tu cloisonnes également tous les
-// intitulés des tâches ; dans Conseils Finances c'est tout ce qui est attente
-// de retour, documents, attente retour banque… pour les autres agences juste
-// quatre exemples, et les utilisateurs mettront ceux qu'ils veulent »).
-//
-// La liste historique est manifestement du courtage — retour banque, offre de
-// prêt, ODP notaire — et n'avait aucun sens pour une agence immobilière ou
-// pour NovaVisio. Elle reste donc celle de Conseils Finances ; les deux autres
-// démarrent sur quatre exemples, à compléter librement dans
-// Paramètres → « Titres des tâches et rendez-vous ».
-export const CONSEILS_FINANCES_AGENCY_ID = '30f96ea9-41da-41c2-a95e-f5e7898f8d8e';
-
-export const DEFAULT_TASK_TITLES = ['Appeler le client','A faire','Att retour caution','Att retour client','Att retour banque','Att documents client','Att retour Back-office','Att retour assurance','Att accord banque','Att offre de prêt','Att décompte','Att date de signature','Envoi ODP notaire'];
-
-// Immosphera — parcours d'une transaction immobilière, du premier rendez-vous
-// à l'acte. Même style d'abréviation que Conseils Finances (« Att … »).
-export const DEFAULT_TASK_TITLES_IMMOSPHERA = [
-  'Appeler le client',
-  'A faire',
-  'Att RDV client',
-  'Att RDV R1',
-  'Att RDV R2',
-  'Att retour visite',
-  'Att offre d\'achat',
-  'Att réponse vendeur',
-  'Att confirmation financement',
-  'Att date de compromis',
-  'Date compromis',
-  'Att levée des conditions',
-  'Date acte authentique',
-];
-
-// NovaVisio — production de visites virtuelles et de contenus : validation du
-// projet, tournage, livraison.
-export const DEFAULT_TASK_TITLES_NOVAVISIO = [
-  'Appeler le client',
-  'A faire',
-  'Att retour client',
-  'Att documents client',
-  'Att validation devis',
-  'Att confirmation projet',
-  'Planifier la prise de vue',
-  'Att retour prestataire',
-  'Projet à livrer',
-  'Att validation finale',
-  'Relancer le client',
-];
-
-/** Libellés de départ d'une agence, d'après son nom. */
-export function defaultTaskTitlesFor(agencyName?: string | null): string[] {
-  const n = (agencyName || '').toLowerCase();
-  if (n.includes('immosphera')) return DEFAULT_TASK_TITLES_IMMOSPHERA;
-  if (n.includes('novavisio')) return DEFAULT_TASK_TITLES_NOVAVISIO;
-  return DEFAULT_TASK_TITLES;
-}
-
-/** Clé de stockage local, cloisonnée par agence. */
-export function taskTitlesKey(agencyId?: string | null): string {
-  return `novasphere:task-titles:${agencyId || 'default'}`;
-}
-
-/**
- * Lit la liste d'une agence dans la colonne `task_titles` (jsonb).
- * Trois formats acceptés :
- *   • `{ [agencyId]: [...] }` — format actuel ;
- *   • un tableau nu — format d'origine, antérieur au cloisonnement. Il ne
- *     contenait que du courtage : on ne l'applique donc qu'à Conseils
- *     Finances, pour ne pas imposer « Att offre de prêt » à Immosphera ;
- *   • rien — on retombe sur les libellés de départ de l'agence.
- */
-export function lireTitresAgence(
-  stocke: unknown,
-  agencyId?: string | null,
-  agencyName?: string | null,
-): string[] | null {
-  if (Array.isArray(stocke)) {
-    const n = (agencyName || '').toLowerCase();
-    const estConseils = !n.includes('immosphera') && !n.includes('novavisio');
-    return estConseils && stocke.length ? (stocke as string[]) : null;
-  }
-  if (stocke && typeof stocke === 'object' && agencyId) {
-    const liste = (stocke as Record<string, unknown>)[agencyId];
-    if (Array.isArray(liste) && liste.length) return liste as string[];
-  }
-  return null;
-}
-export const DEFAULT_APPOINTMENT_TITLES = ['Rendez-vous client','Visite','Signature','Appel découverte','Réunion équipe'];
 const DEFAULT_CONTACT_TYPES = ['Particulier','Professionnel','Téléphone','Email','Rendez-vous','Salon / Événement','Recommandation','Site web','Autre'];
 const DEFAULT_TABS: Array<[string, string]> = [
   ['Accueil', 'accueil'],

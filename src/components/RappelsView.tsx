@@ -75,7 +75,7 @@ export function RappelsView({ onSelectContact, onBack, initialView }: {
   // En grand écran, ouvrir le premier rappel en lecture reproduit l’état
   // montré dans la maquette. null permet de fermer explicitement ce volet.
   const [selectedId, setSelectedId] = useState<string | null | undefined>(initialView?.selectedId);
-  const [modal, setModal] = useState<{ task?: Task; contactId?: string; nextAction?: boolean } | null>(null);
+  const [modal, setModal] = useState<{ task?: Task; contactId?: string; nextAction?: boolean; agencyId?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const [actionError, setActionError] = useState('');
@@ -135,7 +135,7 @@ export function RappelsView({ onSelectContact, onBack, initialView }: {
     onSelectContact(task.contactId, { status, search, priority, order, manualIds, limit, selectedId: task.id });
   }
   function planNextAction(task: Task) {
-    setModal({ contactId: task.contactId, nextAction: true });
+    setModal({ contactId: task.contactId, nextAction: true, agencyId: task.agencyId });
   }
   async function runAction(action: () => Promise<unknown>, success: () => void) {
     if (inFlight.current) return;
@@ -415,7 +415,7 @@ export function RappelsView({ onSelectContact, onBack, initialView }: {
         <TaskModal onClose={() => setModal(null)} onAddTask={task => addTask.mutateAsync(task)}
           onUpdateTask={(id, updates) => updateTask.mutateAsync({ id, updates })} contacts={contacts ?? []}
           defaultContactId={modal.contactId} allTasks={tasks} initialTask={modal.task}
-          nextAction={modal.nextAction} />
+          nextAction={modal.nextAction} nextActionAgencyId={modal.agencyId} />
       )}
     </div>
   );

@@ -1,17 +1,23 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Contact, Task } from '@/types';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AGENCIES, type Contact, type Task } from '@/types';
+import { DEFAULT_TASK_TITLES_IMMOSPHERA, taskTitlesKey } from '@/lib/taskTitlePresets';
 import { localReminderDay } from '@/lib/rappelsNavigation';
 import TaskModal from './TaskModal';
 
-vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ currentUser: null, activeAgency: { id: 'test', name: 'Agence test' } }) }));
-vi.mock('./ParametresView', () => ({
-  DEFAULT_APPOINTMENT_TITLES: ['Premier RDV'],
-  defaultTaskTitlesFor: () => ['Appeler le client', 'Attendre un retour'],
-  taskTitlesKey: () => 'test-title-key',
-  lireTitresAgence: vi.fn(),
-}));
+const { CF, IMMO, NOVA } = { CF: AGENCIES[0], IMMO: AGENCIES[2], NOVA: AGENCIES[1] };
+const fixture = vi.hoisted(() => ({ activeAgency: { id: '', name: '' }, user: null as { uid: string } | null, read: vi.fn(), from: vi.fn(), eq: vi.fn() }));
+vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ currentUser: fixture.user, activeAgency: fixture.activeAgency }) }));
+vi.mock('@/lib/supabase', () => ({ supabase: { from: fixture.from } }));
+
+beforeEach(() => {
+  fixture.activeAgency = CF;
+  fixture.user = null;
+  fixture.read.mockReset().mockResolvedValue({ data: null, error: null });
+  fixture.eq.mockReset().mockReturnValue({ maybeSingle: fixture.read });
+  fixture.from.mockReset().mockReturnValue({ select: () => ({ eq: fixture.eq }) });
+});
 
 const contacts = [{ id: 'first', name: 'Camille Laurent' }, { id: 'second', name: 'Alex Martin' }] as Contact[];
 const existing = (overrides: Partial<Task>): Task => ({
@@ -83,6 +89,52 @@ describe('Planifier la prochaine action', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Impossible d’enregistrer');
     expect((within(screen.getByRole('dialog')).getByRole('textbox', { name: 'Titre de l’action' }) as HTMLInputElement).value).toBe('Titre à garder');
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('ignore le cache immobilier et montre les titres de courtage même sans réseau', () => {
+    localStorage.setItem(taskTitlesKey(CF.id), JSON.stringify(DEFAULT_TASK_TITLES_IMMOSPHERA));
+    open();
+    const others = within(screen.getByRole('combobox', { name: 'Autres titres' }));
+    expect(others.getByRole('option', { name: 'Att retour banque' })).toBeTruthy();
+    expect(others.queryByRole('option', { name: 'Date compromis' })).toBeNull();
+  });
+
+  it('lit uniquement les réglages du compte et conserve les titres personnalisés de la bonne agence', async () => {
+    fixture.user = { uid: 'courtier-test' };
+    fixture.read.mockResolvedValue({ data: {
+      task_titles: { [CF.id]: ['Mon suivi financement'], [IMMO.id]: ['Mon suivi immobilier'], [NOVA.id]: ['Mon suivi tournage'] },
+      rdv_titles: ['Mon RDV personnalisé'],
+    }, error: null });
+    open();
+    expect(await screen.findByRole('button', { name: 'Mon suivi financement' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Mon suivi immobilier' })).toBeNull();
+    expect(fixture.from).toHaveBeenCalledWith('user_event_templates');
+    expect(fixture.eq).toHaveBeenCalledWith('user_id', 'courtier-test');
+    fireEvent.click(button('RDV'));
+    expect(button('Mon RDV personnalisé')).toBeTruthy();
+  });
+
+  it('corrige un ancien modèle Immosphera copié à l’identique dans les réglages du courtage', async () => {
+    fixture.user = { uid: 'courtier-test' };
+    fixture.read.mockResolvedValue({ data: { task_titles: { [CF.id]: DEFAULT_TASK_TITLES_IMMOSPHERA }, rdv_titles: ['RDV vérifié'] }, error: null });
+    open();
+    fireEvent.click(button('RDV'));
+    expect(await screen.findByRole('button', { name: 'RDV vérifié' })).toBeTruthy();
+    fireEvent.click(button('Tâche'));
+    const others = within(screen.getByRole('combobox', { name: 'Autres titres' }));
+    expect(others.getByRole('option', { name: 'Att retour banque' })).toBeTruthy();
+    expect(others.queryByRole('option', { name: "Att offre d'achat" })).toBeNull();
+  });
+
+  it('suit l’agence du rappel en vue toutes les agences et ne crée rien dans une autre société', async () => {
+    fixture.activeAgency = { id: 'all', name: 'Toutes les agences' };
+    const { onAddTask } = open({ nextActionAgencyId: IMMO.id });
+    const others = within(screen.getByRole('combobox', { name: 'Autres titres' }));
+    expect(others.getByRole('option', { name: 'Date compromis' })).toBeTruthy();
+    expect(others.queryByRole('option', { name: 'Att retour banque' })).toBeNull();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Autres titres' }), { target: { value: 'Date compromis' } });
+    fireEvent.click(button('Créer l’action'));
+    await waitFor(() => expect(onAddTask).toHaveBeenCalledWith(expect.objectContaining({ title: 'Date compromis', agencyId: IMMO.id })));
   });
 
   it('laisse le formulaire classique inchangé hors de la prochaine action', () => {
