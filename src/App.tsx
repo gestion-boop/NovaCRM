@@ -1136,7 +1136,7 @@ function App() {
               ? 'pt-[calc(3.5rem+env(safe-area-inset-top,0px))] md:pt-0'
               : 'pt-[env(safe-area-inset-top,0px)] md:pt-0'
         } ${
-          isMobile && (currentNav === 'chat' || currentNav === 'mail') ? 'pb-0' : `pb-[calc(5rem+env(safe-area-inset-bottom,0px))] md:pb-0`
+          isMobile && (selectedClientProfileId || currentNav === 'chat' || currentNav === 'mail') ? 'pb-0' : `pb-[calc(5rem+env(safe-area-inset-bottom,0px))] md:pb-0`
         } ${
           // Signalé (30/08/2026, plusieurs captures) : "en haut ce n'est pas
           // top" — la photo de fond restait visible en bande dans tous les
@@ -1932,7 +1932,7 @@ function App() {
       {/* Mobile Bottom Navigation Bar — masquée sur mobile pendant le chat et
           pendant Nova IA (demande explicite) pour leur laisser tout l'écran ;
           chacun a son propre bouton retour intégré pour en ressortir. */}
-      {!(isMobile && (currentNav === 'chat' || novaOpen || novaPopupOpen)) && (
+      {!(isMobile && (selectedClientProfileId || currentNav === 'chat' || novaOpen || novaPopupOpen)) && (
         <MobileBottomNav
           currentNav={currentNav}
           onNavigate={(nav) => {

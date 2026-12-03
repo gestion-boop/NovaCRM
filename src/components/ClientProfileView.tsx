@@ -6,7 +6,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { creerAccumulateurDictee } from '@/lib/dictee';
 import { pickVoiceMimeType } from '@/lib/audioRecording';
-import { useIsMobile } from '@/hooks/use-mobile';
+import { useIsCoarsePointer, useIsMobile } from '@/hooks/use-mobile';
+import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { groupForClientTab, type ClientTab } from '@/lib/clientProfileNavigation';
 import { useSwipeBack } from '@/hooks/useSwipeBack';
 import { AGENCIES, NoteItem, DocItem, Task } from '@/types';
 import TransactionChecklistModal, {
@@ -18,7 +20,6 @@ import TransactionChecklistModal, {
   useCurrentStageChecklistCount,
 } from './TransactionChecklistModal';
 import { ClipboardList } from 'lucide-react';
-import { couleurEtapeNovavisio, estAgenceNovavisio } from '@/lib/couleursNovavisio';
 import { clicMailCrm } from '@/lib/composerMail';
 import { Linkified, contientUrl } from '@/components/Linkified';
 import MenuTrombone from '@/components/MenuTrombone';
@@ -227,9 +228,9 @@ export default function ClientProfileView({
   // nouvel onglet séparé, avec un vrai rendez-vous Google Calendar (comme
   // Nova IA sait déjà le faire, cf. AssistantIAView.tsx `create_appointment`)
   // et la liste des prochains événements pour voir les disponibilités.
-  const [activeTab, setActiveTab] = useState<'rdv' | 'agenda' | 'notes' | 'emails' | 'documents' | 'chat' | 'espace-client'>(initialTab && initialTab !== 'questionnaire' ? initialTab : 'rdv');
+  const [activeTab, setActiveTab] = useState<ClientTab>(initialTab && initialTab !== 'questionnaire' ? initialTab : 'suivi');
   useEffect(() => {
-    if (initialTab && initialTab !== 'questionnaire') setActiveTab(initialTab);
+    setActiveTab(initialTab && initialTab !== 'questionnaire' ? initialTab : 'suivi');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clientId, initialTab]);
 
@@ -277,6 +278,7 @@ export default function ClientProfileView({
   // masque déjà la moitié de l'écran).
   const leadTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const isMobileSaisieLead = useIsMobile();
+  const isTouchDevice = useIsCoarsePointer();
   const HAUTEUR_MAX_SAISIE_LEAD = isMobileSaisieLead ? 220 : 132;
   // Swipe-back (geste iOS) : balayer depuis le bord gauche revient à l'écran
   // précédent, uniquement sur mobile. Réutilise `isMobileSaisieLead` comme
@@ -291,14 +293,16 @@ export default function ClientProfileView({
   // déplié vers la grille complète seulement sur demande. Réutilise
   // `isMobileSaisieLead` (même hook, même résultat) plutôt que d'en
   // redemander un second.
-  const [pipelineMobileExpanded, setPipelineMobileExpanded] = useState(false);
-  // Signalé en revue (25 octobre) : ce composant n'est PAS remonté quand on
-  // change de client (App.tsx le rend sans key sur clientId) — sans cet
-  // effet, déplier la grille d'étapes sur la fiche A puis naviguer vers la
-  // fiche B affichait B directement dépliée au lieu du résumé compact voulu
-  // par défaut.
+  const [pipelineOpen, setPipelineOpen] = useState(false);
+  const [pendingStage, setPendingStage] = useState<string | null>(null);
+  const [pendingPipeline, setPendingPipeline] = useState('');
+  const [savingPipeline, setSavingPipeline] = useState(false);
+  const [novaToolsOpen, setNovaToolsOpen] = useState(false);
   useEffect(() => {
-    setPipelineMobileExpanded(false);
+    setPipelineOpen(false);
+    setPendingStage(null);
+    setPendingPipeline('');
+    setNovaToolsOpen(false);
   }, [clientId]);
   useEffect(() => {
     const zone = leadTextareaRef.current;
@@ -507,6 +511,7 @@ export default function ClientProfileView({
 
   const agencyId = client?.agencyId;
   const [activePipelineId, setActivePipelineId] = useState<string | null>(null);
+  useEffect(() => setActivePipelineId(null), [clientId]);
 
   const { data: leadStage } = useQuery({
     queryKey: ['lead-stage', clientId],
@@ -561,9 +566,6 @@ export default function ClientProfileView({
   const currentStageIndex = leadStage?.stage_id
     ? stages.findIndex((s: any) => s.id === leadStage.stage_id)
     : -1;
-  // Couleur d'une étape sur la fiche : code de Natacha pour Novavisio, sinon aucune (doré par défaut).
-  const couleurEtapeFiche = (nom: string | undefined): string | null =>
-    estAgenceNovavisio(client.agencyId) ? couleurEtapeNovavisio(nom) : null;
 
   // Demandé le 2 septembre : « quand c'est à facturer, on met le montant ».
   // Même fenêtre que dans le Pipeline, pour le même geste : ici les pastilles
@@ -648,14 +650,14 @@ export default function ClientProfileView({
     setMontantEtapePrompt(null);
   };
 
-  const changeStage = async (stageId: string) => {
+  const changeStage = async (stageId: string): Promise<boolean> => {
     const { error } = await (supabase as any).rpc('change_lead_stage', {
       p_lead_id: clientId,
       p_stage_id: stageId,
       p_pipeline_id: currentPipelineId,
       p_pipeline_position: null,
     });
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return false; }
     qc.invalidateQueries({ queryKey: ['lead-stage', clientId] });
     qc.invalidateQueries({ queryKey: ['contacts_all'] });
     // Changer l'étape depuis la fiche client change ce que compte le Tableau
@@ -673,13 +675,15 @@ export default function ClientProfileView({
         .eq('id', clientId)
         .maybeSingle();
       const valeur = (data as { estimated_value: number | null } | null)?.estimated_value;
+      if (clientIdRef.current !== clientId) return true;
       setMontantEtapeSaisi(valeur === null || valeur === undefined ? '' : String(depuisBase(Number(valeur))));
       setMontantEtapePrompt(nom);
     }
+    return true;
   };
 
-  const changePipeline = async (pipelineId: string) => {
-    const { data: firstStage } = await supabase
+  const changePipeline = async (pipelineId: string): Promise<boolean> => {
+    const { data: firstStage, error: stagesError } = await supabase
       .from('pipeline_stages')
       .select('id')
       .eq('agency_id', agencyId!)
@@ -687,18 +691,20 @@ export default function ClientProfileView({
       .order('position')
       .limit(1)
       .maybeSingle();
+    if (stagesError) { toast.error(stagesError.message); return false; }
     const { error } = await (supabase as any).rpc('change_lead_stage', {
       p_lead_id: clientId,
       p_stage_id: firstStage?.id ?? null,
       p_pipeline_id: pipelineId,
       p_pipeline_position: null,
     });
-    if (error) return toast.error(error.message);
-    setActivePipelineId(pipelineId);
+    if (error) { toast.error(error.message); return false; }
+    if (clientIdRef.current === clientId) setActivePipelineId(pipelineId);
     qc.invalidateQueries({ queryKey: ['lead-stage', clientId] });
     qc.invalidateQueries({ queryKey: ['contacts_all'] });
     qc.invalidateQueries({ queryKey: ['deals'] });
     toast.success('Pipeline mis à jour');
+    return true;
   };
 
   // Cloisonnement filtering for Tasks
@@ -916,7 +922,6 @@ export default function ClientProfileView({
   };
 
   // Menu "Actions" en haut à droite de la fiche
-  const [showActionsMenu, setShowActionsMenu] = useState(false);
   const [showParcoursCredit, setShowParcoursCredit] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showArchiveModal, setShowArchiveModal] = useState(false);
@@ -1895,7 +1900,7 @@ export default function ClientProfileView({
       console.error('Erreur chargement notes client :', error);
       if (clientIdRef.current === client.id) setProfileError("Impossible de charger les notes de ce client.");
     } finally {
-      setNotesLoading(false);
+      if (clientIdRef.current === client.id) setNotesLoading(false);
     }
   };
 
@@ -2430,7 +2435,6 @@ export default function ClientProfileView({
     }
   };
 
-  const [mobileDetailsExpanded, setMobileDetailsExpanded] = useState(false);
 
   useEffect(() => {
     latestContactCommentsRef.current = contactComments;
@@ -2590,6 +2594,7 @@ export default function ClientProfileView({
         is_shared: false,
       } as any);
       if (sbErr) throw sbErr;
+      if (clientIdRef.current !== clientId) return;
       setQuickDictationText('');
       setQuickDictationOpen(false);
       setActiveTab('notes');
@@ -2624,6 +2629,7 @@ export default function ClientProfileView({
         id: client.id,
         updates: { comments: next },
       });
+      if (clientIdRef.current !== clientId) return;
       setQuickDictationText('');
       setQuickDictationOpen(false);
       setSavedCommentsSuccess(true);
@@ -2676,6 +2682,7 @@ export default function ClientProfileView({
   // facturer, réponse e-mail en cours, tâche, archivage...). Le geste est
   // désormais coupé tant qu'une de ces modales est ouverte.
   const uneModaleEstOuverte =
+    pipelineOpen || novaToolsOpen || quickDictationOpen ||
     showQuestionnaireModal ||
     showShareModal ||
     lightboxUrl !== null ||
@@ -2698,6 +2705,31 @@ export default function ClientProfileView({
 
   const agency = AGENCIES.find(a => a.id === client.agencyId);
   const currentStageName = stages[currentStageIndex]?.name;
+  const activeGroup = groupForClientTab(activeTab);
+  const copyClientPhone = async () => {
+    if (!client.phone) return;
+    try {
+      await navigator.clipboard.writeText(client.phone);
+      toast.success('Numéro copié.');
+    } catch {
+      toast.error('Copie indisponible. Vous pouvez sélectionner le numéro.');
+    }
+  };
+  const submitPipelineChange = async (kind: 'stage' | 'pipeline') => {
+    if (savingPipeline) return;
+    const target = kind === 'stage' ? pendingStage : pendingPipeline;
+    if (!target) return;
+    setSavingPipeline(true);
+    try {
+      const updated = await (kind === 'stage' ? changeStage(target) : changePipeline(target));
+      if (updated && clientIdRef.current === clientId) setPipelineOpen(false);
+    } catch {
+      toast.error('Le pipeline n’a pas pu être mis à jour.');
+    } finally { setSavingPipeline(false); }
+  };
+  const recentNotes = notesLoading ? [] : clientNotes.filter(note => note.contactId === clientId)
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .slice(0, 3);
   const phoneLink = String(client.phone ?? '').replace(/[^+\d]/g, '');
   const nextTask = clientTasks
     .filter(task => !task.completed && task.dueDate && Number.isFinite(Date.parse(task.dueDate)))
@@ -2809,101 +2841,9 @@ export default function ClientProfileView({
     </div>
   ) : null;
 
-  return (
-    // Signalé sur mobile : rien n'apparaissait après "Commentaires" (les
-    // onglets RDV/Notes/Emails/Documents restaient invisibles même en
-    // scrollant). Cause : ce composant gérait son PROPRE défilement interne
-    // (h-full overflow-hidden + une div enfant en overflow-y-auto), imbriqué
-    // dans le <main> de l'appli qui défile lui aussi — schéma de double
-    // conteneur de scroll notoirement fragile sur mobile Safari (la hauteur
-    // "h-full" ne se calculait pas correctement dans ce contexte, coupant le
-    // contenu). Simplifié : ce composant flotte maintenant normalement dans
-    // <main>, qui gère le défilement de toute la page — plus de double scroll.
-    <div ref={swipeBackRef} className="nv-fiche-sobre flex flex-col bg-[#0b2326] animate-fade-in relative">
-      {(profileError || profileSuccess) && (
-        <div className="px-6 pt-4">
-          {profileError && (
-            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-xs">
-              {profileError}
-            </div>
-          )}
-
-          {profileSuccess && (
-            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-200 text-xs">
-              {profileSuccess}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Top Header & Pipeline Visual */}
-      {/* Demande explicite (30/08/2026, capture à l'appui) : "améliore les
-          séparations entre les éléments, liseret obligatoire" — border-
-          [#144447]/60 existait déjà partout ici mais se fondait dans les
-          fonds tout aussi sombres (#07191b/#0a1e20), donc quasi invisible
-          — même constat/correctif que le liseré du champ de saisie du chat
-          plus tôt dans la session : passage à border-white/15, nettement
-          plus visible sans être criard. */}
-      {/* Signalé (24 octobre) : cet en-tête (avec la barre de pipeline)
-          restait figé en haut de l'écran pendant tout le défilement de la
-          fiche — "sticky" retiré pour qu'il défile normalement, comme le
-          reste du contenu. Le bouton retour n'a plus besoin de rester
-          visible en permanence : le geste de retour au doigt (bord gauche)
-          fonctionne depuis n'importe quelle position de défilement. */}
-      {/* En-tête unifié de la fiche client (Identité, Coordonnées, Attribution, Commentaire & Pipeline) */}
-      <div className={`relative z-30 nv-client-hero border-b border-[#F7BC5F]/25 p-4 sm:p-6 flex flex-col gap-4 backdrop-blur-xl ${showHalo ? 'target-halo-bounce' : ''}`}>
-        {/* Liseré lumineux supérieur Noir & Or */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#F7BC5F] to-transparent opacity-80" />
-        {/* Ligne 1 : Identité client, température interactive & Actions principales */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <button
-              onClick={onBack}
-              title="Retour"
-              className="p-2.5 rounded-xl bg-black/50 hover:bg-[#F7BC5F]/15 border border-[#F7BC5F]/25 hover:border-[#F7BC5F]/50 text-[#FAD592] hover:text-white transition-all shrink-0 cursor-pointer shadow-sm active:scale-95"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
-            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-[#1b262c] via-[#0f1b20] to-[#081215] border border-[#F7BC5F]/35 flex items-center justify-center text-[#FAD592] font-black text-base sm:text-lg shadow-[0_4px_16px_rgba(0,0,0,0.5)] shrink-0">
-              {client.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()}
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight break-words">{client.name}</h1>
-                {client.type && (
-                  <span className="px-2.5 py-0.5 rounded-lg bg-[#F7BC5F]/15 border border-[#F7BC5F]/35 text-[#FAD592] text-[11px] font-bold">
-                    {client.type}
-                  </span>
-                )}
-                {completedQuestionnairesCount > 0 ? (
-                  <button
-                    type="button"
-                    onClick={() => setShowQuestionnaireModal(true)}
-                    title="Questionnaire confidentiel rempli et reçu"
-                    className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold uppercase tracking-wide cursor-pointer flex items-center gap-1"
-                  >
-                    <CheckCircle className="w-3 h-3" />
-                    <span>Questionnaire validé</span>
-                  </button>
-                ) : pendingQuestionnairesCount > 0 ? (
-                  <button
-                    type="button"
-                    onClick={() => setShowQuestionnaireModal(true)}
-                    title="Questionnaire confidentiel envoyé, en attente de réponse"
-                    className="px-2 py-0.5 rounded-full bg-orange-500/15 border border-orange-500/40 text-orange-300 text-[10px] font-bold uppercase tracking-wide cursor-pointer flex items-center gap-1"
-                  >
-                    <Eye className="w-3 h-3" />
-                    <span>Questionnaire ({pendingQuestionnairesCount})</span>
-                  </button>
-                ) : null}
-              </div>
-
-              {currentStageName && (
-                <span className="mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-lg border border-teal-300/25 bg-teal-400/10 px-2.5 py-1 text-xs font-bold text-teal-100">
-                  <span className="size-1.5 shrink-0 rounded-full bg-teal-300" aria-hidden="true" />
-                  <span className="break-words">{currentStageName}</span>
-                </span>
-              )}
+  const clientDetails = activeTab === 'details' ? (
+    <section aria-label="Détails du dossier" className="space-y-4">
+      <h2 className="text-xl font-bold text-white">Détails du dossier</h2>
               <div className="flex items-center gap-2.5 mt-1.5 flex-wrap">
                 {/* Sélecteur unique et interactif de température (Chaud / Tiède / Froid) */}
                 <div className="inline-flex items-center gap-1 rounded-full bg-black/35 border border-white/10 p-0.5">
@@ -2955,138 +2895,7 @@ export default function ClientProfileView({
                   Créé le {new Date(client.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
                 </span>
               </div>
-            </div>
-          </div>
-
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
-            {phoneLink && (
-              <a
-                href={`tel:${phoneLink}`}
-                title={client.phone}
-                className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-[#F7BC5F]/55 px-3 text-sm font-bold text-[#FAD592] transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F7BC5F] sm:flex-none"
-              >
-                <Phone className="size-4 shrink-0" aria-hidden="true" />
-                Appeler
-              </a>
-            )}
-            {currentUser && (
-              <button
-                type="button"
-                aria-expanded={quickDictationOpen && quickReportMode}
-                aria-controls={quickDictationOpen && quickReportMode ? 'client-quick-report' : undefined}
-                onClick={startQuickReport}
-                className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#F7BC5F] px-3 text-sm font-extrabold text-slate-950 transition-colors hover:bg-[#FAD592] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F7BC5F] sm:flex-none"
-              >
-                <FileEdit className="size-4 shrink-0" aria-hidden="true" />
-                Compte rendu
-              </button>
-            )}
-            <div className="relative z-40 flex w-full flex-wrap items-center gap-2 sm:w-auto">
-              <button
-                onClick={() => setShowShareModal(true)}
-                aria-label={isSharedWithSomeone ? `Partagé (${shares.length})` : 'Partager'}
-                className={`px-4 py-2.5 max-sm:px-3 font-black text-xs rounded-xl flex items-center gap-2 shadow-lg hover:scale-[1.02] transition-all cursor-pointer ${
-                  isSharedWithSomeone
-                    ? 'bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25'
-                    : 'bg-black/40 border border-[#144447]/60 text-slate-200 hover:bg-black/60'
-                }`}
-              >
-                <Share2 className="w-4 h-4 shrink-0" />
-                <span>{isSharedWithSomeone ? `Partagé (${shares.length})` : 'Partager'}</span>
-              </button>
-              <button
-                onClick={() => setShowActionsMenu((v) => !v)}
-                aria-label="Actions"
-                className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-xs font-bold text-slate-200 transition-colors hover:bg-white/10"
-              >
-                <Plus className="w-4 h-4 stroke-[3] shrink-0" />
-                <span>Actions</span>
-                <ChevronDown className="w-3.5 h-3.5 opacity-80" />
-              </button>
-
-              {showActionsMenu && (
-                <>
-                  <div className="fixed inset-0 z-40" onClick={() => setShowActionsMenu(false)} />
-                  <div className="absolute right-0 top-full mt-2 w-64 bg-[#081b1e]/98 backdrop-blur-xl border border-[#F7BC5F]/30 rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.85)] z-50 py-1.5 overflow-hidden divide-y divide-white/[0.04]">
-                    {[
-                      ...(estConseilsFinances ? [{ icon: ClipboardCheck, label: 'Questionnaire confidentiel', action: () => setShowQuestionnaireModal(true) }] : []),
-                      { icon: Landmark, label: 'Parcours Crédit', action: () => setShowParcoursCredit(true) },
-                      { icon: Calendar, label: 'Nouveau RDV/tâche', action: () => { setEditingTask(null); setShowTaskModal(true); } },
-                      { icon: MessageSquare, label: 'Nouvelle note', action: () => { setActiveTab('notes'); setShowNewNoteModal(true); } },
-                      { icon: Mail, label: 'Nouveau Mail', action: () => (onComposeMail ? onComposeMail(client.email || '') : toast.info('Ouvrez Mail depuis le menu latéral')) },
-                      { icon: Pencil, label: 'Modifier', action: () => setShowEditModal(true) },
-                      client.archivedAt
-                        ? { icon: ArchiveRestore, label: 'Désarchiver', action: () => void handleUnarchive() }
-                        : { icon: Archive, label: 'Archiver', action: () => setShowArchiveModal(true) },
-                    ].map((item) => (
-                      <button
-                        key={item.label}
-                        onClick={() => { item.action(); setShowActionsMenu(false); }}
-                        className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-semibold text-slate-200 hover:bg-[#F7BC5F]/15 hover:text-[#FAD592] text-left transition-colors cursor-pointer"
-                      >
-                        <item.icon className="w-4 h-4 text-[#F7BC5F] shrink-0" />
-                        <span>{item.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {quickReportMode && quickNoteEditor}
-
-        <button
-          type="button"
-          className="flex w-full items-center gap-3 rounded-xl border border-white/15 border-l-4 border-l-[#F7BC5F] bg-white/5 p-3 text-left transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F7BC5F] sm:px-4"
-          onClick={() => {
-            setEditingTask(nextTask ?? null);
-            setShowTaskModal(true);
-          }}
-        >
-          <Calendar className="size-5 shrink-0 text-[#F7BC5F]" aria-hidden="true" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-xs font-semibold text-slate-300">Prochaine action</span>
-            <span className="block break-words font-bold text-white">{nextTask?.title || 'Planifier une action'}</span>
-          </span>
-          {nextTaskDate && (
-            <span className={`shrink-0 rounded-md px-2 py-1 text-xs font-semibold ${nextTaskDate.color === 'red' ? 'bg-rose-400/15 text-rose-200' : 'bg-white/10 text-slate-200'}`}>
-              {nextTaskLabel}
-            </span>
-          )}
-          <ChevronDown className="size-4 shrink-0 -rotate-90 text-slate-300" aria-hidden="true" />
-        </button>
-
-        {/* Barre rapide mobile : e-mail, montant et accès aux détails. */}
-        <div className="flex lg:hidden flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.08]">
-          <div className="flex items-center gap-2 flex-wrap min-w-0">
-            {client.email && (
-              <a
-                href={`mailto:${client.email}`}
-                onClick={clicMailCrm(client.email)}
-                className="px-2.5 py-1.5 rounded-xl bg-black/35 border border-[#144447] text-xs font-bold text-[#F9C977] flex items-center gap-1.5 max-w-[210px] truncate"
-              >
-                <Mail className="w-3.5 h-3.5 text-[#F7BC5F] shrink-0" />
-                <span className="truncate">{client.email}</span>
-              </a>
-            )}
-            <span className="px-2.5 py-1.5 rounded-xl bg-[#F7BC5F]/15 border border-[#F7BC5F]/35 text-xs font-black text-[#FAD592]">
-              {activeDeal ? formatCurrency(activeDeal.amount) : '0 €'} · Honoraires
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setMobileDetailsExpanded((v) => !v)}
-            className="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-bold text-slate-200 flex items-center gap-1.5"
-          >
-            <span>{mobileDetailsExpanded ? 'Masquer infos & mémo' : 'Infos & Commentaire'}</span>
-            <ChevronDown className={`w-3.5 h-3.5 transition-transform ${mobileDetailsExpanded ? 'rotate-180' : ''}`} />
-          </button>
-        </div>
-
-        {/* Bandeau horizontal synthétique PC (et tiroir dépliable sur mobile) : remplace l'ancienne colonne de gauche */}
-        <div className={`${mobileDetailsExpanded ? 'grid' : 'hidden lg:grid'} grid-cols-1 lg:grid-cols-12 gap-3.5 pt-1`}>
+        <div className={`grid grid-cols-1 lg:grid-cols-12 gap-3.5`}>
           {/* Carte 1 : Coordonnées & Honoraires / Patrimoine (4 col) — dégradé Noir & Or/Jaune */}
           <div className="lg:col-span-4 rounded-2xl nv-bento-gold p-3.5 flex flex-col justify-between gap-3 relative overflow-hidden transition-all duration-200">
             <div className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#F7BC5F]/50 to-transparent" />
@@ -3121,12 +2930,10 @@ export default function ClientProfileView({
               <div className="nv-coord-box flex items-center gap-2 min-w-0 p-2 rounded-xl bg-black/50 border border-[#F7BC5F]/20 hover:border-[#F7BC5F]/45 transition-colors">
                 <Phone className="w-3.5 h-3.5 text-[#c68e36] shrink-0" />
                 {client.phone ? (
-                  <a
-                    href={`tel:${String(client.phone).replace(/[^+\d]/g, '')}`}
-                    className="text-slate-200 hover:text-white underline underline-offset-2 truncate font-semibold"
-                  >
-                    {client.phone}
-                  </a>
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="break-all font-semibold text-slate-200">{client.phone}</span>
+                    <button type="button" className="underline underline-offset-2" onClick={copyClientPhone}>Copier</button>
+                  </div>
                 ) : (
                   <span className="text-slate-500">Aucun téléphone</span>
                 )}
@@ -3310,6 +3117,7 @@ export default function ClientProfileView({
             <div className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#F7BC5F]/40 to-transparent" />
             <div className="flex items-center justify-between gap-2">
               <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Commentaire général</span>
+              {currentUser && <button type="button" className="min-h-10 text-xs underline" onClick={() => { stopQuickDictation(); setQuickReportMode(false); setQuickDictationOpen(true); }}>Dicter</button>}
               <button
                 onClick={handleSaveComments}
                 className="px-2.5 py-0.5 rounded-lg bg-[#F7BC5F]/15 hover:bg-[#F7BC5F]/25 border border-[#F7BC5F]/30 text-[11px] font-bold text-[#e0b263] hover:text-white flex items-center gap-1 cursor-pointer transition-all"
@@ -3350,255 +3158,223 @@ export default function ClientProfileView({
                 <Linkified text={contactComments} />
               </div>
             )}
+            {!quickReportMode && quickNoteEditor}
           </div>
         </div>
 
-        {/* Pipeline réel — cliquer une étape l'enregistre en base */}
-        {/* Demande explicite (24 octobre, maquette validée) : un peu plus
-            aérée — coins plus arrondis, espacements légèrement augmentés,
-            libellés d'étape un peu plus lisibles. Resserré ensuite sur
-            téléphone (24 octobre, "mets la barre plus petite") : padding et
-            marges réduits sous sm:, inchangé sur tablette/ordinateur. */}
-        <div className="nv-bento-dark rounded-2xl p-4 sm:p-5 sm:pb-6 relative shadow-lg backdrop-blur-md overflow-hidden">
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#F7BC5F]/40 to-transparent" />
-          <div className="flex items-center gap-2.5 mb-3 sm:mb-5 text-xs font-bold text-slate-400">
-            Pipeline :
-            <DropdownMenu>
-              <DropdownMenuTrigger className="flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full bg-black/30 border border-[#144447] text-white text-xs font-semibold hover:bg-black/50 transition-colors">
-                {currentPipelineName}
-                <ChevronDown className="w-3.5 h-3.5" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="min-w-[220px]">
-                {pipelines.map((p: any) => {
-                  const active = p.id === currentPipelineId;
-                  return (
-                    <DropdownMenuItem
-                      key={p.id}
-                      onClick={() => changePipeline(p.id)}
-                      className={cn('flex items-center gap-2', active && 'bg-[#F7BC5F] text-slate-950')}
-                    >
-                      {active ? <Check className="w-4 h-4" /> : <User className="w-4 h-4 text-[#F7BC5F]" />}
-                      <span>{p.name}</span>
-                    </DropdownMenuItem>
-                  );
-                })}
-                {pipelines.length === 0 && (
-                  <div className="px-3 py-2 text-sm text-muted-foreground">Aucun pipeline</div>
+    </section>
+  ) : null;
+
+  return (
+    // Signalé sur mobile : rien n'apparaissait après "Commentaires" (les
+    // onglets RDV/Notes/Emails/Documents restaient invisibles même en
+    // scrollant). Cause : ce composant gérait son PROPRE défilement interne
+    // (h-full overflow-hidden + une div enfant en overflow-y-auto), imbriqué
+    // dans le <main> de l'appli qui défile lui aussi — schéma de double
+    // conteneur de scroll notoirement fragile sur mobile Safari (la hauteur
+    // "h-full" ne se calculait pas correctement dans ce contexte, coupant le
+    // contenu). Simplifié : ce composant flotte maintenant normalement dans
+    // <main>, qui gère le défilement de toute la page — plus de double scroll.
+    <div ref={swipeBackRef} className="nv-fiche-sobre flex flex-col bg-[#0b2326] animate-fade-in relative">
+      {(profileError || profileSuccess) && (
+        <div className="px-6 pt-4">
+          {profileError && (
+            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-xs">
+              {profileError}
+            </div>
+          )}
+
+          {profileSuccess && (
+            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-200 text-xs">
+              {profileSuccess}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Top Header & Pipeline Visual */}
+      {/* Demande explicite (30/08/2026, capture à l'appui) : "améliore les
+          séparations entre les éléments, liseret obligatoire" — border-
+          [#144447]/60 existait déjà partout ici mais se fondait dans les
+          fonds tout aussi sombres (#07191b/#0a1e20), donc quasi invisible
+          — même constat/correctif que le liseré du champ de saisie du chat
+          plus tôt dans la session : passage à border-white/15, nettement
+          plus visible sans être criard. */}
+      {/* Signalé (24 octobre) : cet en-tête (avec la barre de pipeline)
+          restait figé en haut de l'écran pendant tout le défilement de la
+          fiche — "sticky" retiré pour qu'il défile normalement, comme le
+          reste du contenu. Le bouton retour n'a plus besoin de rester
+          visible en permanence : le geste de retour au doigt (bord gauche)
+          fonctionne depuis n'importe quelle position de défilement. */}
+      {/* En-tête unifié de la fiche client (Identité, Coordonnées, Attribution, Commentaire & Pipeline) */}
+      <div className={`relative z-30 nv-client-hero border-b border-[#F7BC5F]/25 p-4 sm:p-6 flex flex-col gap-4 backdrop-blur-xl ${showHalo ? 'target-halo-bounce' : ''}`}>
+        {/* Liseré lumineux supérieur Noir & Or */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#F7BC5F] to-transparent opacity-80" />
+        {/* Ligne 1 : Identité client, température interactive & Actions principales */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-start gap-2.5 sm:gap-3.5 min-w-0">
+            <button
+              onClick={onBack}
+              title="Retour"
+              className="p-2.5 rounded-xl bg-black/50 hover:bg-[#F7BC5F]/15 border border-[#F7BC5F]/25 hover:border-[#F7BC5F]/50 text-[#FAD592] hover:text-white transition-all shrink-0 cursor-pointer shadow-sm active:scale-95"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight break-words">{client.name}</h1>
+                {client.type && (
+                  <span className="px-2.5 py-0.5 rounded-lg bg-[#F7BC5F]/15 border border-[#F7BC5F]/35 text-[#FAD592] text-[11px] font-bold">
+                    {client.type}
+                  </span>
                 )}
+                {completedQuestionnairesCount > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowQuestionnaireModal(true)}
+                    title="Questionnaire confidentiel rempli et reçu"
+                    className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold uppercase tracking-wide cursor-pointer flex items-center gap-1"
+                  >
+                    <CheckCircle className="w-3 h-3" />
+                    <span>Questionnaire validé</span>
+                  </button>
+                ) : pendingQuestionnairesCount > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowQuestionnaireModal(true)}
+                    title="Questionnaire confidentiel envoyé, en attente de réponse"
+                    className="px-2 py-0.5 rounded-full bg-orange-500/15 border border-orange-500/40 text-orange-300 text-[10px] font-bold uppercase tracking-wide cursor-pointer flex items-center gap-1"
+                  >
+                    <Eye className="w-3 h-3" />
+                    <span>Questionnaire ({pendingQuestionnairesCount})</span>
+                  </button>
+                ) : null}
+              </div>
+              <Sheet open={pipelineOpen} onOpenChange={open => {
+                if (savingPipeline) return;
+                setPipelineOpen(open);
+                if (open) { setPendingStage(null); setPendingPipeline(''); }
+              }}>
+                <SheetTrigger asChild>
+                  <button type="button" className="mt-1.5 inline-flex min-h-10 max-w-full items-center gap-2 rounded-lg border border-teal-300/30 bg-teal-400/10 px-2.5 text-xs font-bold text-teal-100">
+                    <span className="break-words text-left">{currentStageName || 'Pipeline'}{currentStageIndex >= 0 ? ` · ${currentStageIndex + 1}/${stages.length}` : ''}</span>
+                    <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
+                  </button>
+                </SheetTrigger>
+                <SheetContent side={isMobileSaisieLead ? 'bottom' : 'right'} className="flex max-h-[85dvh] flex-col overflow-y-auto bg-[#0b2427] pb-[max(1.25rem,env(safe-area-inset-bottom))] text-slate-100 md:max-h-[100dvh]">
+                  <div className="pr-10">
+                    <SheetTitle>Pipeline</SheetTitle>
+                    <SheetDescription className="text-slate-300">{currentPipelineName}</SheetDescription>
+                  </div>
+                  <fieldset className="space-y-2" disabled={savingPipeline || !!pendingPipeline}>
+                    <legend className="mb-2 text-sm text-slate-300">Choisir une étape</legend>
+                    {!stages.length && <p className="text-sm text-slate-400">Aucune étape configurée.</p>}
+                    {stages.map((step, index) => {
+                      const current = index === currentStageIndex;
+                      return (
+                        <label key={step.id} className={cn("flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-white/15 p-3 text-sm", (current || pendingStage === step.id) && "border-teal-300/50 bg-teal-400/10")}>
+                          <input type="radio" name="client-pipeline-stage" value={step.id} checked={pendingStage ? pendingStage === step.id : current} onChange={() => setPendingStage(current ? null : step.id)} className="accent-[#F7BC5F]" />
+                          <span>{step.name}{current && <small className="block text-slate-300">Étape actuelle</small>}</span>
+                        </label>
+                      );
+                    })}
+                  </fieldset>
+                  <button type="button" disabled={!pendingStage || savingPipeline || !!pendingPipeline} onClick={() => void submitPipelineChange('stage')} className="min-h-11 rounded-xl bg-[#F7BC5F] px-4 font-bold text-slate-950 disabled:opacity-45">
+                    {savingPipeline ? 'Enregistrement…' : 'Valider le changement'}
+                  </button>
+                  {pipelines.length > 1 && (
+                    <details className="border-t border-white/15 pt-3">
+                      <summary className="cursor-pointer text-sm font-semibold">Changer de pipeline</summary>
+                      <label className="mt-3 block text-sm" htmlFor="client-next-pipeline">Nouveau pipeline</label>
+                      <select id="client-next-pipeline" disabled={savingPipeline} value={pendingPipeline} onChange={e => { setPendingPipeline(e.target.value); setPendingStage(null); }} className="mt-1 min-h-11 w-full rounded-lg border border-white/20 bg-[#07191c] p-2 text-sm">
+                        <option value="">Choisir un autre pipeline…</option>
+                        {pipelines.filter(p => p.id !== currentPipelineId).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                      </select>
+                      <p className="mt-2 text-xs text-slate-300">Le dossier sera placé à la première étape du nouveau pipeline.</p>
+                      <button type="button" disabled={!pendingPipeline || savingPipeline} onClick={() => void submitPipelineChange('pipeline')} className="mt-2 min-h-11 rounded-lg border border-white/25 px-3 text-sm font-bold disabled:opacity-45">Confirmer le pipeline</button>
+                    </details>
+                  )}
+                </SheetContent>
+              </Sheet>
+
+            </div>
+          </div>
+
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
+            {phoneLink && isMobileSaisieLead && isTouchDevice && (
+              <a
+                href={`tel:${phoneLink}`}
+                title={client.phone}
+                className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-[#F7BC5F]/55 px-2.5 text-xs font-bold sm:px-3 sm:text-sm text-[#FAD592] transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F7BC5F] sm:flex-none"
+              >
+                <Phone className="size-4 shrink-0" aria-hidden="true" />
+                Appeler
+              </a>
+            )}
+            {currentUser && (
+              <button
+                type="button"
+                aria-expanded={quickDictationOpen && quickReportMode}
+                aria-controls={quickDictationOpen && quickReportMode ? 'client-quick-report' : undefined}
+                onClick={startQuickReport}
+                className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#F7BC5F] px-2.5 text-xs font-extrabold sm:px-3 sm:text-sm text-slate-950 transition-colors hover:bg-[#FAD592] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F7BC5F] sm:flex-none"
+              >
+                <FileEdit className="size-4 shrink-0" aria-hidden="true" />
+                Compte rendu
+              </button>
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button type="button" aria-label="Autres actions" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-200 hover:bg-white/10">
+                  <MoreVertical className="size-5" aria-hidden="true" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-60">
+                {[
+                      { icon: Share2, label: isSharedWithSomeone ? 'Gérer le partage' : 'Partager', action: () => setShowShareModal(true) },
+                      ...(estConseilsFinances ? [{ icon: ClipboardCheck, label: 'Questionnaire confidentiel', action: () => setShowQuestionnaireModal(true) }] : []),
+                      { icon: Landmark, label: 'Parcours Crédit', action: () => setShowParcoursCredit(true) },
+                      { icon: Calendar, label: 'Nouveau RDV/tâche', action: () => { setEditingTask(null); setShowTaskModal(true); } },
+                      { icon: MessageSquare, label: 'Nouvelle note', action: () => { setActiveTab('notes'); setShowNewNoteModal(true); } },
+                      { icon: Mail, label: 'Nouveau Mail', action: () => (onComposeMail ? onComposeMail(client.email || '') : toast.info('Ouvrez Mail depuis le menu latéral')) },
+                      { icon: Pencil, label: 'Modifier la fiche', action: () => setShowEditModal(true) },
+                      client.archivedAt
+                        ? { icon: ArchiveRestore, label: 'Désarchiver', action: () => void handleUnarchive() }
+                        : { icon: Archive, label: 'Archiver', action: () => setShowArchiveModal(true) },
+                ].map(item => (
+                  <DropdownMenuItem key={item.label} onSelect={item.action}>
+                    <item.icon className="mr-2 size-4" aria-hidden="true" />{item.label}
+                  </DropdownMenuItem>
+                ))}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
-
-          {/* Résumé compact (téléphone) : "Étape X/N" + barre de progression,
-              à la place de la grille complète — repliée par défaut, un
-              tapotement la déplie en dessous (voir le bouton "Réduire" tout
-              en bas de la grille). Inchangé sur tablette/ordinateur. */}
-          {isMobileSaisieLead && stages.length > 0 && !pipelineMobileExpanded && (
-            <button
-              type="button"
-              onClick={() => setPipelineMobileExpanded(true)}
-              className="w-full text-left"
-            >
-              <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-400">
-                <span className="truncate">{currentPipelineName}</span>
-                {/* Signalé en revue (25 octobre) : currentStageIndex vaut -1
-                    quand la fiche n'a pas de stage_id, ou un stage_id d'un
-                    autre pipeline que celui affiché, ou tant que lead-stage
-                    charge encore. `Math.max(currentStageIndex, 0)` ramenait
-                    alors ce cas à "Étape 1/N" avec le nom de la 1re étape —
-                    une information fausse (aucune étape n'est en fait
-                    surlignée dans la grille dépliée juste en dessous). */}
-                <span className="shrink-0">
-                  {currentStageIndex >= 0 ? `Étape ${currentStageIndex + 1}/${stages.length}` : 'Aucune étape'}
-                </span>
-              </div>
-              <p className="mt-1 text-sm font-extrabold text-white truncate">
-                {currentStageIndex >= 0 ? stages[currentStageIndex]?.name : '—'}
-              </p>
-              <div className="mt-1.5 h-1.5 rounded-full bg-slate-700/40 overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-[#F7BC5F] transition-all"
-                  style={{ width: currentStageIndex >= 0 ? `${((currentStageIndex + 1) / stages.length) * 100}%` : '0%' }}
-                />
-              </div>
-              <div className="mt-1.5 flex items-center justify-end gap-1 text-[11px] font-bold text-[#F7BC5F]">
-                Voir toutes les étapes
-                <ChevronDown className="w-3.5 h-3.5" />
-              </div>
-            </button>
-          )}
-
-          {stages.length === 0 && (
-            <p className="text-center text-xs text-slate-500 py-2">Aucune étape de pipeline configurée</p>
-          )}
-
-          {stages.length > 0 && !isMobileSaisieLead && (
-            // Signalé sur mobile : forcer toutes les étapes à tenir dans la
-            // largeur de l'écran (w-0 flex-1) écrasait les libellés en 2
-            // lignes qui se chevauchaient et devenaient illisibles dès qu'il
-            // y avait plus de 5-6 étapes. Largeur minimale par étape +
-            // défilement horizontal à la place : ça tient toujours sur
-            // desktop (assez de place, pas de scroll visible). Remplacé par
-            // des pastilles compactes sur téléphone (voir bloc ci-dessous,
-            // maquette validée le 24 octobre) : inchangé ici, réservé à
-            // tablette/ordinateur.
-            <div className="w-full overflow-x-auto -mx-4 px-4 custom-scrollbar">
-              <div
-                className="flex items-start relative pb-1"
-                style={{ minWidth: `${Math.max(stages.length * 76, 100)}px` }}
-              >
-                {/* Signalé : "dans la fiche client la barre de la pipeline,
-                    on ne la voit pas" en mode jour — la ligne de fond et les
-                    pastilles inactives utilisaient des couleurs sombres
-                    (bg-[#144447]/40, bg-[#0a1e20]) que le remap mode-jour
-                    forçait en blanc/gris très clair : blanc sur fond blanc,
-                    quasi invisible. Classes dédiées ci-dessous avec leur
-                    propre valeur en mode jour (voir index.css). */}
-                <div className="absolute top-[10px] left-2.5 right-2.5 h-0.5 pipeline-track z-0" />
-                {currentStageIndex >= 0 && (
-                  <div
-                    className="absolute top-[10px] left-2.5 h-0.5 bg-[#F7BC5F] z-0 transition-all"
-                    style={{
-                      width: `calc(${(currentStageIndex / Math.max(stages.length - 1, 1)) * 100}% - 0px)`,
-                      ...(couleurEtapeFiche(stages[currentStageIndex]?.name) ? { backgroundColor: couleurEtapeFiche(stages[currentStageIndex]?.name) as string } : {}),
-                    }}
-                  />
-                )}
-
-                {stages.map((stage: any, index: number) => {
-                  const isActive = index === currentStageIndex;
-                  const isPast = index < currentStageIndex;
-                  // Demande (3 septembre) : sur Novavisio, le ruban de la fiche
-                  // reprend le code couleur de Natacha, comme le pipeline.
-                  const couleur = couleurEtapeFiche(stage.name);
-                  const stylePastille = couleur
-                    ? isActive
-                      ? { borderColor: couleur, backgroundColor: couleur, boxShadow: `0 0 10px ${couleur}80` }
-                      : isPast
-                        ? { borderColor: couleur }
-                        : { borderColor: `${couleur}66` }
-                    : undefined;
-
-                  return (
-                    <div key={stage.id} className="relative z-10 flex flex-col items-center gap-2.5 group flex-1 min-w-[68px] px-1">
-                      <button
-                        type="button"
-                        onClick={() => changeStage(stage.id)}
-                        title={stage.name}
-                        style={stylePastille}
-                        className={`w-5 h-5 rounded-full border-4 flex items-center justify-center transition-all shrink-0 ${
-                          isActive ? 'border-[#F7BC5F] bg-[#F7BC5F] w-6 h-6 shadow-[0_0_10px_rgba(245,158,11,0.5)]' :
-                          isPast ? 'border-[#F7BC5F] pipeline-dot-bg' : 'pipeline-dot-border-inactive pipeline-dot-bg hover:border-[#F7BC5F]/60'
-                        }`}
-                      >
-                        {isPast && <div className="w-1.5 h-1.5 bg-[#F7BC5F] rounded-full" style={couleur ? { backgroundColor: couleur } : undefined} />}
-                      </button>
-                      {/* Signalé sur tablette (iPad Pro, capture à l'appui) :
-                          les libellés des étapes les plus longues
-                          ("Accord banque / Rendez-vous"...) débordaient de
-                          leur colonne et s'affichaient par-dessus les
-                          étapes voisines, illisibles — `whitespace-nowrap`
-                          empêchait tout retour à la ligne, alors que la
-                          largeur réelle de chaque colonne varie avec
-                          l'écran (flex-1). `w-full` fait que le texte
-                          revient proprement à la ligne dans SA colonne dès
-                          qu'elle est plus étroite que le libellé, au lieu
-                          de déborder sur les colonnes voisines — inchangé
-                          sur desktop, où chaque colonne est assez large
-                          pour que ça tienne sur une seule ligne. */}
-                      <span
-                        style={couleur ? { color: isActive ? couleur : `${couleur}b3` } : undefined}
-                        className={`w-full text-[11px] font-bold tracking-wide text-center leading-tight break-words ${
-                          isActive ? 'text-[#F7BC5F]' : 'text-slate-500 group-hover:text-slate-300'
-                        }`}
-                      >
-                        {stage.name}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Demande explicite (24 octobre, maquette validée) : sur
-              téléphone, la grille de pastilles (rond + libellé sur 2 lignes)
-              prenait trop de hauteur une fois dépliée. Remplacée par une
-              seule ligne de petites étiquettes texte — coche pour les
-              étapes passées, pleine couleur pour l'étape en cours, contour
-              discret pour les suivantes — même fonctionnement (on tape
-              n'importe quelle étape, ça défile toujours horizontalement),
-              nettement moins haut. Inchangé sur tablette/ordinateur (bloc
-              ci-dessus). */}
-          {stages.length > 0 && isMobileSaisieLead && pipelineMobileExpanded && (
-            // Signalé en revue (25 octobre) : ce bloc n'existe que sur
-            // téléphone, où la carte est passée à p-3.5 (14px) — -mx-4
-            // (16px) dépassait donc de 2px la bordure de la carte pendant le
-            // défilement horizontal des pastilles. -mx-3.5 correspond
-            // exactement au nouveau padding.
-            <div data-swipe-back-exclude="true" className="w-full overflow-x-auto -mx-3.5 px-3.5 custom-scrollbar">
-              <div className="flex items-center gap-1.5 w-max">
-                {stages.map((stage: any, index: number) => {
-                  const isActive = index === currentStageIndex;
-                  const isPast = index < currentStageIndex;
-                  const couleur = couleurEtapeFiche(stage.name);
-                  const stylePilule = couleur
-                    ? isActive
-                      ? { backgroundColor: couleur, boxShadow: `0 0 10px ${couleur}80` }
-                      : isPast
-                        ? { borderColor: couleur, color: couleur }
-                        : undefined
-                    : undefined;
-
-                  return (
-                    <button
-                      key={stage.id}
-                      type="button"
-                      onClick={() => changeStage(stage.id)}
-                      title={stage.name}
-                      style={stylePilule}
-                      className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-colors shrink-0 ${
-                        isActive
-                          ? 'bg-[#F7BC5F] text-[#061719] font-extrabold shadow-[0_0_10px_rgba(245,158,11,0.35)]'
-                          : isPast
-                            ? 'border border-[#F7BC5F]/35 bg-[#F7BC5F]/10 text-[#C9A463]'
-                            : 'border border-slate-600/40 text-slate-500'
-                      }`}
-                    >
-                      {isPast && <Check className="w-3 h-3 shrink-0" />}
-                      {stage.name}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {isMobileSaisieLead && pipelineMobileExpanded && stages.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setPipelineMobileExpanded(false)}
-              className="w-full flex items-center justify-center gap-1 text-[11px] font-bold text-[#F7BC5F] py-1"
-            >
-              Réduire
-              <ChevronDown className="w-3.5 h-3.5 rotate-180" />
-            </button>
-          )}
-
-          {/* Checklist de l'étape active — n'apparaît QUE sur Immosphera /
-              Pipeline Transactions V2, et seulement si cette étape précise a
-              une checklist configurée. */}
-          {client.agencyId === '15157da9-71ea-4760-ae1c-3bc99d9caa20' &&
-            currentPipelineId === IMMOSPHERA_TRANSACTIONS_V2_PIPELINE_ID &&
-            currentStageIndex >= 0 &&
-            stages[currentStageIndex]?.name && (
-              <ClientStageChecklistButton
-                leadId={client.id}
-                stageName={stages[currentStageIndex].name}
-                onOpen={() => setShowChecklistModal(true)}
-              />
-            )}
         </div>
+
+        {quickReportMode && quickNoteEditor}
+
+        <button
+          type="button"
+          className="flex w-full items-center gap-3 rounded-xl border border-white/15 border-l-4 border-l-[#F7BC5F] bg-white/5 p-3 text-left transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F7BC5F] sm:px-4"
+          onClick={() => {
+            setEditingTask(nextTask ?? null);
+            setShowTaskModal(true);
+          }}
+        >
+          <Calendar className="size-5 shrink-0 text-[#F7BC5F]" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-semibold text-slate-300">Prochaine action</span>
+            <span className="block break-words font-bold text-white">{nextTask?.title || 'Planifier une action'}</span>
+          </span>
+          {nextTaskDate && (
+            <span className={`shrink-0 rounded-md px-2 py-1 text-xs font-semibold ${nextTaskDate.color === 'red' ? 'bg-rose-400/15 text-rose-200' : 'bg-white/10 text-slate-200'}`}>
+              {nextTaskLabel}
+            </span>
+          )}
+          <ChevronDown className="size-4 shrink-0 -rotate-90 text-slate-300" aria-hidden="true" />
+        </button>
+
       </div>
 
       {showChecklistModal && currentStageIndex >= 0 && (
@@ -3610,155 +3386,103 @@ export default function ClientProfileView({
         />
       )}
 
-      <div className="p-4 sm:p-6">
-        {/* Espace principal pleine largeur : Copilote Nova & Onglets d'activité */}
-        <div className={`w-full nv-activity-shell rounded-2xl flex flex-col shadow-xl backdrop-blur-xl overflow-hidden relative ${showHalo ? 'target-halo-bounce' : ''}`}>
-          {/* Barre d'actions rapides Copilote Nova IA & Dictée Vocale directe dans la fiche — dégradé Noir & Jaune/Or */}
-          <div className="p-3 sm:px-5 sm:py-4 nv-copilot-banner space-y-3 relative overflow-hidden">
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#F7BC5F]/40 to-transparent" />
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#c68e36] to-[#8a5d16] p-0.5 shadow-md shrink-0">
-                  <img src="/nova-mascotte.png" alt="Nova" className="w-full h-full rounded-[10px] object-cover" />
+      <div className="min-w-0 px-4 pb-6 sm:px-6">
+        <nav data-tour="client-tabs" aria-label="Rubriques de la fiche" className="grid grid-cols-4 border-b border-white/15 sm:flex sm:gap-6">
+          {([
+            ['suivi', 'Suivi'], ['echanges', 'Échanges'], ['documents', 'Documents'], ['details', 'Détails'],
+          ] as const).map(([id, label]) => (
+            <button key={id} type="button" aria-current={activeGroup === id ? 'page' : undefined}
+              onClick={() => setActiveTab(id === 'echanges' ? (peutDiscuterDossier ? 'chat' : 'emails') : id)}
+              className={cn("min-h-12 border-b-2 px-1 text-[11px] font-semibold sm:px-2 sm:text-sm", activeGroup === id ? "border-[#F7BC5F] text-white" : "border-transparent text-slate-300 hover:bg-white/5")}>
+              {label}
+            </button>
+          ))}
+        </nav>
+
+        <div className={cn("min-w-0", activeGroup !== 'details' && "lg:grid lg:grid-cols-[minmax(0,1fr)_16rem]")}>
+          <div className={cn("min-w-0 space-y-4 py-4 sm:py-5", activeGroup !== 'details' && "lg:pr-5")}>
+            {activeGroup === 'suivi' && (
+              <nav aria-label="Vues de suivi" className="flex flex-wrap gap-1">
+                {([['suivi','Activité'], ['rdv','Tâches'], ['agenda','RDV'], ['notes','Notes']] as const).map(([key,label]) => (
+                  <button key={key} type="button" aria-current={activeTab === key ? 'page' : undefined}
+                    className={cn("min-h-10 rounded-lg px-2.5 text-xs font-semibold", activeTab === key ? "bg-white/10 text-[#FAD592]" : "text-slate-300 hover:bg-white/5")}
+                    onClick={() => setActiveTab(key)}>{label}</button>
+                ))}
+              </nav>
+            )}
+            {activeGroup === 'echanges' && (
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-xl font-bold text-white">Échanges</h2>
+                  {activeTab === 'emails' && onComposeMail && client.email && <button type="button" onClick={() => onComposeMail(client.email)} className="min-h-10 rounded-lg border border-white/20 px-3 text-sm font-semibold">Écrire</button>}
                 </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs sm:text-sm font-black text-white truncate">
-                      Copilote Nova & Dictée vocale
-                    </span>
-                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#F7BC5F]/15 border border-[#F7BC5F]/30 text-[#e0b263] hidden sm:inline">
-                      Gain de temps
-                    </span>
+                <nav aria-label="Canaux d’échange" className="flex flex-wrap gap-1">
+                  {([
+                    ...(peutDiscuterDossier ? [['chat', 'Chat'] as const] : []),
+                    ['emails','E-mails'] as const,
+                    ...(guestAccess ? [['espace-client','Espace client'] as const] : []),
+                  ]).map(([key,label]) => (
+                    <button key={key} type="button" aria-current={activeTab === key ? 'page' : undefined}
+                      className={cn("min-h-10 rounded-lg px-2.5 text-xs font-semibold", activeTab === key ? "bg-white/10 text-[#FAD592]" : "text-slate-300 hover:bg-white/5")}
+                      onClick={() => setActiveTab(key)}>{label}</button>
+                  ))}
+                </nav>
+              </div>
+            )}
+            {activeTab === 'suivi' && (
+              <section className="space-y-3" aria-labelledby="client-recent-activity">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 id="client-recent-activity" className="text-xl font-bold text-white">Activité récente</h2>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button type="button" className="min-h-10 text-sm text-slate-200 underline underline-offset-4" onClick={() => setActiveTab('notes')}>Voir les notes</button>
+                    {onOpenNova && (
+                      <Sheet open={novaToolsOpen} onOpenChange={setNovaToolsOpen}>
+                        <SheetTrigger asChild>
+                          <button type="button" className="min-h-10 text-sm text-slate-200 underline underline-offset-4">Nova</button>
+                        </SheetTrigger>
+                        <SheetContent side={isMobileSaisieLead ? 'bottom' : 'right'} className="space-y-3 bg-[#0b2427] pb-[max(1.25rem,env(safe-area-inset-bottom))] text-slate-100">
+                          <SheetTitle>Nova</SheetTitle>
+                          <SheetDescription className="text-slate-300">Outils pour ce dossier</SheetDescription>
+                          {([
+                            ['Synthèse du dossier', { initialPrompt: `Fais-moi une synthèse complète du dossier de ${client.name}.` }],
+                            ['Préparer une tâche', { prefill: `Crée une tâche de suivi pour ${client.name} : ` }],
+                            ['Préparer un RDV', { prefill: `Prépare un rendez-vous avec ${client.name} : ` }],
+                            ['Ouvrir Nova', undefined],
+                          ] as const).map(([label, options]) => (
+                            <button key={label} type="button" onClick={() => { setNovaToolsOpen(false); onOpenNova(options); }} className="block min-h-11 w-full rounded-lg border border-white/20 px-3 text-left text-sm font-semibold hover:bg-white/10">{label}</button>
+                          ))}
+                        </SheetContent>
+                      </Sheet>
+                    )}
                   </div>
-                  <p className="text-[11px] text-slate-300 truncate">
-                    Dictez une note ou lancez une action IA reliée à {client.name}
-                  </p>
                 </div>
-              </div>
-
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (quickDictationOpen && !quickDictationListening) {
-                      setQuickDictationOpen(false);
-                    } else {
-                      setQuickReportMode(false);
-                      toggleQuickDictation();
-                    }
-                  }}
-                  className={`hidden md:flex px-3 py-1.5 rounded-xl text-xs font-extrabold items-center gap-1.5 transition-all cursor-pointer shadow-sm ${
-                    quickDictationListening
-                      ? 'bg-rose-600 text-white animate-pulse shadow-[0_0_20px_rgba(225,29,72,0.5)]'
-                      : quickDictationOpen
-                      ? 'bg-[#F7BC5F]/20 border border-[#F7BC5F]/50 text-[#FAD592]'
-                      : 'bg-[#F7BC5F]/12 hover:bg-[#F7BC5F]/20 border border-[#F7BC5F]/35 text-[#e0b263]'
-                  }`}
-                >
-                  {quickDictationListening ? (
-                    <>
-                      <Square className="w-3 h-3 fill-current" />
-                      <span>Arrêter l’écoute</span>
-                    </>
-                  ) : (
-                    <>
-                      <Mic className="w-3.5 h-3.5 text-[#c68e36]" />
-                      <span>Dicter dans la fiche</span>
-                    </>
-                  )}
-                </button>
-
-                {onOpenNova && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onOpenNova({
-                          initialPrompt: `Fais-moi une synthèse complète du dossier de ${client.name} (situation, profil, historique et points clés).`,
-                        })
-                      }
-                      className="px-2.5 py-1.5 rounded-xl bg-black/55 hover:bg-[#F7BC5F]/15 border border-[#F7BC5F]/25 hover:border-[#F7BC5F]/45 text-xs font-bold text-slate-100 hover:text-white flex items-center gap-1 transition-all cursor-pointer"
-                      title="Générer une synthèse complète du dossier avec Nova"
-                    >
-                      <Sparkles className="w-3.5 h-3.5 text-[#c68e36]" />
-                      <span>Synthèse</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onOpenNova({
-                          prefill: `Crée une tâche de suivi pour ${client.name} : `,
-                        })
-                      }
-                      className="px-2.5 py-1.5 rounded-xl bg-black/55 hover:bg-[#F7BC5F]/15 border border-[#F7BC5F]/25 hover:border-[#F7BC5F]/45 text-xs font-bold text-slate-100 hover:text-white flex items-center gap-1 transition-all cursor-pointer"
-                      title="Créer une tâche via Nova"
-                    >
-                      <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>+ Tâche IA</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onOpenNova({
-                          initialPrompt: `Planifie un rendez-vous avec ${client.name}`,
-                        })
-                      }
-                      className="px-2.5 py-1.5 rounded-xl bg-black/55 hover:bg-[#F7BC5F]/15 border border-[#F7BC5F]/25 hover:border-[#F7BC5F]/45 text-xs font-bold text-slate-100 hover:text-white flex items-center gap-1 transition-all cursor-pointer"
-                      title="Planifier un RDV avec Nova"
-                    >
-                      <Calendar className="w-3.5 h-3.5 text-[#c68e36]" />
-                      <span>+ RDV IA</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => onOpenNova()}
-                      className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#c68e36] to-[#a36f20] hover:from-[#d49b3f] hover:to-[#b07b27] text-slate-950 text-xs font-black flex items-center gap-1.5 shadow-md border border-[#F7BC5F]/30 transition-all cursor-pointer"
-                    >
-                      <img src="/nova-mascotte.png" alt="" className="w-3.5 h-3.5 rounded-full object-cover" />
-                      <span>Ouvrir Nova</span>
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-
-            {!quickReportMode && quickNoteEditor}
-          </div>
-
-          {/* Tabs (30/08/2026, demande explicite : "effet hover et halo lors
-              de la sélection aussi") — halo doré au survol de tout onglet,
-              et légère lueur permanente sur l'onglet actif (déjà surligné
-              par sa couleur/soulignement, la lueur renforce juste la
-              sélection). */}
-          <div data-tour="client-tabs" className="flex border-b border-white/10 bg-black/30 overflow-x-auto custom-scrollbar">
-            {[
-              { id: 'rdv', label: 'Tâches' },
-              { id: 'agenda', label: 'RDV' },
-              ...(peutDiscuterDossier ? [{ id: 'chat', label: 'Chat' }] : []),
-              { id: 'notes', label: 'Notes' },
-              { id: 'emails', label: 'Emails' },
-              { id: 'documents', label: 'Documents' },
-              ...(guestAccess ? [{ id: 'espace-client', label: 'Espace client' }] : []),
-            ].map(tab => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id as 'rdv' | 'agenda' | 'notes' | 'emails' | 'documents' | 'chat' | 'espace-client')}
-                className={`px-4 py-3 sm:px-8 sm:py-4 text-xs sm:text-sm font-bold transition-all border-b-2 whitespace-nowrap ${
-                  activeTab === tab.id
-                    ? 'border-[#F7BC5F] text-[#F7BC5F] bg-[#F7BC5F]/5 shadow-[inset_0_0_16px_1px_rgba(247,188,95,0.12)]'
-                    : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-white/5 hover:shadow-[inset_0_0_16px_1px_rgba(247,188,95,0.1)]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Tab Content */}
-          <div className="p-3.5 sm:p-6">
+                {notesLoading ? <p className="text-sm text-slate-300">Chargement de l’activité…</p> : recentNotes.length ? (
+                  <ul className="divide-y divide-white/15 border-y border-white/15">
+                    {recentNotes.map(note => (
+                      <li key={note.id}>
+                        <button type="button" onClick={() => setActiveTab('notes')} className="flex min-h-12 w-full items-center gap-3 text-left text-sm text-slate-200 hover:bg-white/5">
+                          <FileEdit className="size-4 shrink-0" aria-hidden="true" />
+                          <span className="min-w-0 flex-1 truncate">{note.title || 'Note ajoutée'}</span>
+                          <span className="shrink-0 text-xs text-slate-400">{new Date(note.createdAt).toLocaleDateString('fr-FR')}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="border-y border-white/15 py-4 text-sm text-slate-400">Aucune note récente dans ce dossier.</p>}
+                <button type="button" onClick={() => setActiveTab('rdv')} className="min-h-10 text-sm text-slate-200 underline underline-offset-4">Voir les tâches et rendez-vous</button>
+          {client.agencyId === '15157da9-71ea-4760-ae1c-3bc99d9caa20' &&
+            currentPipelineId === IMMOSPHERA_TRANSACTIONS_V2_PIPELINE_ID &&
+            currentStageIndex >= 0 &&
+            stages[currentStageIndex]?.name && (
+              <ClientStageChecklistButton
+                leadId={client.id}
+                stageName={stages[currentStageIndex].name}
+                onOpen={() => setShowChecklistModal(true)}
+              />
+            )}
+              </section>
+            )}
+            {clientDetails}
             {activeTab === 'rdv' && (
               <div className="space-y-6">
                 <div className="flex justify-between items-center">
@@ -5167,6 +4891,24 @@ export default function ClientProfileView({
             )}
 
           </div>
+          {activeGroup !== 'details' && (
+            <aside aria-label="Coordonnées et dossier" className="hidden min-w-0 space-y-4 border-l border-white/15 py-5 pl-5 lg:block">
+              <h2 className="font-bold text-white">Coordonnées</h2>
+              {client.phone && (
+                <div className="flex flex-wrap items-center gap-2 text-sm text-slate-200">
+                  <span className="select-text break-all">{client.phone}</span>
+                  <button type="button" onClick={copyClientPhone} className="min-h-9 underline underline-offset-4" aria-label="Copier le numéro de téléphone">Copier</button>
+                </div>
+              )}
+              {client.email && <a href={`mailto:${client.email}`} onClick={clicMailCrm(client.email)} className="block break-all text-sm text-slate-200 underline underline-offset-4">{client.email}</a>}
+              {!client.phone && !client.email && <p className="text-sm text-slate-400">Aucune coordonnée renseignée.</p>}
+              <div className="border-t border-white/15 pt-4">
+                <h2 className="font-bold text-white">Dossier</h2>
+                <p className="mt-1 text-sm text-slate-300">{currentPipelineName}</p>
+                <button type="button" onClick={() => setActiveTab('details')} className="min-h-10 text-sm underline underline-offset-4">Voir les détails</button>
+              </div>
+            </aside>
+          )}
         </div>
       </div>
 
