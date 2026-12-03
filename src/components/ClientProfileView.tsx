@@ -1,6 +1,5 @@
 import { CoordonneesSupp } from '@/components/CoordonneesSupp';
 import { AutresContacts } from '@/components/AutresContacts';
-import { ClientNovaTools } from '@/components/ClientNovaTools';
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -228,7 +227,7 @@ export default function ClientProfileView({
   // Nova (App.tsx lui transmet déjà currentClientId dès qu'une fiche est
   // affichée, donc Nova résout tout de suite le bon dossier sans qu'on ait
   // à répéter le nom). Peut aussi recevoir un prompt initial ou pré-rempli.
-  onOpenNova?: (options?: { prefill?: string; initialPrompt?: string }) => void;
+  onOpenNova?: () => void;
 }) {
   const [showHalo, setShowHalo] = useState(false);
   useEffect(() => {
@@ -318,12 +317,10 @@ export default function ClientProfileView({
   const [pendingStage, setPendingStage] = useState<string | null>(null);
   const [pendingPipeline, setPendingPipeline] = useState('');
   const [savingPipeline, setSavingPipeline] = useState(false);
-  const [novaToolsOpen, setNovaToolsOpen] = useState(false);
   useEffect(() => {
     setPipelineOpen(false);
     setPendingStage(null);
     setPendingPipeline('');
-    setNovaToolsOpen(false);
   }, [clientId]);
   useEffect(() => {
     const zone = leadTextareaRef.current;
@@ -2727,7 +2724,7 @@ export default function ClientProfileView({
   // facturer, réponse e-mail en cours, tâche, archivage...). Le geste est
   // désormais coupé tant qu'une de ces modales est ouverte.
   const uneModaleEstOuverte =
-    pipelineOpen || novaToolsOpen || quickDictationOpen || showEditModal ||
+    pipelineOpen || quickDictationOpen || showEditModal ||
     showQuestionnaireModal ||
     showShareModal ||
     lightboxUrl !== null ||
@@ -3234,13 +3231,21 @@ export default function ClientProfileView({
       {/* En-tête : identité et coordonnées à gauche, actions alignées à droite. */}
       <header className={cn("relative z-30 nv-client-hero space-y-2 border-b border-[#F7BC5F]/25 px-3 py-3 backdrop-blur-xl sm:px-6 sm:py-4", showHalo && 'target-halo-bounce')}>
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#F7BC5F] to-transparent opacity-80" />
-        <div data-profile-header-layout className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2.5 gap-y-2 lg:grid-cols-[auto_minmax(0,1fr)_auto_auto] lg:items-center lg:gap-x-3">
+        <div data-profile-header-layout className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2.5 gap-y-2 lg:grid-cols-[2.75rem_minmax(0,1fr)_auto_minmax(0,1fr)_2.75rem] lg:items-center lg:gap-x-3">
           <button type="button" onClick={onBack} title="Retour" aria-label="Retour"
-            className={cn("col-start-1 row-start-1 grid size-10 shrink-0 place-items-center self-start rounded-xl border border-[#F7BC5F]/25 bg-black/50 text-[#FAD592]", PROFILE_HOVER)}>
+            className={cn("col-start-1 row-start-1 grid size-11 shrink-0 place-items-center self-start rounded-xl border border-[#F7BC5F]/25 bg-black/50 text-[#FAD592]", PROFILE_HOVER)}>
             <ChevronLeft className="size-5" aria-hidden="true" />
           </button>
 
-          <div className="col-start-2 row-start-1 min-w-0" data-profile-identity>
+          {onOpenNova && (
+            <button type="button" aria-haspopup="dialog" data-profile-action="nova" onClick={() => onOpenNova()}
+              className={cn("col-start-2 row-start-1 inline-flex h-12 items-center justify-center gap-1.5 justify-self-center rounded-full border border-[#F7BC5F]/45 bg-[#F7BC5F]/10 pl-1.5 pr-3.5 text-sm font-extrabold text-[#FAD592] lg:col-start-3", PROFILE_HOVER)}>
+              <img src="/nova-mascotte/states/nova-idle.png" alt="" width={38} height={38} className="size-[38px] shrink-0 object-contain" />
+              Nova
+            </button>
+          )}
+          <div className={cn("min-w-0 lg:col-span-1 lg:col-start-2 lg:row-start-1",
+            onOpenNova ? "col-span-3 row-start-2" : "col-start-2 row-start-1")} data-profile-identity>
               <div className="flex items-center gap-x-2 gap-y-1 flex-wrap">
                 <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight break-words">{client.name}</h1>
                 {client.type && (
@@ -3305,7 +3310,8 @@ export default function ClientProfileView({
           </div>
 
           <div role="group" aria-label="Actions de la fiche" className={cn(
-            "col-span-3 row-start-2 grid min-w-0 gap-1.5 sm:gap-2 lg:col-span-1 lg:col-start-3 lg:row-start-1 lg:w-[clamp(24rem,42vw,36rem)]",
+            "col-span-3 grid min-w-0 gap-1.5 sm:gap-2 lg:col-span-1 lg:col-start-4 lg:row-start-1 lg:w-full lg:max-w-[36rem] lg:justify-self-end",
+            onOpenNova ? "row-start-3" : "row-start-2",
             currentUser ? "grid-cols-3" : "grid-cols-2",
           )}>
               <Sheet open={pipelineOpen} onOpenChange={open => {
@@ -3384,12 +3390,7 @@ export default function ClientProfileView({
             )}
           </div>
 
-          <div className="col-start-3 row-start-1 flex items-center gap-0.5 self-start lg:col-start-4 lg:gap-2 lg:self-center">
-            {onOpenNova && (
-              <ClientNovaTools key={client.id} clientName={client.name} mobile={isMobileSaisieLead}
-                open={novaToolsOpen} onOpenChange={setNovaToolsOpen} onOpenNova={onOpenNova}
-                onReport={currentUser ? startQuickReport : undefined} />
-            )}
+          <div className="col-start-3 row-start-1 self-start lg:col-start-5 lg:self-center">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button type="button" aria-label="Autres actions" className={cn("inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-200", PROFILE_HOVER)}>

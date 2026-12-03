@@ -309,9 +309,10 @@ function App() {
     setNovaPrefillPrompt(`Concernant le dossier "${dealTitle}" : `);
     setNovaPopupOpen(true);
   };
-  const openNovaPopup = (options?: { prefill?: string; initialPrompt?: string }) => {
-    if (options?.prefill !== undefined) setNovaPrefillPrompt(options.prefill);
-    if (options?.initialPrompt !== undefined) setNovaAIPrompt(options.initialPrompt);
+  const openNovaPopup = () => {
+    // Ouvrir la discussion de la fiche sans reprendre ni envoyer un ancien brouillon.
+    setNovaPrefillPrompt(null);
+    setNovaAIPrompt(null);
     setNovaPopupOpen(true);
   };
   // Demande explicite : une recherche immobilière depuis Nova IA (accueil ou
@@ -1553,6 +1554,8 @@ function App() {
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.95, y: 12 }}
                     transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                    role="dialog"
+                    aria-label="Discussion avec Nova"
                     className="nova-popup-window relative w-full max-w-xl h-[min(82vh,640px)] rounded-3xl overflow-hidden shadow-[0_25px_70px_-15px_rgba(0,0,0,0.85)] border border-white/15 bg-[#050d0f]"
                     onClick={(e) => e.stopPropagation()}
                   >
