@@ -1,3 +1,4 @@
+import { compactChatLineSpacing, pasteCompactChatText } from '@/lib/chatLineSpacing';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -1397,7 +1398,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
   // le lien en encre foncée, soulignée et en gras. Intègre le parsing du gras,
   // italique et souligné sur les segments de texte hors URL.
   const linkifyText = (text: string, surJaune = false): React.ReactNode[] => {
-    const parts = text.split(URL_REGEX);
+    const parts = compactChatLineSpacing(text).split(URL_REGEX);
     return parts.flatMap((part, i) => {
       if (!IS_URL_REGEX.test(part)) {
         return parseRichContent(part, `txt-${i}`);
@@ -3320,7 +3321,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
       id: m.id,
       contexte,
       targetTitle,
-      text: decoded.text,
+      text: compactChatLineSpacing(decoded.text),
       date: dateStr,
       time: heureStr,
       media: decoded.attachmentUrl
@@ -6337,6 +6338,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                                     data-edit-conv="true"
                                     value={editingConvMsgText}
                                     onChange={(e) => setEditingConvMsgText(e.target.value)}
+                                    onPaste={(e) => pasteCompactChatText(e, setEditingConvMsgText)}
                                     onSelect={(e) => handleTextSelection(e.currentTarget, 'editConv')}
                                     onMouseUp={(e) => handleTextSelection(e.currentTarget, 'editConv')}
                                     onKeyUp={(e) => handleTextSelection(e.currentTarget, 'editConv')}
@@ -6358,7 +6360,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                                       de libellés/boutons au doigt), ce qui désactivait aussi la
                                       sélection du texte des messages, jamais réactivée localement.
                                       `select-text` la restaure ici, sans toucher au reste de l'appli. */}
-                                  {m.kind === 'text' && <p className="whitespace-pre-line select-text leading-relaxed">{linkifyText(m.body || '')}</p>}
+                                  {m.kind === 'text' && <p className="whitespace-pre-line select-text leading-normal">{linkifyText(m.body || '')}</p>}
                                   {/* Signalé (30/08/2026, capture à l'appui) : "comme ils sont gros...
                                       divise par exemple par cinq" — une mascotte Nova envoyée comme
                                       message (insertConvMessage('image', ...)) était traitée
@@ -6382,7 +6384,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                                           onOpenFullscreen={(idx) => openPostCarousel(postImages, idx, author?.displayName || 'Utilisateur', m.created_at)}
                                         />
                                         {m.body && !m.body.endsWith('photos') && m.body !== 'image' && (
-                                          <p className="whitespace-pre-line select-text leading-relaxed mt-1">{linkifyText(m.body)}</p>
+                                          <p className="whitespace-pre-line select-text leading-normal mt-1">{linkifyText(m.body)}</p>
                                         )}
                                       </div>
                                     );
@@ -6402,7 +6404,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                                         <video src={m.attachment_url} controls controlsList="nofullscreen" className="max-w-[220px] rounded-xl bg-black" />
                                       )}
                                       {m.body && m.body !== 'video' && !m.body.endsWith('.mp4') && !m.body.endsWith('.mov') && (
-                                        <p className="whitespace-pre-line select-text leading-relaxed mt-1">{linkifyText(m.body)}</p>
+                                        <p className="whitespace-pre-line select-text leading-normal mt-1">{linkifyText(m.body)}</p>
                                       )}
                                     </div>
                                   )}
@@ -6423,7 +6425,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                                         <span className="underline truncate max-w-[200px]">{m.body?.endsWith('.pdf') ? m.body : 'Document PDF'}</span>
                                       </button>
                                       {m.body && !m.body.endsWith('.pdf') && (
-                                        <p className="whitespace-pre-line select-text leading-relaxed mt-1">{linkifyText(m.body)}</p>
+                                        <p className="whitespace-pre-line select-text leading-normal mt-1">{linkifyText(m.body)}</p>
                                       )}
                                     </div>
                                   )}
@@ -6547,7 +6549,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                                 {mine && m.kind === 'text' && (
                                   <button
                                     type="button"
-                                    onClick={() => { setEditingConvMsgId(m.id); setEditingConvMsgText(m.body || ''); }}
+                                    onClick={() => { setEditingConvMsgId(m.id); setEditingConvMsgText(compactChatLineSpacing(m.body || '')); }}
                                     className="p-1.5 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white"
                                     title="Modifier"
                                   >
@@ -7033,6 +7035,8 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                               setUploadingConvMedia(false);
                             }
                           })();
+                        } else {
+                          pasteCompactChatText(e, setConvDraft);
                         }
                       }}
                       placeholder="Écrire un message..."
@@ -7343,6 +7347,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                               data-edit-channel="true"
                               value={editingChannelMsgText}
                               onChange={(e) => setEditingChannelMsgText(e.target.value)}
+                              onPaste={(e) => pasteCompactChatText(e, setEditingChannelMsgText)}
                               onSelect={(e) => handleTextSelection(e.currentTarget, 'editChannel')}
                               onMouseUp={(e) => handleTextSelection(e.currentTarget, 'editChannel')}
                               onKeyUp={(e) => handleTextSelection(e.currentTarget, 'editChannel')}
@@ -7386,7 +7391,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                                   onOpenFullscreen={(idx) => openPostCarousel(postImages, idx, senderName, m.created_at)}
                                 />
                                 {m.data?.body && m.data.body !== imgUrl && !m.data.body.endsWith('photos') && (
-                                  <p className="whitespace-pre-line select-text leading-relaxed">{linkifyText(m.data.body)}</p>
+                                  <p className="whitespace-pre-line select-text leading-normal">{linkifyText(m.data.body)}</p>
                                 )}
                               </div>
                             );
@@ -7401,7 +7406,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                                   <video src={videoUrl} controls controlsList="nofullscreen" className="max-w-[220px] rounded-xl bg-black" />
                                 )}
                                 {m.data?.body && m.data.body !== 'video' && !m.data.body.endsWith('.mp4') && !m.data.body.endsWith('.mov') && (
-                                  <p className="whitespace-pre-line select-text leading-relaxed mt-1">{linkifyText(m.data.body)}</p>
+                                  <p className="whitespace-pre-line select-text leading-normal mt-1">{linkifyText(m.data.body)}</p>
                                 )}
                               </div>
                             );
@@ -7430,13 +7435,13 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                                   <span className="underline truncate max-w-[200px]">{m.data?.fileName || (m.data?.body?.endsWith('.pdf') ? m.data.body : 'Document PDF')}</span>
                                 </button>
                                 {m.data?.body && m.data.body !== m.data?.fileName && !m.data.body.endsWith('.pdf') && (
-                                  <p className="whitespace-pre-line select-text leading-relaxed mt-1">{linkifyText(m.data.body)}</p>
+                                  <p className="whitespace-pre-line select-text leading-normal mt-1">{linkifyText(m.data.body)}</p>
                                 )}
                               </div>
                             );
                           }
                           if (m.data?.body?.trim()) {
-                            return <p className="whitespace-pre-line select-text leading-relaxed">{linkifyText(m.data.body)}</p>;
+                            return <p className="whitespace-pre-line select-text leading-normal">{linkifyText(m.data.body)}</p>;
                           }
                           return (
                             <span className="text-xs italic opacity-60">Message multimédia en cours de traitement</span>
@@ -7534,7 +7539,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                           {mine && !isNova && (
                             <button
                               type="button"
-                              onClick={() => { setEditingChannelMsgId(m.id); setEditingChannelMsgText(m.data?.body || ''); }}
+                              onClick={() => { setEditingChannelMsgId(m.id); setEditingChannelMsgText(compactChatLineSpacing(m.data?.body || '')); }}
                               className="p-1.5 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white"
                               title="Modifier"
                             >
@@ -7975,6 +7980,8 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                     if (file) {
                       e.preventDefault();
                       void handleChannelImagePick(file);
+                    } else {
+                      pasteCompactChatText(e, setDraft);
                     }
                   }}
                   placeholder="Écrire un message..."
@@ -9254,6 +9261,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                 <textarea
                   value={editingScheduled.text}
                   onChange={(e) => setEditingScheduled((prev) => prev ? { ...prev, text: e.target.value } : null)}
+                  onPaste={(e) => pasteCompactChatText(e, (text) => setEditingScheduled((prev) => prev ? { ...prev, text } : null))}
                   onKeyDown={(e) => {
                     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
                       e.preventDefault();

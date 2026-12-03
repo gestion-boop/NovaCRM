@@ -1,3 +1,4 @@
+import { compactChatLineSpacing, pasteCompactChatText } from '@/lib/chatLineSpacing';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   LogOut, Loader2, Send, Mic, Lock, ChevronDown, CheckCircle2, Check, CheckCheck,
@@ -276,7 +277,7 @@ const ClientGuestShell: React.FC = () => {
   async function startEditing(m: LeadMessage) {
     setOpenMessageMenuId(null);
     setEditingId(m.id);
-    setEditingText(m.body || '');
+    setEditingText(compactChatLineSpacing(m.body || ''));
   }
 
   async function saveEdit() {
@@ -481,6 +482,7 @@ const ClientGuestShell: React.FC = () => {
                       <textarea
                         value={editingText}
                         onChange={(e) => setEditingText(e.target.value)}
+                        onPaste={(e) => pasteCompactChatText(e, setEditingText)}
                         className="bg-black/10 rounded-lg p-2 text-sm text-inherit border border-black/20 focus:outline-none resize-none"
                         rows={2}
                         autoFocus
@@ -492,7 +494,7 @@ const ClientGuestShell: React.FC = () => {
                     </div>
                   ) : (
                     <>
-                      {m.body && m.kind !== 'file' && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
+                      {m.body && m.kind !== 'file' && <p className="whitespace-pre-wrap break-words">{compactChatLineSpacing(m.body)}</p>}
                       {m.kind === 'image' && m.attachmentUrl && (
                         <button type="button" onClick={() => setLightboxUrl(m.attachmentUrl)} className="block cursor-pointer">
                           <img src={m.attachmentUrl} alt="Pièce jointe" className="max-w-[220px] max-h-[220px] rounded-xl object-cover" />
@@ -640,6 +642,7 @@ const ClientGuestShell: React.FC = () => {
               rows={1}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
+              onPaste={(e) => pasteCompactChatText(e, setDraft)}
               placeholder={isListening ? 'Je vous écoute...' : 'Écrire un message...'}
               className="flex-1 min-w-0 resize-none bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white leading-relaxed placeholder:text-slate-500 focus:outline-none focus:border-[#F7BC5F]"
             />

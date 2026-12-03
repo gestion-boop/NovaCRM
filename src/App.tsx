@@ -11,6 +11,7 @@ import { useTasks } from '@/hooks/useTasks';
 import { countTodayAndOverdueTasks } from '@/lib/taskUtils';
 import { updateCssAccentVars, updateCssCalendarAccentVars } from '@/utils/theme';
 import { cibleDepuisLien } from '@/lib/lienNotification';
+import type { RappelsReturnState } from '@/components/RappelsView';
 
 // Components
 import Auth from './components/Auth';
@@ -871,10 +872,17 @@ function App() {
   // sa position à zéro à l'ouverture d'une fiche. `selectedClientProfileId`
   // est LE seul état commun à tous les points d'entrée (recherche, liste de
   // contacts, notif...), donc le bon endroit où réagir une fois pour tous.
+  const rappelsScope = `${currentUser?.uid ?? ''}:${activeAgency?.id ?? ''}:${activeTabId}`;
+  const rappelsRetour = React.useRef<{ scope: string; top: number; view: RappelsReturnState } | null>(null);
+  useEffect(() => {
+    if (currentNav !== 'rappels' || rappelsRetour.current?.scope !== rappelsScope) rappelsRetour.current = null;
+  }, [currentNav, rappelsScope]);
   const mainRef = React.useRef<HTMLElement | null>(null);
   useEffect(() => {
-    mainRef.current?.scrollTo({ top: 0 });
-  }, [currentNav, selectedClientProfileId]);
+    const top = currentNav === 'rappels' && !selectedClientProfileId && rappelsRetour.current?.scope === rappelsScope
+      ? rappelsRetour.current.top : 0;
+    mainRef.current?.scrollTo({ top });
+  }, [currentNav, selectedClientProfileId, rappelsScope]);
   useEffect(() => {
     if (novaOpen) mainRef.current?.scrollTo({ top: 0 });
   }, [novaOpen]);
@@ -1373,7 +1381,12 @@ function App() {
 
           {currentNav === 'rappels' && (
             <RappelsView
-              onSelectContact={setSelectedClientProfileId}
+              initialView={rappelsRetour.current?.scope === rappelsScope ? rappelsRetour.current.view : undefined}
+              onSelectContact={(id, view) => {
+                rappelsRetour.current = { scope: rappelsScope, top: mainRef.current?.scrollTop ?? 0, view };
+                setSelectedClientProfileTab(undefined);
+                setSelectedClientProfileId(id);
+              }}
               onBack={() => setCurrentNav('accueil')}
             />
           )}

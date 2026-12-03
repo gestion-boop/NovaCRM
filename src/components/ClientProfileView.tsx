@@ -1,3 +1,4 @@
+import { compactChatLineSpacing, pasteCompactChatText } from '@/lib/chatLineSpacing';
 import { CoordonneesSupp } from '@/components/CoordonneesSupp';
 import { AutresContacts } from '@/components/AutresContacts';
 import React, { useState, useEffect, useRef } from 'react';
@@ -390,7 +391,7 @@ export default function ClientProfileView({
   function startEditingLeadMessage(m: { id: string; body: string | null }) {
     setLeadMessageMenuId(null);
     setLeadEditingId(m.id);
-    setLeadEditingText(m.body || '');
+    setLeadEditingText(compactChatLineSpacing(m.body || ''));
   }
 
   async function saveLeadMessageEdit() {
@@ -4438,6 +4439,7 @@ export default function ClientProfileView({
                                   <textarea
                                     value={editingChatText}
                                     onChange={(e) => setEditingChatText(e.target.value)}
+                                    onPaste={(e) => pasteCompactChatText(e, setEditingChatText)}
                                     className="bg-black/20 rounded-lg p-2 text-xs text-inherit border border-black/20 focus:outline-none resize-none"
                                     rows={2}
                                     autoFocus
@@ -4454,7 +4456,7 @@ export default function ClientProfileView({
                                       ce qui empêchait aussi de copier le texte d'un message —
                                       signalé (29/09/2026) : "on ne peut pas copier-coller le texte
                                       d'un message". Réactivé localement, sans toucher au reste. */}
-                                  {m.body && <div className="whitespace-pre-wrap break-words select-text">{m.body}</div>}
+                                  {m.body && <div className="whitespace-pre-wrap break-words select-text">{compactChatLineSpacing(m.body)}</div>}
                                   {m.imageUrl && (
                                     <button
                                       type="button"
@@ -4521,7 +4523,7 @@ export default function ClientProfileView({
                                 {mine && m.body && (
                                   <button
                                     type="button"
-                                    onClick={() => { setEditingChatId(m.id); setEditingChatText(m.body); }}
+                                    onClick={() => { setEditingChatId(m.id); setEditingChatText(compactChatLineSpacing(m.body)); }}
                                     className="p-1.5 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white"
                                     title="Modifier"
                                   >
@@ -4629,6 +4631,7 @@ export default function ClientProfileView({
                     type="text"
                     value={chatInput}
                     onChange={(e) => setChatInput(e.target.value)}
+                    onPaste={(e) => pasteCompactChatText(e, setChatInput)}
                     placeholder="Écrire un message..."
                     disabled={isRecordingChat}
                     className="w-full bg-[#0a1e20] border border-[#144447]/60 rounded-full px-5 py-3 text-sm text-white focus:outline-none focus:border-[#F7BC5F] disabled:opacity-40"
@@ -4756,6 +4759,7 @@ export default function ClientProfileView({
                                     <textarea
                                       value={leadEditingText}
                                       onChange={(e) => setLeadEditingText(e.target.value)}
+                                      onPaste={(e) => pasteCompactChatText(e, setLeadEditingText)}
                                       className="bg-black/10 rounded-lg p-2 text-sm text-inherit border border-black/20 focus:outline-none resize-none"
                                       rows={2}
                                       autoFocus
@@ -4769,7 +4773,7 @@ export default function ClientProfileView({
                                   <>
                                     {/* select-text : voir le commentaire équivalent plus haut (même
                                         correctif, même cause : select-none racine dans App.tsx). */}
-                                    {m.body && m.kind !== 'file' && <p className="whitespace-pre-wrap break-words select-text">{m.body}</p>}
+                                    {m.body && m.kind !== 'file' && <p className="whitespace-pre-wrap break-words select-text">{compactChatLineSpacing(m.body)}</p>}
                                     {m.kind === 'image' && m.attachmentUrl && (
                                       <button type="button" onClick={() => setLeadLightboxUrl(m.attachmentUrl)} className="block cursor-pointer">
                                         <img src={m.attachmentUrl} alt="Pièce jointe" className="max-w-[220px] max-h-[220px] rounded-xl object-cover" />
@@ -4879,6 +4883,7 @@ export default function ClientProfileView({
                         rows={1}
                         value={leadDraft}
                         onChange={(e) => setLeadDraft(e.target.value)}
+                        onPaste={(e) => pasteCompactChatText(e, setLeadDraft)}
                         placeholder="Répondre au client..."
                         className="flex-1 min-w-0 resize-none bg-[#0a1e20] border border-[#144447]/60 rounded-xl px-3.5 py-2.5 text-sm text-white leading-relaxed placeholder:text-slate-500 focus:outline-none focus:border-[#F7BC5F]"
                       />

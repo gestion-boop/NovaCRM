@@ -1,0 +1,113 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Task } from '@/types';
+import { localReminderDay } from '@/lib/rappelsNavigation';
+import RappelsView from './RappelsView';
+
+const fixture = vi.hoisted(() => ({
+  tasks: [] as Task[],
+  update: vi.fn(),
+  add: vi.fn(),
+  remove: vi.fn(),
+  wide: true,
+}));
+
+vi.mock('@/hooks/useTasks', () => ({
+  useTasks: () => ({ tasks: fixture.tasks, updateTask: { mutateAsync: fixture.update }, addTask: { mutateAsync: fixture.add }, deleteTask: { mutateAsync: fixture.remove } }),
+}));
+vi.mock('@/hooks/useContacts', () => ({
+  useContacts: () => ({ contacts: [{ id: 'alice', name: 'Élodie Martin' }, { id: 'bob', name: 'Camille Robin' }] }),
+}));
+vi.mock('./TaskModal', () => ({ default: () => <div data-testid="task-modal">Formulaire de tâche</div> }));
+
+function task(id: string, title: string, dueDate: string, overrides: Partial<Task> = {}): Task {
+  return { id, title, dueDate, createdAt: '2025-01-02T09:00:00Z', agencyId: 'agency-1', completed: false, contactId: 'alice', ...overrides };
+}
+
+beforeEach(() => {
+  fixture.tasks = [
+    task('old', 'Relancer la banque', '2000-02-01T10:15:00+00:00', { description: 'Demander un retour.' }),
+    task('recent', 'Confirmer le dossier', '2000-04-04', { contactId: 'bob' }),
+    task('today', 'Appeler aujourd’hui', localReminderDay(), { contactId: 'bob' }),
+    task('future', 'Préparer un rendez-vous', '2099-12-01'),
+    task('done', 'Document reçu', '2000-01-01', { completed: true }),
+    task('undated', 'Préparer les pièces', ''),
+  ];
+  fixture.wide = true;
+  fixture.update.mockImplementation(async ({ id, updates }) => {
+    fixture.tasks = fixture.tasks.map(record => record.id === id ? { ...record, ...updates } : record);
+  });
+  vi.stubGlobal('matchMedia', (media: string) => ({
+    get matches() { return fixture.wide; }, media, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+  }));
+});
+afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals(); });
+
+describe('Rappels & Alertes', () => {
+  it('sépare le retard du jour, trie par échéance et recherche sans tenir compte des accents', () => {
+    render(<RappelsView onSelectContact={vi.fn()} />);
+    const tabs = screen.getByRole('navigation', { name: 'Échéances des rappels' });
+    expect(within(tabs).getByRole('button', { name: /En retard.*2/ }).getAttribute('aria-pressed')).toBe('true');
+    const rows = screen.getAllByRole('listitem');
+    expect(rows[0].textContent).toContain('Relancer la banque');
+    expect(rows[1].textContent).toContain('Confirmer le dossier');
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'elodie' } });
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.getByRole('listitem').textContent).toContain('Élodie Martin');
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } });
+    fireEvent.click(within(tabs).getByRole('button', { name: /Aujourd’hui.*1/ }));
+    expect(screen.getByRole('listitem').textContent).toContain('Appeler aujourd’hui');
+    fireEvent.click(within(tabs).getByRole('button', { name: /À venir.*2/ }));
+    expect(screen.getAllByRole('listitem').map(row => row.textContent)).toEqual([
+      expect.stringContaining('Préparer un rendez-vous'), expect.stringContaining('Sans date'),
+    ]);
+  });
+
+  it('ouvre le détail, permet d’ouvrir la fiche, et termine sans supprimer la tâche', async () => {
+    const onSelectContact = vi.fn();
+    render(<RappelsView onSelectContact={onSelectContact} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ouvrir la tâche : Relancer la banque' }));
+    const panel = screen.getByRole('complementary', { name: 'Détail de la tâche' });
+    expect(within(panel).getByText('Demander un retour.')).toBeTruthy();
+    fireEvent.click(within(panel).getByRole('button', { name: 'Ouvrir la fiche client' }));
+    expect(onSelectContact).toHaveBeenCalledWith('alice', expect.objectContaining({ status: 'overdue', selectedId: 'old' }));
+    fireEvent.click(within(panel).getByRole('button', { name: 'Marquer terminée' }));
+    await waitFor(() => expect(fixture.update).toHaveBeenCalledWith({ id: 'old', updates: { completed: true } }));
+    expect(fixture.remove).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole('complementary')).toBeNull());
+    expect(screen.getByRole('button', { name: /Terminées.*2/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Terminées.*2/ }));
+    expect(screen.getByRole('button', { name: 'Ouvrir la tâche : Relancer la banque' })).toBeTruthy();
+  });
+
+  it('restaure les filtres et la tâche ouverte au retour de la fiche client', () => {
+    render(<RappelsView onSelectContact={vi.fn()} initialView={{ status: 'overdue', search: 'Élodie', priority: 'all', order: 'due', limit: 12, manualIds: [], selectedId: 'old' }} />);
+    expect(screen.getByRole<HTMLInputElement>('searchbox').value).toBe('Élodie');
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(within(screen.getByRole('complementary')).getByText('Demander un retour.')).toBeTruthy();
+  });
+
+  it('sur mobile ouvre un panneau bas et valide un report en conservant l’heure', async () => {
+    fixture.wide = false;
+    render(<RappelsView onSelectContact={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ouvrir la tâche : Relancer la banque' }));
+    const panel = await screen.findByRole('dialog', { name: 'Détail de la tâche' });
+    expect(panel.getAttribute('data-side')).toBe('bottom');
+    fireEvent.click(within(panel).getByRole('button', { name: 'Reporter' }));
+    fireEvent.change(within(panel).getByLabelText('Nouvelle échéance'), { target: { value: '2099-01-03' } });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Valider le report' }));
+    await waitFor(() => expect(fixture.update).toHaveBeenCalledWith({ id: 'old', updates: { dueDate: '2099-01-03T10:15:00+00:00' } }));
+    expect(fixture.remove).not.toHaveBeenCalled();
+  });
+
+  it('ne ferme pas le détail si le changement n’a pas pu être enregistré', async () => {
+    fixture.update.mockRejectedValueOnce(new Error('offline'));
+    render(<RappelsView onSelectContact={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ouvrir la tâche : Relancer la banque' }));
+    const panel = screen.getByRole('complementary');
+    fireEvent.click(within(panel).getByRole('button', { name: 'Marquer terminée' }));
+    expect(await within(panel).findByRole('alert')).toBeTruthy();
+    expect(fixture.remove).not.toHaveBeenCalled();
+  });
+});
