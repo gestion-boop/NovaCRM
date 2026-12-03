@@ -60,6 +60,23 @@ describe('fiche client remaniée', () => {
     expect(screen.getByRole('heading', { name: 'Détails du dossier' })).toBeTruthy();
   });
 
+  it('regroupe les trois actions dans l’en-tête et les vues de suivi avec les rubriques', async () => {
+    open(false);
+    const actions = screen.getByRole('group', { name: 'Actions de la fiche' });
+    await within(actions).findByRole('button', { name: /Prise de contact/ });
+    expect(within(actions).getAllByRole('button')).toHaveLength(3);
+    const navigation = screen.getByRole('navigation', { name: 'Rubriques de la fiche' });
+    const libelles = ['Activité', 'Tâches', 'RDV', 'Notes'];
+    const suivi = within(navigation).getByRole('group', { name: 'Vues de suivi' });
+    expect(within(suivi).getAllByRole('button').map(button => button.textContent)).toEqual(libelles);
+    fireEvent.click(within(suivi).getByRole('button', { name: 'Notes' }));
+    expect(screen.getByRole('button', { name: 'Ajouter une note' })).toBeTruthy();
+    fireEvent.click(within(navigation).getByRole('button', { name: 'Détails' }));
+    expect(within(navigation).queryByRole('group', { name: 'Vues de suivi' })).toBeNull();
+    fireEvent.click(within(navigation).getByRole('button', { name: 'Suivi' }));
+    expect(within(navigation).getByRole('button', { name: 'Activité' }).getAttribute('aria-current')).toBe('page');
+  });
+
   it('place Appeler sur mobile et attend une validation avant de déplacer le dossier', async () => {
     open(true);
     expect(screen.getByRole('link', { name: 'Appeler' }).getAttribute('href')).toBe('tel:0600000000');
@@ -118,7 +135,7 @@ describe('fiche client remaniée', () => {
       open(false);
       const action = screen.getByRole('button', { name: /Prochaine action Rappeler le client/ });
       expect(action.getAttribute('data-tone')).toBe(tone);
-      expect(action.classList.contains('max-w-[25rem]')).toBe(true);
+      expect(action.classList.contains('h-12')).toBe(true);
       if (label) expect(within(action).getByText(label)).toBeTruthy();
     },
   );

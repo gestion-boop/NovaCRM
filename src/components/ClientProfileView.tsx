@@ -184,6 +184,8 @@ const ClientStageChecklistButton: React.FC<{ leadId: string; stageName: string; 
 
 const PROFILE_HOVER = 'transition-colors motion-reduce:transition-none [@media(hover:hover)]:hover:bg-[#F7BC5F]/10 [@media(hover:hover)]:hover:text-[#FAD592] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F7BC5F] focus-visible:outline-offset-2';
 
+const PROFILE_ACTION = 'flex h-12 w-full min-w-0 items-center gap-1.5 rounded-lg border px-1.5 text-left text-xs leading-tight sm:px-2.5';
+
 const ACTION_TONE = {
   red: { card: 'border-rose-400/45 bg-rose-500/15', icon: 'text-rose-300', badge: 'bg-rose-500/25 text-rose-100' },
   orange: { card: 'border-orange-400/45 bg-orange-500/15', icon: 'text-orange-300', badge: 'bg-orange-500/25 text-orange-100' },
@@ -3208,51 +3210,18 @@ export default function ClientProfileView({
           reste du contenu. Le bouton retour n'a plus besoin de rester
           visible en permanence : le geste de retour au doigt (bord gauche)
           fonctionne depuis n'importe quelle position de défilement. */}
-      {/* En-tête unifié de la fiche client (Identité, Coordonnées, Attribution, Commentaire & Pipeline) */}
-      <div className={`relative z-30 nv-client-hero border-b border-[#F7BC5F]/25 p-4 sm:p-6 flex flex-col gap-4 backdrop-blur-xl ${showHalo ? 'target-halo-bounce' : ''}`}>
-        {/* Liseré lumineux supérieur Noir & Or */}
+      {/* En-tête : identité et coordonnées à gauche, actions alignées à droite. */}
+      <header className={cn("relative z-30 nv-client-hero space-y-2 border-b border-[#F7BC5F]/25 px-3 py-3 backdrop-blur-xl sm:px-6 sm:py-4", showHalo && 'target-halo-bounce')}>
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#F7BC5F] to-transparent opacity-80" />
-        <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button type="button" aria-label="Autres actions" className={cn("inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-200", PROFILE_HOVER)}>
-                  <MoreVertical className="size-5" aria-hidden="true" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-60">
-                {[
-                      { icon: Pencil, label: 'Modifier la fiche', action: () => setShowEditModal(true) },
-                      { icon: Share2, label: isSharedWithSomeone ? 'Gérer le partage' : 'Partager', action: () => setShowShareModal(true) },
-                      ...(estConseilsFinances ? [{ icon: ClipboardCheck, label: 'Questionnaire confidentiel', action: () => setShowQuestionnaireModal(true) }] : []),
-                      { icon: Landmark, label: 'Parcours Crédit', action: () => setShowParcoursCredit(true) },
-                      { icon: Calendar, label: 'Nouveau RDV/tâche', action: () => { setEditingTask(null); setShowTaskModal(true); } },
-                      { icon: MessageSquare, label: 'Nouvelle note', action: () => { setActiveTab('notes'); setShowNewNoteModal(true); } },
-                      { icon: Mail, label: 'Nouveau Mail', action: () => (onComposeMail ? onComposeMail(client.email || '') : toast.info('Ouvrez Mail depuis le menu latéral')) },
-                      client.archivedAt
-                        ? { icon: ArchiveRestore, label: 'Désarchiver', action: () => void handleUnarchive() }
-                        : { icon: Archive, label: 'Archiver', action: () => setShowArchiveModal(true) },
-                ].map(item => (
-                  <DropdownMenuItem key={item.label} onSelect={item.action} className="cursor-pointer data-[highlighted]:bg-[#F7BC5F]/15 data-[highlighted]:text-[#FAD592]">
-                    <item.icon className="mr-2 size-4" aria-hidden="true" />{item.label}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-        </div>
-        {/* Ligne 1 : Identité client, température interactive & Actions principales */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:pr-14">
-          <div className="flex items-start gap-2.5 sm:gap-3.5 min-w-0 pr-12 sm:pr-0">
-            <button
-              onClick={onBack}
-              title="Retour"
-              className="p-2.5 rounded-xl bg-black/50 hover:bg-[#F7BC5F]/15 border border-[#F7BC5F]/25 hover:border-[#F7BC5F]/50 text-[#FAD592] hover:text-white transition-all shrink-0 cursor-pointer shadow-sm active:scale-95"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
+        <div data-profile-header-layout className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2.5 gap-y-2 lg:grid-cols-[auto_minmax(0,1fr)_auto_auto] lg:items-center lg:gap-x-3">
+          <button type="button" onClick={onBack} title="Retour" aria-label="Retour"
+            className={cn("col-start-1 row-start-1 grid size-10 shrink-0 place-items-center self-start rounded-xl border border-[#F7BC5F]/25 bg-black/50 text-[#FAD592]", PROFILE_HOVER)}>
+            <ChevronLeft className="size-5" aria-hidden="true" />
+          </button>
 
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight break-words">{client.name}</h1>
+          <div className="col-start-2 row-start-1 min-w-0" data-profile-identity>
+              <div className="flex items-center gap-x-2 gap-y-1 flex-wrap">
+                <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight break-words">{client.name}</h1>
                 {client.type && (
                   <span className="px-2.5 py-0.5 rounded-lg bg-[#F7BC5F]/15 border border-[#F7BC5F]/35 text-[#FAD592] text-[11px] font-bold">
                     {client.type}
@@ -3280,15 +3249,58 @@ export default function ClientProfileView({
                   </button>
                 ) : null}
               </div>
+            <section aria-label="Coordonnées du client" className="min-w-0">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
+                {client.phone && (
+                  <div className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-xs text-slate-100 sm:text-sm">
+                    {phoneLink && isMobileSaisieLead && isTouchDevice ? (
+                      <a href={`tel:${phoneLink}`} aria-label="Appeler" title="Appeler" className={cn("inline-flex min-h-9 min-w-0 items-center gap-1.5 rounded-md underline underline-offset-2", PROFILE_HOVER)}>
+                        <Phone className="size-3.5 shrink-0 text-[#F7BC5F]" aria-hidden="true" /><span className="break-all">{client.phone}</span>
+                      </a>
+                    ) : (
+                      <span className="inline-flex min-w-0 select-text items-center gap-1.5"><Phone className="size-3.5 shrink-0 text-[#F7BC5F]" aria-hidden="true" /><span className="break-all">{client.phone}</span></span>
+                    )}
+                    <button type="button" onClick={copyClientPhone} className={cn("inline-grid min-h-9 min-w-8 shrink-0 place-items-center rounded text-xs underline underline-offset-4", PROFILE_HOVER)} aria-label="Copier le numéro de téléphone" title="Copier le numéro"><Copy className="size-3.5" aria-hidden="true" /></button>
+                  </div>
+                )}
+                {client.email && (
+                  <a href={`mailto:${client.email}`} onClick={clicMailCrm(client.email)} className={cn("inline-flex min-h-9 max-w-full min-w-0 items-center gap-1.5 rounded-md text-xs text-slate-100 underline underline-offset-4 sm:text-sm", PROFILE_HOVER)}>
+                    <Mail className="size-3.5 shrink-0 text-[#F7BC5F]" aria-hidden="true" />
+                    <span className="min-w-0 break-all">{client.email}</span>
+                  </a>
+                )}
+                {!client.phone && !client.email && <p className="text-xs text-slate-400">Aucune coordonnée principale renseignée.</p>}
+              </div>
+              {((client.coordonneesSupp?.length ?? 0) > 0 || (client.autresContacts?.length ?? 0) > 0) && (
+                <details className="max-w-2xl space-y-1">
+                  <summary className={cn("w-fit cursor-pointer rounded-md py-1 text-xs font-semibold text-slate-200", PROFILE_HOVER)}>
+                    Autres coordonnées et contacts ({(client.coordonneesSupp?.length ?? 0) + (client.autresContacts?.length ?? 0)})
+                  </summary>
+                  {!!client.coordonneesSupp?.length && <CoordonneesSupp readOnly canCall={isMobileSaisieLead && isTouchDevice} coordonnees={client.coordonneesSupp} onMail={clicMailCrm} />}
+                  {!!client.autresContacts?.length && <AutresContacts readOnly canCall={isMobileSaisieLead && isTouchDevice} contacts={client.autresContacts} onMail={clicMailCrm} />}
+                </details>
+              )}
+            </section>
+          </div>
+
+          <div role="group" aria-label="Actions de la fiche" className={cn(
+            "col-span-3 row-start-2 grid min-w-0 gap-1.5 sm:gap-2 lg:col-span-1 lg:col-start-3 lg:row-start-1 lg:w-[clamp(24rem,42vw,36rem)]",
+            currentUser ? "grid-cols-3" : "grid-cols-2",
+          )}>
               <Sheet open={pipelineOpen} onOpenChange={open => {
                 if (savingPipeline) return;
                 setPipelineOpen(open);
                 if (open) { setPendingStage(null); setPendingPipeline(''); }
               }}>
                 <SheetTrigger asChild>
-                  <button type="button" className={cn("mt-1.5 inline-flex min-h-10 max-w-full items-center gap-2 rounded-lg border border-teal-300/30 bg-teal-400/10 px-2.5 text-xs font-bold text-teal-100", PROFILE_HOVER)}>
-                    <span className="break-words text-left">{currentStageName || 'Pipeline'}{currentStageIndex >= 0 ? ` · ${currentStageIndex + 1}/${stages.length}` : ''}</span>
-                    <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
+                  <button type="button" data-profile-action="pipeline" className={cn(PROFILE_ACTION, "border-teal-300/30 bg-teal-400/10 text-teal-100", PROFILE_HOVER)}
+                    title={currentStageName || 'Pipeline'}
+                    aria-label={currentStageName ? `${currentStageName}${currentStageIndex >= 0 ? ` · ${currentStageIndex + 1}/${stages.length}` : ''}` : 'Pipeline'}>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[10px] font-medium text-teal-100/85" aria-hidden="true">Pipeline{currentStageIndex >= 0 ? ` · ${currentStageIndex + 1}/${stages.length}` : ''}</span>
+                      <span className="block truncate font-bold">{currentStageName || 'Choisir une étape'}</span>
+                    </span>
+                    <ChevronDown className="hidden size-3.5 shrink-0 sm:block" aria-hidden="true" />
                   </button>
                 </SheetTrigger>
                 <SheetContent side={isMobileSaisieLead ? 'bottom' : 'right'} className="flex max-h-[85dvh] flex-col overflow-y-auto bg-[#0b2427] pb-[max(1.25rem,env(safe-area-inset-bottom))] text-slate-100 md:max-h-[100dvh]">
@@ -3327,89 +3339,61 @@ export default function ClientProfileView({
                 </SheetContent>
               </Sheet>
 
-            </div>
-          </div>
-
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
-            {phoneLink && isMobileSaisieLead && isTouchDevice && (
-              <a
-                href={`tel:${phoneLink}`}
-                title={client.phone}
-                className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-[#F7BC5F]/55 px-2.5 text-xs font-bold sm:px-3 sm:text-sm text-[#FAD592] transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F7BC5F] sm:flex-none"
-              >
-                <Phone className="size-4 shrink-0" aria-hidden="true" />
-                Appeler
-              </a>
-            )}
+            <button type="button" data-profile-action="next" data-tone={actionTone}
+              className={cn(PROFILE_ACTION, "border-l-[3px]", actionColors.card, PROFILE_HOVER)}
+              title={[nextTask?.title || 'Planifier une action', nextTaskLabel].filter(Boolean).join(' · ')}
+              aria-label={['Prochaine action', nextTask?.title || 'Planifier une action', nextTaskLabel].filter(Boolean).join(' ')}
+              onClick={() => { setEditingTask(nextTask ?? null); setShowTaskModal(true); }}>
+              <Calendar className={cn("hidden size-4 shrink-0 sm:block", actionColors.icon)} aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <span className={cn("flex items-center gap-1 text-[10px] font-medium", actionColors.icon)}>
+                  <span className={cn("truncate", nextTaskDate && "sr-only xl:not-sr-only")}>Prochaine action</span>
+                  {nextTaskDate && <span className={cn("max-w-full truncate rounded px-1 text-[9px] font-bold", actionColors.badge)}>{nextTaskLabel}</span>}
+                </span>
+                <span className="block truncate font-bold text-white">{nextTask?.title || 'Planifier une action'}</span>
+              </span>
+            </button>
             {currentUser && (
-              <button
-                type="button"
+              <button type="button" data-profile-action="report" onClick={startQuickReport}
                 aria-expanded={quickDictationOpen && quickReportMode}
                 aria-controls={quickDictationOpen && quickReportMode ? 'client-quick-report' : undefined}
-                onClick={startQuickReport}
-                className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#F7BC5F] px-2.5 text-xs font-extrabold sm:px-3 sm:text-sm text-slate-950 transition-colors hover:bg-[#FAD592] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F7BC5F] sm:flex-none"
-              >
-                <FileEdit className="size-4 shrink-0" aria-hidden="true" />
-                Compte rendu
+                className={cn(PROFILE_ACTION, "justify-center border-[#F7BC5F] bg-[#F7BC5F] text-center font-extrabold text-slate-950 transition-colors hover:bg-[#FAD592] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F7BC5F]")}>
+                <FileEdit className="hidden size-4 shrink-0 sm:block" aria-hidden="true" />
+                <span>Compte rendu</span>
               </button>
             )}
+          </div>
 
+          <div className="col-start-3 row-start-1 self-start lg:col-start-4 lg:self-center">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button type="button" aria-label="Autres actions" className={cn("inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-200", PROFILE_HOVER)}>
+                  <MoreVertical className="size-5" aria-hidden="true" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-60">
+                {[
+                      { icon: Pencil, label: 'Modifier la fiche', action: () => setShowEditModal(true) },
+                      { icon: Share2, label: isSharedWithSomeone ? 'Gérer le partage' : 'Partager', action: () => setShowShareModal(true) },
+                      ...(estConseilsFinances ? [{ icon: ClipboardCheck, label: 'Questionnaire confidentiel', action: () => setShowQuestionnaireModal(true) }] : []),
+                      { icon: Landmark, label: 'Parcours Crédit', action: () => setShowParcoursCredit(true) },
+                      { icon: Calendar, label: 'Nouveau RDV/tâche', action: () => { setEditingTask(null); setShowTaskModal(true); } },
+                      { icon: MessageSquare, label: 'Nouvelle note', action: () => { setActiveTab('notes'); setShowNewNoteModal(true); } },
+                      { icon: Mail, label: 'Nouveau Mail', action: () => (onComposeMail ? onComposeMail(client.email || '') : toast.info('Ouvrez Mail depuis le menu latéral')) },
+                      client.archivedAt
+                        ? { icon: ArchiveRestore, label: 'Désarchiver', action: () => void handleUnarchive() }
+                        : { icon: Archive, label: 'Archiver', action: () => setShowArchiveModal(true) },
+                ].map(item => (
+                  <DropdownMenuItem key={item.label} onSelect={item.action} className="cursor-pointer data-[highlighted]:bg-[#F7BC5F]/15 data-[highlighted]:text-[#FAD592]">
+                    <item.icon className="mr-2 size-4" aria-hidden="true" />{item.label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
-
-        <section aria-label="Coordonnées du client" className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            {client.phone && (
-              <div className="flex min-w-0 max-w-full items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 text-sm text-slate-100">
-                <Phone className="size-4 shrink-0 text-[#F7BC5F]" aria-hidden="true" />
-                <span className="select-text break-all py-2">{client.phone}</span>
-                <button type="button" onClick={copyClientPhone} className={cn("min-h-10 shrink-0 rounded px-1 text-xs underline underline-offset-4", PROFILE_HOVER)} aria-label="Copier le numéro de téléphone">Copier</button>
-              </div>
-            )}
-            {client.email && (
-              <a href={`mailto:${client.email}`} onClick={clicMailCrm(client.email)} className={cn("inline-flex min-h-10 max-w-full min-w-0 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-1 text-sm text-slate-100 underline underline-offset-4", PROFILE_HOVER)}>
-                <Mail className="size-4 shrink-0 text-[#F7BC5F]" aria-hidden="true" />
-                <span className="min-w-0 break-all">{client.email}</span>
-              </a>
-            )}
-            {!client.phone && !client.email && <p className="text-xs text-slate-400">Aucune coordonnée principale renseignée.</p>}
-          </div>
-          {((client.coordonneesSupp?.length ?? 0) > 0 || (client.autresContacts?.length ?? 0) > 0) && (
-            <details className="max-w-2xl space-y-2">
-              <summary className={cn("w-fit cursor-pointer rounded-md px-2 py-2 text-xs font-semibold text-slate-200", PROFILE_HOVER)}>
-                Autres coordonnées et contacts ({(client.coordonneesSupp?.length ?? 0) + (client.autresContacts?.length ?? 0)})
-              </summary>
-              {!!client.coordonneesSupp?.length && <CoordonneesSupp readOnly canCall={isMobileSaisieLead && isTouchDevice} coordonnees={client.coordonneesSupp} onMail={clicMailCrm} />}
-              {!!client.autresContacts?.length && <AutresContacts readOnly canCall={isMobileSaisieLead && isTouchDevice} contacts={client.autresContacts} onMail={clicMailCrm} />}
-            </details>
-          )}
-        </section>
-
         {quickReportMode && quickNoteEditor}
-
-        <button
-          type="button"
-          data-tone={actionTone}
-          className={cn("flex w-full max-w-[25rem] items-center gap-2 self-start rounded-xl border border-l-4 px-3 py-2 text-left sm:w-fit sm:min-w-64", actionColors.card, PROFILE_HOVER)}
-          onClick={() => {
-            setEditingTask(nextTask ?? null);
-            setShowTaskModal(true);
-          }}
-        >
-          <Calendar className={cn("size-5 shrink-0", actionColors.icon)} aria-hidden="true" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-xs font-semibold text-slate-300">Prochaine action</span>
-            <span className="block break-words font-bold text-white">{nextTask?.title || 'Planifier une action'}</span>
-          </span>
-          {nextTaskDate && (
-            <span className={cn('shrink-0 rounded-md px-2 py-1 text-xs font-semibold', actionColors.badge)}>
-              {nextTaskLabel}
-            </span>
-          )}
-          <ChevronDown className="size-4 shrink-0 -rotate-90 text-slate-300" aria-hidden="true" />
-        </button>
-
-      </div>
+      </header>
 
       {showChecklistModal && currentStageIndex >= 0 && (
         <TransactionChecklistModal
@@ -3421,13 +3405,25 @@ export default function ClientProfileView({
       )}
 
       <div className="min-w-0 px-4 pb-6 sm:px-6">
-        <nav data-tour="client-tabs" aria-label="Rubriques de la fiche" className="grid grid-cols-4 border-b border-white/15 sm:flex sm:gap-6">
-          {([
-            ['suivi', 'Suivi'], ['echanges', 'Échanges'], ['documents', 'Documents'], ['details', 'Détails'],
-          ] as const).map(([id, label]) => (
+        <nav data-tour="client-tabs" aria-label="Rubriques de la fiche" className="grid grid-cols-4 border-b border-white/15 lg:flex lg:items-center lg:gap-x-3">
+          <button type="button" aria-current={activeGroup === 'suivi' ? 'page' : undefined}
+            onClick={() => setActiveTab('suivi')}
+            className={cn("col-start-1 row-start-1 min-h-12 border-b-2 px-1 text-[11px] font-semibold sm:px-2 sm:text-sm", PROFILE_HOVER, activeGroup === 'suivi' ? "border-[#F7BC5F] text-white" : "border-transparent text-slate-300")}>
+            Suivi
+          </button>
+          {activeGroup === 'suivi' && (
+            <div role="group" aria-label="Vues de suivi" className="col-span-4 row-start-2 grid grid-cols-4 gap-1 border-t border-white/10 py-1 lg:mr-2 lg:flex lg:items-center lg:border-0 lg:border-l lg:border-white/15 lg:py-0 lg:pl-3">
+              {([['suivi','Activité'], ['rdv','Tâches'], ['agenda','RDV'], ['notes','Notes']] as const).map(([key,label]) => (
+                <button key={key} type="button" aria-current={activeTab === key ? 'page' : undefined}
+                  className={cn("min-h-10 rounded-lg px-1.5 text-xs font-semibold sm:px-2.5", PROFILE_HOVER, activeTab === key ? "bg-white/10 text-[#FAD592]" : "text-slate-300")}
+                  onClick={() => setActiveTab(key)}>{label}</button>
+              ))}
+            </div>
+          )}
+          {([['echanges', 'Échanges'], ['documents', 'Documents'], ['details', 'Détails']] as const).map(([id, label]) => (
             <button key={id} type="button" aria-current={activeGroup === id ? 'page' : undefined}
               onClick={() => setActiveTab(id === 'echanges' ? (peutDiscuterDossier ? 'chat' : 'emails') : id)}
-              className={cn("min-h-12 border-b-2 px-1 text-[11px] font-semibold sm:px-2 sm:text-sm", PROFILE_HOVER, activeGroup === id ? "border-[#F7BC5F] text-white" : "border-transparent text-slate-300")}>
+              className={cn("row-start-1 min-h-12 border-b-2 px-1 text-[11px] font-semibold sm:px-2 sm:text-sm", PROFILE_HOVER, activeGroup === id ? "border-[#F7BC5F] text-white" : "border-transparent text-slate-300")}>
               {label}
             </button>
           ))}
@@ -3435,15 +3431,6 @@ export default function ClientProfileView({
 
         <div className={cn("min-w-0", activeGroup !== 'details' && "lg:grid lg:grid-cols-[minmax(0,1fr)_16rem]")}>
           <div className={cn("min-w-0 space-y-4 py-4 sm:py-5", activeGroup !== 'details' && "lg:pr-5")}>
-            {activeGroup === 'suivi' && (
-              <nav aria-label="Vues de suivi" className="flex flex-wrap gap-1">
-                {([['suivi','Activité'], ['rdv','Tâches'], ['agenda','RDV'], ['notes','Notes']] as const).map(([key,label]) => (
-                  <button key={key} type="button" aria-current={activeTab === key ? 'page' : undefined}
-                    className={cn("min-h-10 rounded-lg px-2.5 text-xs font-semibold", PROFILE_HOVER, activeTab === key ? "bg-white/10 text-[#FAD592]" : "text-slate-300")}
-                    onClick={() => setActiveTab(key)}>{label}</button>
-                ))}
-              </nav>
-            )}
             {activeGroup === 'echanges' && (
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
