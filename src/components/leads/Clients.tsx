@@ -1,4 +1,7 @@
 import { matchesAgency } from "@/hooks/useContacts";
+import { clientNextAction, normalizeDirectorySearch } from '@/lib/clientDirectory';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import './ClientsDirectory.css';
 import { clicMailCrm } from '@/lib/composerMail';
 import { useEffect, useState, useMemo, useRef, useTransition } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -24,14 +27,19 @@ import {
   Sun,
   Snowflake,
   Plus,
+  ArrowUpRight, List, LayoutGrid, MoreHorizontal,
 } from "lucide-react";
-import { Input } from "@/components/ui/input";
 import { LeadDialog } from "@/components/leads/LeadDialog";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import ConsentStatusBadge from "@/components/consent/ConsentStatusBadge";
 import { latestConsent } from "@/lib/consent";
 import { useIsMobile } from "@/hooks/use-mobile";
+
+type DirectoryView = 'list' | 'cards';
+const DIRECTORY_VIEW_KEY = 'novacrm:gestion-clients:vue';
+const scopeLabels = { all: 'Tous (agence)', mine: 'Mes clients', shared: 'Partagés avec moi' };
+const typeLabels = { all: 'Tous types', Acquéreur: 'Acquéreurs', Vendeur: 'Vendeurs' };
 
 const IMMOSPHERA_ID = "15157da9-71ea-4760-ae1c-3bc99d9caa20";
 
@@ -93,6 +101,15 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
   const qc = useQueryClient();
   const isMobile = useIsMobile();
   const [search, setSearch] = useState("");
+  const [directoryView, setDirectoryView] = useState<DirectoryView>(() => {
+    try { return localStorage.getItem(DIRECTORY_VIEW_KEY) === 'cards' ? 'cards' : 'list'; }
+    catch { return 'list'; }
+  });
+  const [overdueOnly, setOverdueOnly] = useState(false);
+  const changeDirectoryView = (view: DirectoryView) => {
+    setDirectoryView(view);
+    try { localStorage.setItem(DIRECTORY_VIEW_KEY, view); } catch { /* Stockage local indisponible. */ }
+  };
   const [filter, setFilter] = useState<"all" | "chaud" | "tiede" | "froid">("all");
   // Demandé le 7 octobre : « un filtre acquéreurs et vendeurs pour
   // facilement retrouver les dossiers » — sur le type de fiche
@@ -120,7 +137,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
   const [editing, setEditing] = useState<any | null>(null);
   const [open, setOpen] = useState(false);
 
-  const { data: leads = [] } = useQuery({
+  const { data: leads = [], isLoading, isError } = useQuery({
     queryKey: ["leads", rawActiveAgency?.id, scopeEffectif, user?.uid],
     enabled: !!rawActiveAgency && !!user,
     queryFn: async () => {
@@ -179,7 +196,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
         leadIds.length > 0
           ? supabase
               .from("reminders")
-              .select("id, lead_id, due_at, is_done, user_id, assigned_to")
+              .select("id, lead_id, due_at, is_done, user_id, assigned_to, title, label")
               .in("lead_id", leadIds)
               .eq("is_done", false)
               .or(`user_id.eq.${user!.uid},assigned_to.eq.${user!.uid}`)
@@ -266,21 +283,27 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
     return () => { supabase.removeChannel(channel); };
   }, [qc]);
 
-  const filtered = useMemo(() => {
-    return leads.filter((l: any) => {
+  const nextActions = useMemo(() => {
+    const now = new Date();
+    return new Map<string, ReturnType<typeof clientNextAction>>(
+      leads.map((lead: any) => [lead.id, clientNextAction(lead.reminders ?? [], now)]),
+    );
+  }, [leads]);
+
+  const { filtered, overdueCount } = useMemo(() => {
+    const value = normalizeDirectorySearch(search);
+    const phone = /^[+\d ().-]+$/.test(value) ? value.replace(/\D/g, '') : '';
+    const matches = leads.filter((l: any) => {
       if (filter !== "all" && l.temperature !== filter) return false;
       if (typeFilter !== "all" && l.lead_type !== typeFilter) return false;
-      if (search) {
-        const s = search.toLowerCase();
-        return (
-          l.full_name?.toLowerCase().includes(s) ||
-          l.email?.toLowerCase().includes(s) ||
-          l.phone?.toLowerCase().includes(s)
-        );
-      }
-      return true;
+      if (!value) return true;
+      return [l.full_name, l.email, l.phone, l.company?.name].some((field) =>
+        typeof field === 'string' && normalizeDirectorySearch(field).includes(value),
+      ) || Boolean(phone && String(l.phone ?? '').replace(/\D/g, '').includes(phone));
     });
-  }, [leads, filter, typeFilter, search]);
+    const overdue = matches.filter((l: any) => nextActions.get(l.id)?.tone === 'overdue');
+    return { filtered: overdueOnly ? overdue : matches, overdueCount: overdue.length };
+  }, [leads, filter, typeFilter, search, overdueOnly, nextActions]);
 
   /**
    * Extrait le nom de famille pour classer les contacts archivés.
@@ -336,11 +359,11 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
 
   useEffect(() => {
     setVisibleCount(BATCH_SIZE);
-  }, [scopeEffectif, filter, typeFilter, search]);
+  }, [scopeEffectif, filter, typeFilter, search, overdueOnly]);
 
   useEffect(() => {
     const el = sentinelRef.current;
-    if (!el || visibleCount >= displayedLeads.length) return;
+    if (!el || visibleCount >= displayedLeads.length || typeof IntersectionObserver === 'undefined') return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -363,7 +386,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
 
   const handleDelete = async (id: string) => {
     if (scopeEffectif === "shared") return;
-    if (!confirm("Supprimer définitivement ce contact ?")) return;
+    if (!confirm("Mettre ce contact à la corbeille ? Tu pourras le restaurer depuis les paramètres.")) return;
     try {
       // 3 septembre : corbeille au lieu de l'effacement. Rappels, rendez-vous,
       // documents et commentaires restent attachés à la fiche, pour qu'une
@@ -441,227 +464,147 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
 
   return (
     <div className="space-y-4 md:space-y-6 w-full px-2.5 sm:px-6 pt-1 sm:pt-2 pb-6">
-      {/* ── En-tête mobile compact ── */}
-      <div className="md:hidden space-y-2.5">
-        {/* Scopes tabs compacts */}
-        <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-[#081e22]/95 border border-teal-500/20 backdrop-blur-md">
-          {scopesDisponibles.map((s) => (
-            <button
-              key={s}
-              onClick={() => startTransition(() => setScope(s))}
-              className={cn(
-                "flex-1 py-1.5 px-2 rounded-xl text-xs font-bold text-center transition-all cursor-pointer",
-                scopeEffectif === s
-                  ? "bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] text-[#1a1230] shadow-sm font-extrabold"
-                  : "text-slate-400 hover:text-slate-200"
-              )}
-            >
-              {s === "mine" ? "Mes clients" : s === "shared" ? "Partagés" : "Tous"}
-            </button>
-          ))}
-        </div>
-
-        {/* Barre de recherche mobile + Nouveau lead */}
-        <div className="flex items-center gap-2">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Rechercher nom, e-mail, téléphone..."
-              className="w-full bg-[#081e22]/95 border border-teal-500/20 focus:border-[#F7BC5F] rounded-2xl pl-10 pr-9 py-2.5 text-xs text-white placeholder-slate-400 outline-none shadow-sm"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-white"
-              >
-                <XCircle className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => { setEditing(null); setOpen(true); }}
-            className="h-9 px-3 rounded-2xl bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] text-[#1a1230] text-xs font-black flex items-center gap-1.5 shrink-0 shadow-md active:scale-95"
-            title="Nouveau client / lead"
-          >
-            <Plus className="w-4 h-4 stroke-[3]" />
-            <span>Lead</span>
-          </button>
-        </div>
-
-        {/* Filtres rapides en carrousel horizontal */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-2 px-2 custom-scrollbar snap-x">
-          {(["all", "chaud", "tiede", "froid"] as const).map((f) => (
-            <button
-              key={f}
-              onClick={() => setFilter(f)}
-              className={cn(
-                "px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 border transition-all",
-                filter === f
-                  ? "bg-[#F7BC5F]/20 text-[#F9C977] border-[#F7BC5F]/50 shadow-xs"
-                  : "bg-white/5 border-white/10 text-slate-400"
-              )}
-            >
-              {f === "all" ? `Tous (${filtered.length})` : f === "chaud" ? "🔥 Chaud" : f === "tiede" ? "☀️ Tiède" : "❄️ Froid"}
-            </button>
-          ))}
-          {(["all", "Acquéreur", "Vendeur"] as const).filter(t => t !== "all").map((t) => (
-            <button
-              key={t}
-              onClick={() => setTypeFilter(typeFilter === t ? "all" : t)}
-              className={cn(
-                "px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 border transition-all",
-                typeFilter === t
-                  ? "bg-[#F7BC5F]/20 text-[#F9C977] border-[#F7BC5F]/50 shadow-xs"
-                  : "bg-white/5 border-white/10 text-slate-400"
-              )}
-            >
-              {t === "Acquéreur" ? "Acquéreurs" : "Vendeurs"}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* ── En-tête Bureau ── */}
-      <div className="hidden md:block rounded-2xl border border-border bg-card/95 px-4 py-4 shadow-card backdrop-blur-sm">
-        <div className="flex items-center gap-4">
-          <div className="flex-1 min-w-0">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground drop-shadow-sm">
-              Gestion des Clients
-            </h1>
-            <p className="text-muted-foreground text-sm mt-1">
-              {filtered.length} client{filtered.length !== 1 ? "s" : ""}
-              {filter !== "all" || typeFilter !== "all" || search
-                ? " filtrés"
-                : scopeEffectif === "all"
-                  ? " dans l'agence"
-                  : scopeEffectif === "shared"
-                    ? " partagés"
-                    : " mes clients"}
+      <header className="cd-header" aria-labelledby="gestion-clients">
+        <div className="cd-top">
+          <div className="min-w-0">
+            <h1 id="gestion-clients">Gestion des clients</h1>
+            <p aria-live="polite">
+              {filtered.length} client{filtered.length !== 1 ? 's' : ''}
+              {search || filter !== 'all' || typeFilter !== 'all' || overdueOnly ? ' après filtrage' : ''}
             </p>
           </div>
-
-          {/* Petite barre de recherche (la barre globale du haut n'existe plus) */}
-          <div className="relative w-full max-w-md shrink-0 basis-[26rem]">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Rechercher un client (nom, e-mail, téléphone)…"
-              aria-label="Rechercher un client"
-              className="w-full bg-[#081e22]/90 border border-white/15 focus:border-[#F7BC5F] rounded-xl pl-10 pr-9 py-2.5 text-sm text-white placeholder-slate-400 outline-none transition-colors"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch("")}
-                title="Effacer"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-white"
-              >
-                <XCircle className="w-4 h-4" />
+          <div className="cd-top-actions">
+            <div className="cd-view-switch" role="group" aria-label="Affichage des clients">
+              <button type="button" aria-pressed={directoryView === 'list'} onClick={() => changeDirectoryView('list')}>
+                <List size={16} aria-hidden="true" /> Liste
               </button>
-            )}
-          </div>
-
-          <div className="flex-1 min-w-0 flex justify-end">
-            <button
-              type="button"
-              onClick={() => { setEditing(null); setOpen(true); }}
-              className="h-10 w-10 rounded-xl bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] text-[#1a1230] flex items-center justify-center shadow-md hover:brightness-110 active:scale-95 transition"
-              title="Nouveau client / lead"
-              aria-label="Nouveau client / lead"
-            >
-              <Plus className="w-5 h-5 stroke-[3]" />
+              <button type="button" aria-pressed={directoryView === 'cards'} onClick={() => changeDirectoryView('cards')}>
+                <LayoutGrid size={15} aria-hidden="true" /> Cartes
+              </button>
+            </div>
+            <button type="button" className="cd-create" onClick={() => { setEditing(null); setOpen(true); }}>
+              <Plus size={17} aria-hidden="true" /> Nouveau client
             </button>
           </div>
         </div>
 
-        {/* ── Scope : Mes clients / Partagés / Tous ── */}
-        <div className="flex gap-2 flex-wrap mt-4">
-          {scopesDisponibles.map((s) => (
-            <button
-              key={s}
-              onClick={() => startTransition(() => setScope(s))}
-              className={cn(
-                "inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold border transition-all duration-150 cursor-pointer",
-                // Signalé : "gradient-gold"/"shadow-gold" n'existent nulle
-                // part dans la config Tailwind du projet — aucun style
-                // généré, donc le bouton actif se retrouvait sans fond ni
-                // bordure (quasi invisible sur le fond sombre). Remplacé par
-                // le même dégradé doré déjà utilisé ailleurs dans ce fichier.
-                scopeEffectif === s
-                  ? "bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] text-[#1a1230] border-transparent shadow-lg shadow-[#F7BC5F]/30"
-                  : "bg-background/70 border-border hover:bg-accent",
-              )}
-            >
-              {s === "mine" ? (
-                <>
-                  <Users className="w-4 h-4" /> Mes clients
-                </>
-              ) : s === "shared" ? (
-                <>
-                  <Share2 className="w-4 h-4" /> Partagés avec moi
-                </>
-              ) : (
-                <>
-                  <Building2 className="w-4 h-4" /> Tous (agence)
-                </>
-              )}
-            </button>
-          ))}
+        <div className="cd-control-line">
+          <label className="cd-search"><Search size={16} aria-hidden="true" />
+            <input type="search" aria-label="Rechercher un client" placeholder="Nom, e-mail ou téléphone…"
+              value={search} onChange={(e) => setSearch(e.target.value)} />
+            {search && <button type="button" aria-label="Effacer la recherche" onClick={() => setSearch('')}><XCircle size={16} /></button>}
+          </label>
+          <div className="cd-pills" role="group" aria-label="Périmètre des clients">
+            {scopesDisponibles.map((value) => (
+              <button type="button" key={value} aria-pressed={scopeEffectif === value}
+                onClick={() => startTransition(() => setScope(value))}>{scopeLabels[value]}</button>
+            ))}
+          </div>
         </div>
-      </div>
 
-      {/* ── Filtres Bureau ── */}
-      <div className="hidden md:flex bg-card/95 border border-border rounded-2xl p-4 backdrop-blur-sm items-center gap-3 flex-wrap shadow-card">
-        <div className="flex gap-2 flex-wrap">
-          {(["all", "chaud", "tiede", "froid"] as const).map((f) => (
-            <button
-              key={f}
-              onClick={() => startTransition(() => setFilter(f))}
-              className={cn(
-                "px-4 py-1.5 rounded-full text-sm font-semibold border transition-all duration-150 cursor-pointer",
-                // "gradient-gold"/"shadow-gold" n'existent pas dans la config
-                // Tailwind du projet, aucun style généré — bouton actif sans
-                // fond ni bordure. Signalé le 7 octobre (« celui sélectionné
-                // n'est pas avec un fond jaune »).
-                filter === f
-                  ? "bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] text-[#1a1230] border-transparent shadow-lg shadow-[#F7BC5F]/30"
-                  : "border-border hover:bg-accent",
-              )}
-            >
-              {f === "all" ? "Tous" : tempLabel[f]}
+        <div className="cd-control-line cd-filters">
+          <div className="cd-pills" role="group" aria-label="Température">
+            {(['all', 'chaud', 'tiede', 'froid'] as const).map((value) => (
+              <button type="button" key={value} aria-pressed={filter === value}
+                onClick={() => startTransition(() => setFilter(value))}>{value === 'all' ? 'Toutes températures' : tempLabel[value]}</button>
+            ))}
+          </div>
+          <div className="cd-pills" role="group" aria-label="Type de client">
+            {(['all', 'Acquéreur', 'Vendeur'] as const).map((value) => (
+              <button type="button" key={value} aria-pressed={typeFilter === value}
+                onClick={() => startTransition(() => setTypeFilter(value))}>{typeLabels[value]}</button>
+            ))}
+          </div>
+          <div className="cd-pills cd-priority">
+            <button type="button" data-tone="overdue" aria-pressed={overdueOnly} onClick={() => setOverdueOnly((value) => !value)}>
+              <Clock size={14} aria-hidden="true" /> En retard <strong>{overdueCount}</strong>
             </button>
-          ))}
-        </div>
-        {/* Filtre Acquéreurs/Vendeurs (7 octobre) — même famille de pastilles
-            que la température, séparée pour rester lisible comme un second
-            critère plutôt qu'une suite de la même liste. */}
-        <div className="flex gap-2 flex-wrap sm:border-l sm:border-border sm:pl-3">
-          {(["all", "Acquéreur", "Vendeur"] as const).map((t) => (
-            <button
-              key={t}
-              onClick={() => startTransition(() => setTypeFilter(t))}
-              className={cn(
-                "px-4 py-1.5 rounded-full text-sm font-semibold border transition-all duration-150 cursor-pointer",
-                typeFilter === t
-                  ? "bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] text-[#1a1230] border-transparent shadow-lg shadow-[#F7BC5F]/30"
-                  : "border-border hover:bg-accent",
-              )}
-            >
-              {t === "all" ? "Tous types" : t === "Acquéreur" ? "Acquéreurs" : "Vendeurs"}
+          </div>
+          {(filter !== 'all' || typeFilter !== 'all' || overdueOnly) && (
+            <button type="button" className="cd-reset" onClick={() => { setFilter('all'); setTypeFilter('all'); setOverdueOnly(false); }}>
+              Réinitialiser les filtres
             </button>
-          ))}
+          )}
         </div>
-      </div>
+      </header>
+
+      {directoryView === 'list' && leadsToRender.length > 0 && (
+        <section className="cd-directory" aria-label="Liste des clients">
+          <div className="cd-row cd-column-head" aria-hidden="true">
+            <span>Client</span><span>Type</span><span>Étape du pipeline</span><span>Prochaine action</span><span />
+          </div>
+          <ul className="cd-rows">
+            {leadsToRender.map((lead: any) => {
+              const action = nextActions.get(lead.id);
+              const name = lead.full_name || 'Client sans nom';
+              const phone = String(lead.phone ?? '').replace(/[^+\d]/g, '');
+              const temperature = lead.temperature as keyof typeof tempLabel | undefined;
+              return (
+                <li key={lead.id} data-lead-id={lead.id} className="cd-row cd-client" data-archived={!!lead.archived_at}>
+                  <div className="cd-person">
+                    <span className="cd-avatar" aria-hidden="true">{name.trim().split(/\s+/).slice(0, 2).map((part: string) => part[0]).join('').toUpperCase() || 'C'}</span>
+                    <div className="min-w-0">
+                      <button type="button" className="cd-client-name" onClick={() => openContact(lead.id)}>
+                        {name}<ArrowUpRight size={14} aria-hidden="true" />
+                      </button>
+                      {(lead.company?.name || lead.email || lead.phone) &&
+                        <p className="cd-secondary" title={lead.company?.name || lead.email || lead.phone}>{lead.company?.name || lead.email || lead.phone}</p>}
+                      {shouldShowAssignedBadge(lead) && <p className="cd-secondary">Attribué à {getAssignedName(lead)}</p>}
+                    </div>
+                  </div>
+                  <div className="cd-type">
+                    <span className="cd-tag">{lead.lead_type || 'Non renseigné'}</span>
+                    {temperature && tempLabel[temperature] && <span className="cd-tag" data-temperature={temperature}>{tempLabel[temperature]}</span>}
+                    {lead.archived_at && <span className="cd-tag">Archivé</span>}
+                    {lead.agency_id === IMMOSPHERA_ID && <ConsentStatusBadge record={lead.latest_consent} />}
+                  </div>
+                  <div className="cd-stage">
+                    <span className="cd-mobile-label">Pipeline</span>
+                    <span className={lead.pipeline_stages?.name ? 'cd-stage-name' : 'cd-muted'}>{lead.pipeline_stages?.name || 'Sans étape'}</span>
+                  </div>
+                  <div className="cd-next">
+                    <span className="cd-mobile-label">Prochaine action</span>
+                    {action ? <>
+                      <span className="cd-action-title">{action.title}</span>
+                      <span className="cd-tag cd-due" data-tone={action.tone}><Clock size={12} aria-hidden="true" />{action.label}</span>
+                    </> : <span className="cd-muted">Aucune action pour toi</span>}
+                  </div>
+                  <DropdownMenu modal={false}>
+                    <DropdownMenuTrigger asChild>
+                      <button type="button" className="cd-more" aria-label={`Actions : ${name}`}>
+                        <MoreHorizontal size={19} aria-hidden="true" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="min-w-48">
+                      <DropdownMenuItem onSelect={() => openContact(lead.id)}><ChevronRight size={15} className="mr-2" /> Ouvrir la fiche</DropdownMenuItem>
+                      {lead.email && <DropdownMenuItem asChild>
+                        <a href={`mailto:${lead.email}`} onClick={clicMailCrm(lead.email)}><Mail size={15} className="mr-2" /> Écrire un e-mail</a>
+                      </DropdownMenuItem>}
+                      {isMobile && phone && <DropdownMenuItem asChild><a href={`tel:${phone}`}><Phone size={15} className="mr-2" /> Appeler</a></DropdownMenuItem>}
+                      {scopeEffectif === 'mine' && <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onSelect={() => { setEditing(lead); setOpen(true); }}><Pencil size={15} className="mr-2" /> Modifier les infos</DropdownMenuItem>
+                        {lead.archived_at && <DropdownMenuItem onSelect={() => void handleUnarchive(lead.id)}><ArchiveRestore size={15} className="mr-2" /> Désarchiver</DropdownMenuItem>}
+                        <DropdownMenuItem onSelect={() => void handleDelete(lead.id)} className="text-red-500"><Trash2 size={15} className="mr-2" /> Mettre à la corbeille</DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuLabel>Température</DropdownMenuLabel>
+                        {TEMP_OPTIONS.map(({value, icon: Icon}) => (
+                          <DropdownMenuItem key={value} disabled={temperature === value} onSelect={() => void handleSetTemperature(lead.id, value)}>
+                            <Icon size={15} className="mr-2" /> {tempLabel[value]}{temperature === value ? ' (actuel)' : ''}
+                          </DropdownMenuItem>
+                        ))}
+                      </>}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       {/* ── Grille de cartes ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+      {directoryView === 'cards' && <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5" aria-label="Cartes des clients">
         {leadsToRender.map((l: any) => {
           const reminderStatus = getReminderStatus(l.reminders ?? []);
           const statusCfg = reminderStatus ? STATUS_CONFIG[reminderStatus] : null;
@@ -943,7 +886,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
             </div>
           );
         })}
-      </div>
+      </div>}
 
       {/* Sentinelle / Chargement progressif pour fluidité INP */}
       {visibleCount < displayedLeads.length && (
@@ -958,7 +901,9 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
         </div>
       )}
 
-      {filtered.length === 0 && (
+      {isLoading ? <p role="status" className="py-9 text-center text-muted-foreground">Chargement des clients…</p>
+        : isError ? <p role="alert" className="py-9 text-center text-muted-foreground">Impossible de charger les clients. Réessaie en actualisant la page.</p>
+        : filtered.length === 0 && (
         <div className="text-center py-20 text-muted-foreground">
           <Users className="w-12 h-12 mx-auto mb-3 opacity-30" />
           <p className="text-lg font-medium">Aucun client trouvé</p>
