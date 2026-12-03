@@ -186,11 +186,20 @@ const PROFILE_HOVER = 'transition-colors motion-reduce:transition-none [@media(h
 
 const PROFILE_ACTION = 'flex h-12 w-full min-w-0 items-center gap-1.5 rounded-lg border px-1.5 text-left text-xs leading-tight sm:px-2.5';
 
+function clientNavTile(current: boolean, section = false) {
+  return cn(
+    'min-h-12 min-w-0 rounded-xl border px-1 text-center text-[11px] font-bold leading-tight min-[380px]:text-xs sm:px-2 sm:text-base lg:min-h-14 lg:w-28 lg:shrink-0 xl:w-32',
+    current
+      ? 'border-[#F7BC5F] bg-[#F7BC5F] text-slate-950 transition-colors hover:bg-[#FAD592] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F7BC5F] focus-visible:outline-offset-2'
+      : cn(PROFILE_HOVER, section ? 'border-[#F7BC5F]/55 bg-[#F7BC5F]/10 text-[#FAD592]' : 'border-white/15 bg-white/5 text-slate-200'),
+  );
+}
+
 const ACTION_TONE = {
-  red: { card: 'border-rose-400/45 bg-rose-500/15', icon: 'text-rose-300', badge: 'bg-rose-500/25 text-rose-100' },
-  orange: { card: 'border-orange-400/45 bg-orange-500/15', icon: 'text-orange-300', badge: 'bg-orange-500/25 text-orange-100' },
-  green: { card: 'border-emerald-400/45 bg-emerald-500/15', icon: 'text-emerald-300', badge: 'bg-emerald-500/25 text-emerald-100' },
-  neutral: { card: 'border-white/20 bg-white/5', icon: 'text-[#F7BC5F]', badge: '' },
+  red: { card: 'border-rose-400/45 bg-rose-500/15', icon: 'text-rose-300' },
+  orange: { card: 'border-orange-400/45 bg-orange-500/15', icon: 'text-orange-300' },
+  green: { card: 'border-emerald-400/45 bg-emerald-500/15', icon: 'text-emerald-300' },
+  neutral: { card: 'border-white/20 bg-white/5', icon: 'text-[#F7BC5F]' },
 } as const;
 
 export default function ClientProfileView({
@@ -2780,6 +2789,18 @@ export default function ClientProfileView({
       : nextTaskDate.status === 'upcoming' ? 'Demain'
       : new Date(`${nextTask.dueDate.split('T')[0]}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
     : null;
+  const followUpViews = [
+    { tab: 'suivi', label: 'Activité' },
+    { tab: 'rdv', label: 'Tâches' },
+    { tab: 'agenda', label: 'RDV' },
+    { tab: 'notes', label: 'Notes' },
+  ] as const;
+  const exchangeViews = [
+    ...(peutDiscuterDossier ? [{ tab: 'chat', label: 'Chat' } as const] : []),
+    { tab: 'emails', label: 'E-mails' } as const,
+    ...(guestAccess ? [{ tab: 'espace-client', label: 'Espace client' } as const] : []),
+  ];
+  const sectionViews = activeGroup === 'suivi' ? followUpViews : activeGroup === 'echanges' ? exchangeViews : [];
   const startQuickReport = () => {
     if (quickDictationOpen && quickReportMode) return;
     stopQuickDictation();
@@ -3344,13 +3365,12 @@ export default function ClientProfileView({
               title={[nextTask?.title || 'Planifier une action', nextTaskLabel].filter(Boolean).join(' · ')}
               aria-label={['Prochaine action', nextTask?.title || 'Planifier une action', nextTaskLabel].filter(Boolean).join(' ')}
               onClick={() => { setEditingTask(nextTask ?? null); setShowTaskModal(true); }}>
-              <Calendar className={cn("hidden size-4 shrink-0 sm:block", actionColors.icon)} aria-hidden="true" />
+              <Calendar className={cn("hidden size-4 shrink-0 lg:block", actionColors.icon)} aria-hidden="true" />
               <span className="min-w-0 flex-1">
-                <span className={cn("flex items-center gap-1 text-[10px] font-medium", actionColors.icon)}>
-                  <span className={cn("truncate", nextTaskDate && "sr-only xl:not-sr-only")}>Prochaine action</span>
-                  {nextTaskDate && <span className={cn("max-w-full truncate rounded px-1 text-[9px] font-bold", actionColors.badge)}>{nextTaskLabel}</span>}
+                <span className={cn("block whitespace-nowrap text-[11px] font-semibold leading-4 sm:text-xs", actionColors.icon)}>
+                  {nextTaskLabel || 'Prochaine action'}
                 </span>
-                <span className="block truncate font-bold text-white">{nextTask?.title || 'Planifier une action'}</span>
+                <span className="block truncate text-xs font-bold leading-4 text-white sm:text-sm">{nextTask?.title || 'Planifier une action'}</span>
               </span>
             </button>
             {currentUser && (
@@ -3405,49 +3425,35 @@ export default function ClientProfileView({
       )}
 
       <div className="min-w-0 px-4 pb-6 sm:px-6">
-        <nav data-tour="client-tabs" aria-label="Rubriques de la fiche" className="grid grid-cols-4 border-b border-white/15 lg:flex lg:items-center lg:gap-x-3">
-          <button type="button" aria-current={activeGroup === 'suivi' ? 'page' : undefined}
-            onClick={() => setActiveTab('suivi')}
-            className={cn("col-start-1 row-start-1 min-h-12 border-b-2 px-1 text-[11px] font-semibold sm:px-2 sm:text-sm", PROFILE_HOVER, activeGroup === 'suivi' ? "border-[#F7BC5F] text-white" : "border-transparent text-slate-300")}>
-            Suivi
-          </button>
-          {activeGroup === 'suivi' && (
-            <div role="group" aria-label="Vues de suivi" className="col-span-4 row-start-2 grid grid-cols-4 gap-1 border-t border-white/10 py-1 lg:mr-2 lg:flex lg:items-center lg:border-0 lg:border-l lg:border-white/15 lg:py-0 lg:pl-3">
-              {([['suivi','Activité'], ['rdv','Tâches'], ['agenda','RDV'], ['notes','Notes']] as const).map(([key,label]) => (
-                <button key={key} type="button" aria-current={activeTab === key ? 'page' : undefined}
-                  className={cn("min-h-10 rounded-lg px-1.5 text-xs font-semibold sm:px-2.5", PROFILE_HOVER, activeTab === key ? "bg-white/10 text-[#FAD592]" : "text-slate-300")}
-                  onClick={() => setActiveTab(key)}>{label}</button>
-              ))}
-            </div>
-          )}
-          {([['echanges', 'Échanges'], ['documents', 'Documents'], ['details', 'Détails']] as const).map(([id, label]) => (
-            <button key={id} type="button" aria-current={activeGroup === id ? 'page' : undefined}
-              onClick={() => setActiveTab(id === 'echanges' ? (peutDiscuterDossier ? 'chat' : 'emails') : id)}
-              className={cn("row-start-1 min-h-12 border-b-2 px-1 text-[11px] font-semibold sm:px-2 sm:text-sm", PROFILE_HOVER, activeGroup === id ? "border-[#F7BC5F] text-white" : "border-transparent text-slate-300")}>
+        <nav data-tour="client-tabs" aria-label="Rubriques de la fiche" className="grid grid-cols-4 auto-rows-fr gap-1.5 border-b border-white/15 py-3 sm:gap-2 lg:flex lg:flex-wrap">
+          {([
+            ['suivi', 'Suivi'], ['echanges', 'Échanges'], ['documents', 'Documents'], ['details', 'Détails'],
+          ] as const).map(([id, label]) => {
+            const isSection = activeGroup === id;
+            const isCurrent = isSection && sectionViews.length === 0;
+            return (
+              <button key={id} type="button"
+                aria-current={isCurrent ? 'page' : undefined}
+                aria-pressed={id === 'suivi' || id === 'echanges' ? isSection : undefined}
+                onClick={() => setActiveTab(id === 'echanges' ? (peutDiscuterDossier ? 'chat' : 'emails') : id)}
+                className={clientNavTile(isCurrent, isSection)}>
+                {label}
+              </button>
+            );
+          })}
+          {sectionViews.map(({ tab, label }) => (
+            <button key={tab} type="button" aria-current={activeTab === tab ? 'page' : undefined}
+              onClick={() => setActiveTab(tab)} className={clientNavTile(activeTab === tab)}>
               {label}
             </button>
           ))}
         </nav>
 
-        <div className={cn("min-w-0", activeGroup !== 'details' && "lg:grid lg:grid-cols-[minmax(0,1fr)_16rem]")}>
-          <div className={cn("min-w-0 space-y-4 py-4 sm:py-5", activeGroup !== 'details' && "lg:pr-5")}>
+        <div className="min-w-0 space-y-4 py-4 sm:py-5" data-client-profile-content>
             {activeGroup === 'echanges' && (
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-xl font-bold text-white">Échanges</h2>
-                  {activeTab === 'emails' && onComposeMail && client.email && <button type="button" onClick={() => onComposeMail(client.email)} className="min-h-10 rounded-lg border border-white/20 px-3 text-sm font-semibold">Écrire</button>}
-                </div>
-                <nav aria-label="Canaux d’échange" className="flex flex-wrap gap-1">
-                  {([
-                    ...(peutDiscuterDossier ? [['chat', 'Chat'] as const] : []),
-                    ['emails','E-mails'] as const,
-                    ...(guestAccess ? [['espace-client','Espace client'] as const] : []),
-                  ]).map(([key,label]) => (
-                    <button key={key} type="button" aria-current={activeTab === key ? 'page' : undefined}
-                      className={cn("min-h-10 rounded-lg px-2.5 text-xs font-semibold", PROFILE_HOVER, activeTab === key ? "bg-white/10 text-[#FAD592]" : "text-slate-300")}
-                      onClick={() => setActiveTab(key)}>{label}</button>
-                  ))}
-                </nav>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-xl font-bold text-white">Échanges</h2>
+                {activeTab === 'emails' && onComposeMail && client.email && <button type="button" onClick={() => onComposeMail(client.email)} className={cn("min-h-10 rounded-lg border border-white/20 px-3 text-sm font-semibold", PROFILE_HOVER)}>Écrire</button>}
               </div>
             )}
             {activeTab === 'suivi' && (
@@ -4911,14 +4917,6 @@ export default function ClientProfileView({
               </div>
             )}
 
-          </div>
-          {activeGroup !== 'details' && (
-            <aside aria-label="Dossier" className="hidden min-w-0 space-y-1 border-l border-white/15 py-5 pl-5 lg:block">
-              <h2 className="font-bold text-white">Dossier</h2>
-              <p className="text-sm text-slate-300">{currentPipelineName}</p>
-              <button type="button" onClick={() => setActiveTab('details')} className="min-h-10 text-sm underline underline-offset-4">Voir les détails</button>
-            </aside>
-          )}
         </div>
       </div>
 

@@ -66,13 +66,18 @@ describe('fiche client remaniée', () => {
     await within(actions).findByRole('button', { name: /Prise de contact/ });
     expect(within(actions).getAllByRole('button')).toHaveLength(3);
     const navigation = screen.getByRole('navigation', { name: 'Rubriques de la fiche' });
-    const libelles = ['Activité', 'Tâches', 'RDV', 'Notes'];
-    const suivi = within(navigation).getByRole('group', { name: 'Vues de suivi' });
-    expect(within(suivi).getAllByRole('button').map(button => button.textContent)).toEqual(libelles);
-    fireEvent.click(within(suivi).getByRole('button', { name: 'Notes' }));
+    expect(within(navigation).getAllByRole('button').map(button => button.textContent))
+      .toEqual(['Suivi', 'Échanges', 'Documents', 'Détails', 'Activité', 'Tâches', 'RDV', 'Notes']);
+    expect(screen.queryByRole('complementary', { name: 'Dossier' })).toBeNull();
+    fireEvent.click(within(navigation).getByRole('button', { name: 'Notes' }));
     expect(screen.getByRole('button', { name: 'Ajouter une note' })).toBeTruthy();
+    fireEvent.click(within(navigation).getByRole('button', { name: 'Échanges' }));
+    const emails = within(navigation).getByRole('button', { name: 'E-mails' });
+    fireEvent.click(emails);
+    expect(emails.getAttribute('aria-current')).toBe('page');
+    expect(screen.queryByRole('navigation', { name: 'Canaux d’échange' })).toBeNull();
     fireEvent.click(within(navigation).getByRole('button', { name: 'Détails' }));
-    expect(within(navigation).queryByRole('group', { name: 'Vues de suivi' })).toBeNull();
+    expect(within(navigation).queryByRole('button', { name: 'Notes' })).toBeNull();
     fireEvent.click(within(navigation).getByRole('button', { name: 'Suivi' }));
     expect(within(navigation).getByRole('button', { name: 'Activité' }).getAttribute('aria-current')).toBe('page');
   });
@@ -136,7 +141,11 @@ describe('fiche client remaniée', () => {
       const action = screen.getByRole('button', { name: /Prochaine action Rappeler le client/ });
       expect(action.getAttribute('data-tone')).toBe(tone);
       expect(action.classList.contains('h-12')).toBe(true);
-      if (label) expect(within(action).getByText(label)).toBeTruthy();
+      if (label) {
+        const status = within(action).getByText(label);
+        expect(status.classList.contains('whitespace-nowrap')).toBe(true);
+        expect(status.classList.contains('truncate')).toBe(false);
+      }
     },
   );
 
