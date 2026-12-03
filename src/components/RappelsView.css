@@ -1,0 +1,22 @@
+/* Le mode nuit reproduit la maquette. En mode jour, ces surfaces sont
+   harmonisées localement, sans changer les couleurs des autres écrans. */
+.light-mode [data-rappels-surface="frame"] { background: #f3f8f8 !important; border-color: #cbdcde !important; }
+.light-mode :is([data-rappels-surface="brand"], [data-rappels-surface="search"], [data-rappels-surface="button"]) {
+  background: #e8f1f1 !important;
+  border-color: #bdcfd2 !important;
+}
+.light-mode :is([data-rappels-surface="list"], [data-rappels-surface="detail"]) {
+  background: #fff !important;
+  border-color: #cbdcde !important;
+}
+.light-mode :is([data-rappels-surface="list"], [data-rappels-surface="detail"]) [class*="border-[#2b464c"] {
+  border-color: #d9e5e6;
+}
+.light-mode [data-rappels-selected="true"] { background: #fff3f1 !important; border-color: #d9aeb6 !important; }
+.light-mode [data-rappels-surface="list"] li:not([data-rappels-selected]) { border-bottom-color: #d9e5e6; }
+.light-mode [data-rappels-tab="overdue"] { background: #fde9ec !important; color: #8d293c !important; border-color: #c28998; }
+.light-mode [data-rappels-tab="today"] { background: #fff2d6 !important; color: #735119 !important; border-color: #d4b377; }
+.light-mode [data-rappels-tab="upcoming"] { background: #ddf3e7 !important; color: #22624b !important; border-color: #8fb9aa; }
+.light-mode [data-rappels-tab="completed"] { background: #e9f1f1 !important; color: #365154 !important; border-color: #a6babc; }
+.light-mode [data-rappels-tab][aria-pressed="true"] { border-color: currentColor; }
+.light-mode [data-rappels-surface="button"]:hover { background: #ffefd2 !important; border-color: #c68e47 !important; }
