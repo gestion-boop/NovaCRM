@@ -92,6 +92,34 @@ describe('fiche client remaniée', () => {
     expect(screen.getByRole('heading', { name: 'E-mails' })).toBeTruthy();
   });
 
+  it('ouvre le panneau Nova à droite depuis n’importe quel onglet et transmet un brouillon non envoyé', async () => {
+    const nova = open(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Documents' }));
+    const trigger = screen.getByRole('button', { name: 'Nova', exact: true });
+    const actions = screen.getByRole('group', { name: 'Actions de la fiche' });
+    expect(actions.compareDocumentPosition(trigger) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(trigger);
+    const panel = await screen.findByRole('dialog', { name: 'Outils Nova' });
+    expect(within(panel).getByText(`Dossier de ${fx.contact.name}`)).toBeTruthy();
+    const send = within(panel).getByRole<HTMLButtonElement>('button', { name: 'Continuer dans Nova' });
+    expect(send.disabled).toBe(true);
+    fireEvent.change(within(panel).getByRole('textbox', { name: 'Demander à Nova' }), { target: { value: 'Prépare un message de relance' } });
+    expect(nova).not.toHaveBeenCalled();
+    fireEvent.click(send);
+    expect(nova).toHaveBeenCalledWith({ prefill: `Concernant le dossier de ${fx.contact.name} : Prépare un message de relance` });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Outils Nova' })).toBeNull());
+  });
+
+  it('ouvre Nova en panneau bas sur mobile et lance le compte rendu sans ouvrir l’assistant', async () => {
+    const nova = open(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Nova', exact: true }));
+    const panel = await screen.findByRole('dialog', { name: 'Outils Nova' });
+    expect(panel.getAttribute('data-side')).toBe('bottom');
+    fireEvent.click(within(panel).getByRole('button', { name: 'Compte rendu' }));
+    expect(await screen.findByRole('textbox', { name: 'Texte du compte rendu' })).toBeTruthy();
+    expect(nova).not.toHaveBeenCalled();
+  });
+
   it('place Appeler sur mobile et attend une validation avant de déplacer le dossier', async () => {
     open(true);
     expect(screen.getByRole('link', { name: 'Appeler' }).getAttribute('href')).toBe('tel:0600000000');

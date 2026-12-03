@@ -1,5 +1,6 @@
 import { CoordonneesSupp } from '@/components/CoordonneesSupp';
 import { AutresContacts } from '@/components/AutresContacts';
+import { ClientNovaTools } from '@/components/ClientNovaTools';
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -25,7 +26,7 @@ import { Linkified, contientUrl } from '@/components/Linkified';
 import MenuTrombone from '@/components/MenuTrombone';
 import { DECISIONS_BANQUE, estDecisionBanque, type DecisionBanque } from '@/lib/decisionBanque';
 import { sectionsQuestionnaire, telechargerQuestionnairePdf } from '@/lib/questionnairePdf';
-import { ChevronLeft, ChevronDown, Plus, Mail, Phone, Calendar, User, UserCheck, UserPlus, Pencil, Trash2, CheckCircle, Circle, FileEdit, Save, Clock, Check, CheckCheck, Mic, MicOff, Square, Pin, GripVertical, MessageSquare, X, FileText, Upload, Download, Folder, Eye, Lock, Share2, Send, UserX, Smile, Image as ImageIcon, Video as VideoIcon, Paperclip, ClipboardCheck, Landmark, Archive, ArchiveRestore, Copy, Loader2, ShieldCheck, Flame, Sun, Snowflake, MoreVertical, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronDown, Plus, Mail, Phone, Calendar, User, UserCheck, UserPlus, Pencil, Trash2, CheckCircle, Circle, FileEdit, Save, Clock, Check, CheckCheck, Mic, MicOff, Square, Pin, GripVertical, MessageSquare, X, FileText, Upload, Download, Folder, Eye, Lock, Share2, Send, UserX, Smile, Image as ImageIcon, Video as VideoIcon, Paperclip, ClipboardCheck, Landmark, Archive, ArchiveRestore, Copy, Loader2, ShieldCheck, Flame, Sun, Snowflake, MoreVertical } from 'lucide-react';
 
 // Sélecteur Chaud/Tiède/Froid de la fiche client — même logique que la
 // liste Clients (Clients.tsx) : l'icône reste affichée en permanence,
@@ -3383,7 +3384,12 @@ export default function ClientProfileView({
             )}
           </div>
 
-          <div className="col-start-3 row-start-1 self-start lg:col-start-4 lg:self-center">
+          <div className="col-start-3 row-start-1 flex items-center gap-0.5 self-start lg:col-start-4 lg:gap-2 lg:self-center">
+            {onOpenNova && (
+              <ClientNovaTools key={client.id} clientName={client.name} mobile={isMobileSaisieLead}
+                open={novaToolsOpen} onOpenChange={setNovaToolsOpen} onOpenNova={onOpenNova}
+                onReport={currentUser ? startQuickReport : undefined} />
+            )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button type="button" aria-label="Autres actions" className={cn("inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-200", PROFILE_HOVER)}>
@@ -3446,25 +3452,6 @@ export default function ClientProfileView({
                   <h2 id="client-recent-activity" className="text-xl font-bold text-white">Activité récente</h2>
                   <div className="flex flex-wrap items-center gap-3">
                     <button type="button" className="min-h-10 text-sm text-slate-200 underline underline-offset-4" onClick={() => setActiveTab('notes')}>Voir les notes</button>
-                    {onOpenNova && (
-                      <Sheet open={novaToolsOpen} onOpenChange={setNovaToolsOpen}>
-                        <SheetTrigger asChild>
-                          <button type="button" className="min-h-10 text-sm text-slate-200 underline underline-offset-4">Nova</button>
-                        </SheetTrigger>
-                        <SheetContent side={isMobileSaisieLead ? 'bottom' : 'right'} className="space-y-3 bg-[#0b2427] pb-[max(1.25rem,env(safe-area-inset-bottom))] text-slate-100">
-                          <SheetTitle>Nova</SheetTitle>
-                          <SheetDescription className="text-slate-300">Outils pour ce dossier</SheetDescription>
-                          {([
-                            ['Synthèse du dossier', { initialPrompt: `Fais-moi une synthèse complète du dossier de ${client.name}.` }],
-                            ['Préparer une tâche', { prefill: `Crée une tâche de suivi pour ${client.name} : ` }],
-                            ['Préparer un RDV', { prefill: `Prépare un rendez-vous avec ${client.name} : ` }],
-                            ['Ouvrir Nova', undefined],
-                          ] as const).map(([label, options]) => (
-                            <button key={label} type="button" onClick={() => { setNovaToolsOpen(false); onOpenNova(options); }} className="block min-h-11 w-full rounded-lg border border-white/20 px-3 text-left text-sm font-semibold hover:bg-white/10">{label}</button>
-                          ))}
-                        </SheetContent>
-                      </Sheet>
-                    )}
                   </div>
                 </div>
                 {notesLoading ? <p className="text-sm text-slate-300">Chargement de l’activité…</p> : recentNotes.length ? (
