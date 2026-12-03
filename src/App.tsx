@@ -329,7 +329,7 @@ function App() {
   // Ticket #105 : clic sur une colonne du tableau de bord -> pipeline direct
   // sur l'étape correspondante.
   const [pipelineInitialStage, setPipelineInitialStage] = useState<string | null>(null);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [openSettingsProfile, setOpenSettingsProfile] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   // TEST (demandé le 2 novembre) : barre du bas sur tablette/ordinateur,
   // uniquement hors production (branche test) ; elle remplace la barre du
@@ -1086,8 +1086,13 @@ function App() {
           }}
           onSignOut={handleSignOut}
           userEmail={currentUser?.email || 's.grazia@conseilfinances.fr'}
-          collapsed={sidebarCollapsed}
-          onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
+          tourOpen={showProductTour}
+          onOpenProfile={() => {
+            setNovaOpen(false);
+            setSelectedClientProfileId(null);
+            setOpenSettingsProfile(true);
+            setCurrentNav('parametres');
+          }}
           isDarkMode={isDarkMode}
           onToggleTheme={handleToggleTheme}
           unreadRemindersCount={unreadRemindersCount}
@@ -1444,6 +1449,8 @@ function App() {
               onSelectAgency={setActiveAgency}
               onClose={() => setCurrentNav('accueil')}
               onNavigate={setCurrentNav}
+              openProfileRequested={openSettingsProfile}
+              onProfileRequested={() => setOpenSettingsProfile(false)}
               actionsRapides={barreBasBureau ? {
                 isDarkMode,
                 onToggleTheme: handleToggleTheme,

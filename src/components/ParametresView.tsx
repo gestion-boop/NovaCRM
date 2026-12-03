@@ -32,6 +32,8 @@ import { NAV_ITEMS } from './Sidebar';
 import { familleMenu, ordonnerParFamille, titreFamille } from '@/lib/famillesMenu';
 
 interface ParametresViewProps {
+  openProfileRequested?: boolean;
+  onProfileRequested?: () => void;
   // Test (2 novembre) : actions de la barre du haut, supprimée sur la branche
   // test, regroupées ici. Absent en production.
   actionsRapides?: {
@@ -221,12 +223,17 @@ const Toggle: React.FC<{ checked: boolean; onChange: (value: boolean) => void; d
   </button>
 );
 
-export default function ParametresView({ selectedAgency, onSelectAgency, onClose, onNavigate, actionsRapides }: ParametresViewProps) {
+export default function ParametresView({ selectedAgency, onSelectAgency, onClose, onNavigate, actionsRapides, openProfileRequested, onProfileRequested }: ParametresViewProps) {
   const { currentUser, userProfile, logout, activeAgency } = useAuth();
   definirAgenceMasquees(activeAgency?.id);
   const isAdmin = userProfile?.role === 'super_admin';
   const uid = currentUser?.uid;
-  const [openSection, setOpenSection] = useState<SectionId | null>(null);
+  const [openSection, setOpenSection] = useState<SectionId | null>(openProfileRequested ? 'profile' : null);
+  useEffect(() => {
+    if (!openProfileRequested) return;
+    setOpenSection('profile');
+    onProfileRequested?.();
+  }, [openProfileRequested, onProfileRequested]);
   // Signalé (5 septembre) : « sur mobile, paramètres, peux-tu faire une
   // refonte plus simple ? [...] ne peut-on pas mettre une barre latérale qui
   // apparaît avec les autres onglets ? » — sur téléphone, la liste des

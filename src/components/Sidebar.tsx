@@ -1,11 +1,10 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
 import BuildStamp from './BuildStamp';
 import {
   Home, LayoutDashboard, Users, GitFork, FolderKanban, Calendar,
   Bell, MessageSquare, Mail, UserPlus, FileText, FileEdit,
-  LifeBuoy, Settings, ChevronDown, ChevronLeft, ChevronRight, LogOut,
+  LifeBuoy, Settings, ChevronDown, ChevronRight, LogOut, Menu, UserRound,
   Building2, Calculator,
   GraduationCap, Sparkles, Camera as CameraIcon, X, Map as MapIcon, Sun, Moon,
   ExternalLink,
@@ -14,7 +13,7 @@ import { AGENCIES, Agency } from '@/types';
 import { useAuth } from '@/context/AuthContext';
 import { getAgencyLogo, agencesDisponibles } from '@/lib/agency-logos';
 import { grouperMenu } from '@/lib/famillesMenu';
-import AgencyLogoSwitcher from './AgencyLogoSwitcher';
+import './Sidebar.css';
 
 export interface SidebarProps {
   currentNav: string;
@@ -23,8 +22,8 @@ export interface SidebarProps {
   onSelectAgency: (agency: Agency) => void;
   onSignOut: () => void;
   userEmail?: string | null;
-  collapsed: boolean;
-  onToggleCollapse: () => void;
+  onOpenProfile?: () => void;
+  tourOpen?: boolean;
   unreadRemindersCount?: number;
   unreadNotificationsCount?: number;
   unreadMessagesCount?: number;
@@ -80,8 +79,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelectAgency,
   onSignOut,
   userEmail,
-  collapsed,
-  onToggleCollapse,
+  onOpenProfile,
+  tourOpen = false,
   unreadRemindersCount = 0,
   unreadNotificationsCount = 0,
   unreadMessagesCount = 0,
@@ -94,6 +93,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const { userProfile, currentUser, activeAgency } = useAuth();
   const [showAgencyMenu, setShowAgencyMenu] = useState(false);
+  const [showAccount, setShowAccount] = useState(false);
+  const [expanded, setExpanded] = useState({ echanges: false, agence: false });
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const launchRef = useRef<HTMLElement | null>(null);
 
   // Demande explicite (28/08/2026) : "supprime carte pour immosphera dans
   // paramètre et pour conseils finances aussi" — l'onglet "Carte" (carte de
@@ -215,296 +218,177 @@ export const Sidebar: React.FC<SidebarProps> = ({
     if (onCloseMobile) onCloseMobile();
   };
 
-  const lignesMenu = useMemo(() => {
-    const groupe = grouperMenu(orderedNavItems);
-    const lignes: Array<
-      | { kind: 'titre'; id: string; titre: string }
-      | { kind: 'entree'; item: (typeof NAV_ITEMS)[number] }
-    > = [];
-    if (groupe.accueil) lignes.push({ kind: 'entree', item: groupe.accueil });
-    for (const famille of groupe.familles) {
-      lignes.push({ kind: 'titre', id: famille.id, titre: famille.titre });
-      for (const item of famille.items) lignes.push({ kind: 'entree', item });
-    }
-    return lignes;
-  }, [orderedNavItems]);
-
+  const quickIds = ['clients', 'pipeline', 'rappels', 'agenda'];
+  const quickItems = quickIds.map(id => orderedNavItems.find(item => item.id === id)).filter(item => item !== undefined);
+  const { accueil, familles } = grouperMenu(orderedNavItems.filter(item => !quickIds.includes(item.id)));
+  const settings = orderedNavItems.find(item => item.id === 'parametres');
   const displayName = userProfile?.displayName || currentUser?.displayName || 'Utilisateur';
   const displayEmail = userProfile?.email || currentUser?.email || userEmail || '';
-  const initial = displayName.charAt(0).toUpperCase();
-  // Le nom de profil se termine souvent par la société, « Sylvain Grazia
-  // (NovaVisio) ». Dans 270px ça coupait au milieu du mot. On garde le nom
-  // sur une ligne, et la société en dessous — elle reste dans l'infobulle.
-  const societeDansLeNom = displayName.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
-  const nomMenu = (societeDansLeNom?.[1] || displayName).trim() || displayName;
-  const precisionMenu = societeDansLeNom?.[2]?.trim() || '';
+  // Le suffixe d'un profil peut désigner une autre entité que la société active.
+  const nomMenu = displayName.replace(/\s*\([^)]+\)\s*$/, '').trim() || displayName;
+  const initial = nomMenu.charAt(0).toUpperCase();
+  const canChangeAgency = availableAgencies.length > 1;
 
-  const sidebarContent = (isMobile: boolean = false) => (
-    <div className="flex flex-col h-full w-full overflow-hidden bg-[#081318]">
-      {/* Top Header & Agency Picker */}
-      <div className="shrink-0">
-        {isMobile && (
-          <div className="flex justify-end p-4 pb-2 md:px-3 md:pt-3 md:pb-1">
-            <button
-              onClick={onCloseMobile}
-              className="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
-              title="Fermer le menu"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-        )}
+  useEffect(() => {
+    if (mobileOpen) return;
+    setShowAgencyMenu(false);
+    setShowAccount(false);
+    setExpanded({ echanges: false, agence: false });
+  }, [mobileOpen]);
 
-        {/* Agency Switcher */}
-        {(!collapsed || isMobile) && (
-          <div className="p-3 relative space-y-2">
-            {/* Rangée de logos : un clic = la société, sans ouvrir le menu.
-                Demandé le 5 septembre : « supprime le sélecteur vertical des
-                agences, augmente les icônes en haut pour améliorer le
-                visuel ». Dès qu'il y a un choix, la rangée seule, en grand ;
-                le menu déroulant qui la doublait juste en dessous disparaît.
-                Une personne à une seule société n'a pas de rangée (rien à
-                choisir) : elle garde la ligne qui nomme sa société, comme
-                avant. */}
-            {availableAgencies.length >= 2 ? (
-              <AgencyLogoSwitcher
-                agencies={availableAgencies}
-                selectedId={selectedAgency.id}
-                size="lg"
-                className="justify-center"
-                onSelect={(agency) => {
-                  onSelectAgency(agency);
-                  setShowAgencyMenu(false);
-                }}
-              />
-            ) : (
-              <div className="w-full flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/10 select-none">
-                <div className="flex items-center gap-2.5 overflow-hidden w-full">
-                  <div className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center shrink-0 overflow-hidden p-1">
-                    <img src={getAgencyLogo(selectedAgency.name)} alt="" className="w-full h-full object-contain" />
-                  </div>
-                  <div className="truncate flex-1">
-                    <p className="text-xs font-semibold text-white truncate">{selectedAgency.name}</p>
-                    <p className="text-[10px] text-[#F9C977] font-medium">Société affectée</p>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
+  function countFor(id: string) {
+    switch (id) {
+      case 'notifications': return unreadNotificationsCount;
+      case 'rappels': return unreadRemindersCount;
+      case 'chat': return unreadMessagesCount;
+      case 'mail': return unreadMailCount;
+      default: return 0;
+    }
+  }
 
-        {/* Signalé : "je ne vois pas le mode jour et nuit sur le téléphone"
-            — le réglage existait déjà (Paramètres > Apparence, 3 choix),
-            mais fallait aller le chercher dans un sous-menu. Bouton rapide
-            ajouté ici, direct dans le menu mobile, à côté de l'équivalent
-            desktop déjà présent dans l'en-tête (masquée sur mobile). */}
-        {isMobile && onToggleTheme && (
-          <div className="px-3 pb-1">
-            <button
-              onClick={onToggleTheme}
-              className="w-full flex items-center justify-between p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition-all"
-            >
-              <span className="flex items-center gap-2.5 text-xs font-semibold text-white">
-                {isDarkMode ? <Moon className="w-4 h-4 text-[#F7BC5F]" /> : <Sun className="w-4 h-4 text-[#F7BC5F]" />}
-                Mode {isDarkMode ? 'sombre' : 'clair'}
-              </span>
-              <span className="text-[10px] text-gray-400">Changer</span>
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Navigation list - Scrollable container filling available space */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-3 py-2 space-y-1 custom-scrollbar -webkit-overflow-scrolling-touch">
-        {lignesMenu.map((ligne) => {
-          if (ligne.kind === 'titre') {
-            if (collapsed && !isMobile) {
-              return <div key={ligne.id} className="mx-2 my-1 h-px bg-white/10" />;
-            }
-            return (
-              <p key={ligne.id} className="px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-400 select-none">
-                {ligne.titre}
-              </p>
-            );
-          }
-
-          const item = ligne.item;
-          const Icon = item.icon;
-          const isActive = currentNav === item.id;
-          const badgeCount =
-            item.id === 'notifications'
-              ? unreadNotificationsCount
-              : item.id === 'rappels'
-              ? unreadRemindersCount
-              : item.id === 'chat'
-              ? unreadMessagesCount
-              : item.id === 'mail'
-              ? unreadMailCount
-              : 0;
-          const showBadge = badgeCount > 0;
-
-          return (
-            <React.Fragment key={item.id}>
-              <div className="relative group">
-              <button
-                data-tour={`nav-${item.id}`}
-                onClick={() => handleNavClick(item.id)}
-                title={collapsed && !isMobile ? `${item.label}${showBadge ? ` (${badgeCount})` : ''}` : undefined}
-                className={`w-full flex items-center justify-between transition-all duration-150 cursor-pointer border ${
-                  isMobile ? 'px-3.5 py-3 rounded-2xl text-[15px] font-semibold md:px-2.5 md:py-1.5 md:rounded-xl md:text-[13px]' : 'px-3 py-2.5 rounded-xl text-sm font-medium'
-                } ${
-                  isActive
-                    ? 'bg-[#282112]/90 text-[#F7BC5F] border-[#F7BC5F]/80 shadow-sm font-semibold'
-                    : 'text-gray-200 hover:text-white hover:bg-white/5 border-transparent'
-                } ${collapsed && !isMobile ? 'justify-center px-0' : ''}`}
-              >
-                <div className={`flex items-center min-w-0 ${isMobile ? 'gap-3 md:gap-2.5' : 'gap-3'}`}>
-                  <span className={`shrink-0 flex items-center justify-center rounded-lg ${
-                    isMobile ? 'w-9 h-9 md:w-7 md:h-7' : 'w-7 h-7'
-                  } ${isActive ? 'bg-[#F7BC5F]/20' : 'bg-white/10'}`}>
-                    <Icon className={`${isMobile ? 'w-5 h-5 md:w-4 md:h-4' : 'w-4 h-4'} ${isActive ? 'text-[#F7BC5F]' : 'text-gray-300'}`} />
-                  </span>
-                  {(!collapsed || isMobile) && <span className="truncate">{item.label}</span>}
-                </div>
-              {(!collapsed || isMobile) && showBadge && (
-                <span className="px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-red-500 text-white shadow-sm shrink-0">
-                  {badgeCount > 99 ? '99+' : badgeCount}
-                </span>
-              )}
-              {collapsed && !isMobile && showBadge && (
-                <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-red-500 ring-2 ring-[#081318]" />
-              )}
-              </button>
-              {/* Icône "nouvel onglet" (7 octobre) : posée en survol
-                  seulement, PAR-DESSUS le bouton — corrigé le 8 octobre :
-                  elle prenait avant sa propre place à côté du bouton et
-                  rétrécissait toutes les lignes du menu en permanence
-                  (icônes/badges décalés même pour qui n'ouvre jamais
-                  d'onglet). Absente sur Nova (assistant-ia) — ce n'est pas
-                  une vraie destination. `onOpenInNewTab` n'est fourni par
-                  App.tsx que sur web/app installée, jamais mobile (voir
-                  `canUseTabs`). */}
-              {onOpenInNewTab && item.id !== 'assistant-ia' && (!collapsed || isMobile) && (
-                <button
-                  onClick={(e) => { e.stopPropagation(); onOpenInNewTab(item.id); if (onCloseMobile) onCloseMobile(); }}
-                  title={`Ouvrir "${item.label}" dans un nouvel onglet`}
-                  className={`absolute top-1/2 -translate-y-1/2 right-1.5 shrink-0 rounded-lg bg-[#0E1A20] text-gray-400 hover:text-[#F7BC5F] hover:bg-white/10 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer ${
-                    isMobile ? 'p-2.5 md:p-1.5' : 'p-1.5'
-                  }`}
-                >
-                  <ExternalLink className={isMobile ? 'w-4 h-4 md:w-3.5 md:h-3.5' : 'w-3.5 h-3.5'} />
-                </button>
-              )}
-              </div>
-            </React.Fragment>
-          );
-        })}
-      </div>
-
-      {/* User Profile Footer */}
-      <div className="shrink-0 p-3 border-t border-white/5 bg-[#081318]">
-        {(!collapsed || isMobile) ? (
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2 bg-white/5 p-2 rounded-xl border border-white/5">
-              <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                <div className="w-8 h-8 rounded-full bg-[#F7BC5F] text-black font-bold flex items-center justify-center text-sm shrink-0">
-                  {initial}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-white truncate" title={displayName}>{nomMenu}</p>
-                  {precisionMenu && (
-                    <p className="text-[10px] font-medium text-[#F9C977] truncate" title={precisionMenu}>{precisionMenu}</p>
-                  )}
-                  <p className="text-[10px] text-gray-400 truncate" title={displayEmail}>
-                    {displayEmail}
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={onSignOut}
-                title="Déconnexion"
-                className="p-1.5 rounded-lg text-gray-400 hover:text-red-400 hover:bg-white/5 transition-colors cursor-pointer shrink-0"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            </div>
-            <p className="text-[10px] text-gray-400 text-center select-none">
-              © 2026 Nova CRM
-            </p>
-          </div>
-        ) : (
-          <button
-            onClick={onSignOut}
-            title="Déconnexion"
-            className="w-full py-2 flex items-center justify-center text-gray-400 hover:text-red-400 hover:bg-white/5 rounded-xl transition-colors cursor-pointer"
-          >
-            <LogOut className="w-4 h-4" />
+  function renderItem(item: (typeof NAV_ITEMS)[number], quick = false) {
+    const Icon = item.icon;
+    const count = countFor(item.id);
+    const label = item.id === 'chat' ? 'Chat Équipe' : item.label;
+    return (
+      <div key={item.id} className={quick ? 'nv-menu-item nv-menu-tile' : 'nv-menu-item'}>
+        <button type="button" className="nv-menu-destination"
+          aria-current={currentNav === item.id ? 'page' : undefined}
+          data-tour={`nav-${item.id}`} onClick={() => handleNavClick(item.id)}>
+          <span className="nv-menu-icon"><Icon size={17} aria-hidden="true" /></span>
+          <span className="nv-menu-item-label">{label}</span>
+          {count > 0 && <span className="nv-menu-badge">{count > 99 ? '99+' : count}</span>}
+          {!quick && item.id === 'parametres' && <ChevronRight className="nv-menu-chevron" size={16} aria-hidden="true" />}
+        </button>
+        {onOpenInNewTab && item.id !== 'assistant-ia' && (
+          <button type="button" className="nv-menu-new-tab" aria-label={`Ouvrir « ${label} » dans un nouvel onglet`}
+            title="Ouvrir dans un nouvel onglet"
+            onClick={() => { onOpenInNewTab(item.id); onCloseMobile?.(); }}>
+            <ExternalLink size={14} aria-hidden="true" />
           </button>
         )}
       </div>
-    </div>
-  );
+    );
+  }
 
-  // Fermeture au clavier (Échap) et verrouillage du défilement du fond
-  // quand le tiroir est ouvert (évite que le scroll dans le menu interagisse
-  // avec les tuiles ou éléments sous-jacents de la page).
-  useEffect(() => {
-    if (!mobileOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCloseMobile?.();
-    };
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [mobileOpen, onCloseMobile]);
+  return (
+    <Dialog.Root open={mobileOpen} modal={!tourOpen} onOpenChange={open => { if (!open) onCloseMobile?.(); }}>
+      <Dialog.Portal>
+        {tourOpen ? <div className="nv-menu-backdrop" aria-hidden="true" onClick={onCloseMobile} /> : <Dialog.Overlay className="nv-menu-backdrop" />}
+        <Dialog.Content id="novasphere-nav-menu" className="nv-menu-panel"
+          aria-modal={tourOpen ? undefined : true}
+          onOpenAutoFocus={event => {
+            if (document.activeElement instanceof HTMLElement) launchRef.current = document.activeElement;
+            event.preventDefault();
+            if (!tourOpen) closeRef.current?.focus({ preventScroll: true });
+          }}
+          onCloseAutoFocus={event => {
+            event.preventDefault();
+            if (!tourOpen && launchRef.current?.isConnected) launchRef.current.focus({ preventScroll: true });
+          }}>
+          <div className="nv-menu-handle" aria-hidden="true" />
+          <header className="nv-menu-heading">
+            <span className="nv-menu-emblem"><Menu size={19} aria-hidden="true" /></span>
+            <div className="nv-menu-heading-copy">
+              <Dialog.Title className="nv-menu-title">Menu</Dialog.Title>
+              <Dialog.Description className="nv-menu-muted">Navigation et paramètres</Dialog.Description>
+            </div>
+            <Dialog.Close ref={closeRef} type="button" className="nv-menu-close" aria-label="Fermer le menu"><X size={20} /></Dialog.Close>
+          </header>
 
-  // Même mécanique que le tiroir des notifications (App.tsx) : AnimatePresence
-  // + createPortal, pour une ouverture ET une fermeture réellement animées
-  // (le panneau reste monté pendant sa sortie). Ici il monte depuis le bas
-  // de l'écran, centré.
-  return createPortal(
-    <AnimatePresence>
-      {mobileOpen && (
-        <>
-          <motion.div
-            key="menu-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.35, ease: 'easeInOut' }}
-            onClick={onCloseMobile}
-            className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-sm cursor-default"
-            aria-label="Fermer le menu"
-          />
-          <motion.aside
-            key="menu-drawer"
-            id="novasphere-nav-menu"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Menu de navigation"
-            initial={{ y: '100%', opacity: 0.3 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: '100%', opacity: 0.3 }}
-            transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed inset-x-0 mx-auto z-[80] w-[calc(100%-1.5rem)] sm:w-[460px] bg-[#081318]/95 backdrop-blur-2xl border border-[#F7BC5F]/50 rounded-3xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85),0_0_30px_rgba(247,188,95,0.1)] flex flex-col overflow-hidden will-change-transform"
-            style={{
-              top: 'calc(0.75rem + env(safe-area-inset-top, 0px))',
-              bottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))',
-            }}
-          >
-            {sidebarContent(true)}
-            {/* Identité du build, tout en bas du menu : la réponse immédiate à
-                « est-ce que ma mise à jour est bien arrivée ? ». */}
-            <BuildStamp />
-          </motion.aside>
-        </>
-      )}
-    </AnimatePresence>,
-    document.body
+          <div className="nv-menu-scroll">
+            <section className="nv-menu-agency-section" aria-label="Agence active">
+              <p className="nv-menu-caption">Agence active</p>
+              {canChangeAgency ? (
+                <button type="button" id="nv-menu-agency-trigger" className="nv-menu-agency" aria-label={`Changer d’agence : ${selectedAgency.name}`}
+                  aria-expanded={showAgencyMenu} aria-controls="nv-menu-agency-list"
+                  onClick={() => setShowAgencyMenu(open => !open)}>
+                  <span className="nv-menu-agency-logo"><img src={getAgencyLogo(selectedAgency.name)} alt="" /></span>
+                  <span className="nv-menu-agency-text"><strong>{selectedAgency.name}</strong><small>Changer d’agence</small></span>
+                  <ChevronDown size={17} className="nv-menu-chevron" aria-hidden="true" />
+                </button>
+              ) : (
+                <div className="nv-menu-agency">
+                  <span className="nv-menu-agency-logo"><img src={getAgencyLogo(selectedAgency.name)} alt="" /></span>
+                  <span className="nv-menu-agency-text"><strong>{selectedAgency.name}</strong><small>Société affectée</small></span>
+                </div>
+              )}
+              {canChangeAgency && (
+                <div id="nv-menu-agency-list" className="nv-menu-agency-list" hidden={!showAgencyMenu}>
+                  {availableAgencies.map(agency => (
+                    <button key={agency.id} type="button" aria-pressed={agency.id === selectedAgency.id}
+                      onClick={() => {
+                        if (agency.id !== selectedAgency.id) onSelectAgency(agency);
+                        setShowAgencyMenu(false);
+                        document.getElementById('nv-menu-agency-trigger')?.focus({ preventScroll: true });
+                      }}>
+                      <img src={getAgencyLogo(agency.name)} alt="" /><span>{agency.name}</span>
+                      {agency.id === selectedAgency.id && <small>Active</small>}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <nav aria-label="Navigation principale">
+              <p className="nv-menu-caption">Accès rapides</p>
+              <div className="nv-menu-quick">{quickItems.map(item => renderItem(item, true))}</div>
+              <p className="nv-menu-caption nv-menu-nav-caption">Navigation</p>
+              <div className="nv-menu-list">
+                {accueil && renderItem(accueil)}
+                {familles.find(groupe => groupe.id === 'activite')?.items.map(item => renderItem(item))}
+                {familles.map(groupe => {
+                  if (groupe.id === 'activite') return null;
+                  const groupId = groupe.id;
+                  const items = groupe.items.filter(item => item.id !== 'parametres');
+                  if (!items.length) return null;
+                  const isOpen = tourOpen || expanded[groupId];
+                  const Icon = groupId === 'echanges' ? MessageSquare : Building2;
+                  const counts = items.reduce((total, item) => total + countFor(item.id), 0);
+                  return (
+                    <React.Fragment key={groupId}>
+                      <button type="button" className="nv-menu-destination nv-menu-group" aria-expanded={isOpen}
+                        aria-controls={`nv-menu-group-${groupId}`} onClick={() => setExpanded(prev => ({ ...prev, [groupId]: !prev[groupId] }))}>
+                        <span className="nv-menu-icon"><Icon size={17} aria-hidden="true" /></span>
+                        <span className="nv-menu-item-label">{groupId === 'echanges' ? 'Échanges' : 'Outils de l’agence'}</span>
+                        {counts > 0 && <span className="nv-menu-badge">{counts > 99 ? '99+' : counts}</span>}
+                        <ChevronRight size={16} className="nv-menu-chevron" aria-hidden="true" />
+                      </button>
+                      <div id={`nv-menu-group-${groupId}`} className="nv-menu-sublist" hidden={!isOpen}>
+                        {items.map(item => renderItem(item))}
+                      </div>
+                    </React.Fragment>
+                  );
+                })}
+                {settings && renderItem(settings)}
+              </div>
+            </nav>
+          </div>
+
+          <footer className="nv-menu-footer">
+            <button type="button" className="nv-menu-account" aria-expanded={showAccount} aria-controls="nv-menu-account-panel"
+              onClick={() => setShowAccount(open => !open)}>
+              <span className="nv-menu-avatar" aria-hidden="true">{initial}</span>
+              <span><strong>Mon compte</strong><small>Profil et déconnexion</small></span>
+              <ChevronRight size={16} className="nv-menu-chevron" aria-hidden="true" />
+            </button>
+            <div id="nv-menu-account-panel" className="nv-menu-account-panel" hidden={!showAccount}>
+              <div className="nv-menu-account-identity"><strong>{nomMenu}</strong>{displayEmail && <small>{displayEmail}</small>}</div>
+              {onOpenProfile && <button type="button" onClick={() => { onOpenProfile(); onCloseMobile?.(); }}><UserRound size={15} /> Mon profil</button>}
+              <button type="button" onClick={onSignOut}><LogOut size={15} /> Déconnexion</button>
+            </div>
+            {onToggleTheme && (
+              <button type="button" className="nv-menu-mode" role="switch" aria-label="Mode sombre" aria-checked={!!isDarkMode} onClick={onToggleTheme}>
+                {isDarkMode ? <Moon size={18} aria-hidden="true" /> : <Sun size={18} aria-hidden="true" />}
+                <strong>Mode {isDarkMode ? 'sombre' : 'clair'}</strong>
+                <span className="nv-menu-toggle" aria-hidden="true"><i /></span>
+              </button>
+            )}
+            <div className="nv-menu-build"><BuildStamp /></div>
+          </footer>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 };
 
