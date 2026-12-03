@@ -60,14 +60,14 @@ describe('fiche client remaniée', () => {
     expect(screen.getByRole('heading', { name: 'Détails du dossier' })).toBeTruthy();
   });
 
-  it('regroupe les trois actions dans l’en-tête et les vues de suivi avec les rubriques', async () => {
+  it('affiche les vues de suivi en premier dans la navigation horizontale', async () => {
     open(false);
     const actions = screen.getByRole('group', { name: 'Actions de la fiche' });
     await within(actions).findByRole('button', { name: /Prise de contact/ });
     expect(within(actions).getAllByRole('button')).toHaveLength(3);
     const navigation = screen.getByRole('navigation', { name: 'Rubriques de la fiche' });
     expect(within(navigation).getAllByRole('button').map(button => button.textContent))
-      .toEqual(['Suivi', 'Échanges', 'Documents', 'Détails', 'Activité', 'Tâches', 'RDV', 'Notes']);
+      .toEqual(['Activité', 'Tâches', 'RDV', 'Notes', 'Suivi', 'Échanges', 'Documents', 'Détails']);
     expect(screen.queryByRole('complementary', { name: 'Dossier' })).toBeNull();
     fireEvent.click(within(navigation).getByRole('button', { name: 'Notes' }));
     expect(screen.getByRole('button', { name: 'Ajouter une note' })).toBeTruthy();

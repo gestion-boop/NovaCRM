@@ -2801,6 +2801,12 @@ export default function ClientProfileView({
     ...(guestAccess ? [{ tab: 'espace-client', label: 'Espace client' } as const] : []),
   ];
   const sectionViews = activeGroup === 'suivi' ? followUpViews : activeGroup === 'echanges' ? exchangeViews : [];
+  const sectionTiles = sectionViews.map(({ tab, label }) => (
+    <button key={tab} type="button" aria-current={activeTab === tab ? 'page' : undefined}
+      onClick={() => setActiveTab(tab)} className={clientNavTile(activeTab === tab)}>
+      {label}
+    </button>
+  ));
   const startQuickReport = () => {
     if (quickDictationOpen && quickReportMode) return;
     stopQuickDictation();
@@ -3426,6 +3432,7 @@ export default function ClientProfileView({
 
       <div className="min-w-0 px-4 pb-6 sm:px-6">
         <nav data-tour="client-tabs" aria-label="Rubriques de la fiche" className="grid grid-cols-4 auto-rows-fr gap-1.5 border-b border-white/15 py-3 sm:gap-2 lg:flex lg:flex-wrap">
+          {activeGroup === 'suivi' && sectionTiles}
           {([
             ['suivi', 'Suivi'], ['echanges', 'Échanges'], ['documents', 'Documents'], ['details', 'Détails'],
           ] as const).map(([id, label]) => {
@@ -3441,12 +3448,7 @@ export default function ClientProfileView({
               </button>
             );
           })}
-          {sectionViews.map(({ tab, label }) => (
-            <button key={tab} type="button" aria-current={activeTab === tab ? 'page' : undefined}
-              onClick={() => setActiveTab(tab)} className={clientNavTile(activeTab === tab)}>
-              {label}
-            </button>
-          ))}
+          {activeGroup !== 'suivi' && sectionTiles}
         </nav>
 
         <div className="min-w-0 space-y-4 py-4 sm:py-5" data-client-profile-content>
