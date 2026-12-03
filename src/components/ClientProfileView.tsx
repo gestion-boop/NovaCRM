@@ -183,6 +183,7 @@ const ClientStageChecklistButton: React.FC<{ leadId: string; stageName: string; 
   );
 };
 
+const ACTIVITY_SHORTCUT = 'inline-flex min-h-10 items-center rounded-lg border border-[#CDBBFF]/35 bg-[#CDBBFF]/10 px-2.5 text-sm font-semibold text-[#E1D6FF] underline underline-offset-4 transition-colors motion-reduce:transition-none [@media(hover:hover)]:hover:bg-[#CDBBFF]/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CDBBFF]';
 const PROFILE_HOVER = 'transition-colors motion-reduce:transition-none [@media(hover:hover)]:hover:bg-[#F7BC5F]/10 [@media(hover:hover)]:hover:text-[#FAD592] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F7BC5F] focus-visible:outline-offset-2';
 
 const PROFILE_ACTION = 'flex h-12 w-full min-w-0 items-center gap-1.5 rounded-lg border px-1.5 text-left text-xs leading-tight sm:px-2.5';
@@ -3466,7 +3467,7 @@ export default function ClientProfileView({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 id="client-recent-activity" className="text-xl font-bold text-white">Activité récente</h2>
                   <div className="flex flex-wrap items-center gap-3">
-                    <button type="button" className="min-h-10 text-sm text-slate-200 underline underline-offset-4" onClick={() => setActiveTab('notes')}>Voir les notes</button>
+                    <button type="button" className={ACTIVITY_SHORTCUT} onClick={() => setActiveTab('notes')}>Voir les notes</button>
                   </div>
                 </div>
                 {notesLoading ? <p className="text-sm text-slate-300">Chargement de l’activité…</p> : recentNotes.length ? (
@@ -3482,7 +3483,7 @@ export default function ClientProfileView({
                           <span className="min-w-0 flex-1">
                             <span className="block break-words font-semibold text-white">{title}</span>
                             {preview && <span className="mt-0.5 line-clamp-2 break-words text-slate-300 group-open:hidden">
-                              {preview.length > 200 ? `${preview.slice(0, 199).trimEnd()}…` : preview}
+                              <Linkified variant="preview" text={preview.length > 200 ? `${preview.slice(0, 199).trimEnd()}…` : preview} />
                             </span>}
                           </span>
                           <time className="shrink-0 text-xs text-slate-400" dateTime={note.createdAt}>{date}</time>
@@ -3498,7 +3499,7 @@ export default function ClientProfileView({
                                 <ChevronDown className="size-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
                               </summary>
                               <p className="ml-8 mr-2 max-w-4xl whitespace-pre-wrap break-words pb-3 text-sm leading-relaxed text-slate-200 sm:ml-9">
-                                <Linkified text={content} />
+                                <Linkified variant="activity" text={content} />
                               </p>
                             </details>
                           ) : (
@@ -3509,7 +3510,7 @@ export default function ClientProfileView({
                     })}
                   </ul>
                 ) : <p className="border-y border-white/15 py-4 text-sm text-slate-400">Aucune note récente dans ce dossier.</p>}
-                <button type="button" onClick={() => setActiveTab('rdv')} className="min-h-10 text-sm text-slate-200 underline underline-offset-4">Voir les tâches et rendez-vous</button>
+                <button type="button" onClick={() => setActiveTab('rdv')} className={ACTIVITY_SHORTCUT}>Voir les tâches et rendez-vous</button>
           {client.agencyId === '15157da9-71ea-4760-ae1c-3bc99d9caa20' &&
             currentPipelineId === IMMOSPHERA_TRANSACTIONS_V2_PIPELINE_ID &&
             currentStageIndex >= 0 &&

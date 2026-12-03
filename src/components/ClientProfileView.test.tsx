@@ -91,6 +91,25 @@ describe('fiche client remaniée', () => {
     expect(screen.getByText('Note ancienne')).toBeTruthy();
   });
 
+  it('met en évidence les adresses et garde les raccourcis distincts', async () => {
+    const url = 'https://exemple.fr/visite?vue=360';
+    fx.notes = [{ id: 'link-note', lead_id: fx.contact.id, body: `Compte rendu : ${url}.`, created_at: '2026-11-04' }];
+    open(false);
+    const summary = await screen.findByLabelText(/Lire la note :/);
+    const card = summary.closest('details')!;
+    const mark = summary.querySelector('mark');
+    expect(mark?.textContent).toBe(url);
+    expect(mark?.closest('a')).toBeNull();
+    fireEvent.click(summary);
+    const link = within(card).getByRole('link', { name: url });
+    expect(link.getAttribute('href')).toBe(url);
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toContain('noopener');
+    expect(screen.getByRole('button', { name: 'Voir les notes' }).className).not.toBe(link.className);
+    fireEvent.click(screen.getByRole('button', { name: 'Voir les tâches et rendez-vous' }));
+    expect(screen.getByRole('button', { name: 'Tâches' }).getAttribute('aria-current')).toBe('page');
+  });
+
   it('ouvre directement l’onglet Tâches quand la fiche vient de Rappels', () => {
     open(false, CLIENT_TASKS_TAB);
     const navigation = screen.getByRole('navigation', { name: 'Rubriques de la fiche' });
