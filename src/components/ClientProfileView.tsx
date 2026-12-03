@@ -190,7 +190,7 @@ function clientNavTile(current: boolean, overdue = false) {
   return cn(
     'min-h-12 min-w-0 rounded-xl border px-1 text-center text-[11px] font-bold leading-tight min-[380px]:text-xs sm:px-2 sm:text-base lg:min-h-14 lg:w-[6.25rem] lg:shrink-0 xl:w-32',
     overdue
-      ? cn("inline-flex items-center justify-center gap-1 border-red-400/75 bg-red-700 text-white transition-colors hover:bg-red-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-300 focus-visible:outline-offset-2", current && "border-red-200 ring-1 ring-red-200")
+      ? cn("inline-flex items-center justify-center gap-1 border-red-400/75 bg-red-700 text-[#ffffff] transition-colors hover:bg-red-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-300 focus-visible:outline-offset-2", current && "border-red-200 ring-1 ring-red-200")
       : current
         ? 'border-[#F7BC5F] bg-[#F7BC5F] text-slate-950 transition-colors hover:bg-[#FAD592] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F7BC5F] focus-visible:outline-offset-2'
         : cn(PROFILE_HOVER, 'border-white/15 bg-white/5 text-slate-200'),
