@@ -19,7 +19,13 @@ vi.mock('@/hooks/useTasks', () => ({
 vi.mock('@/hooks/useContacts', () => ({
   useContacts: () => ({ contacts: [{ id: 'alice', name: 'Élodie Martin' }, { id: 'bob', name: 'Camille Robin' }] }),
 }));
-vi.mock('./TaskModal', () => ({ default: () => <div data-testid="task-modal">Formulaire de tâche</div> }));
+vi.mock('./TaskModal', () => ({
+  default: ({ defaultContactId, titleOverride, initialTask, onClose }: {
+    defaultContactId?: string; titleOverride?: string; initialTask?: Task; onClose: () => void;
+  }) => <div role="dialog" aria-label={titleOverride || 'Formulaire de tâche'} data-contact={defaultContactId} data-edit-id={initialTask?.id}>
+    <button type="button" onClick={onClose}>Annuler le formulaire</button>
+  </div>,
+}));
 
 function task(id: string, title: string, dueDate: string, overrides: Partial<Task> = {}): Task {
   return { id, title, dueDate, createdAt: '2025-01-02T09:00:00Z', agencyId: 'agency-1', completed: false, contactId: 'alice', ...overrides };
@@ -89,6 +95,22 @@ describe('Rappels & Alertes', () => {
     fireEvent.click(within(first).getByText('À faire'));
     expect(within(panel).getByText('Premier dossier.')).toBeTruthy();
     expect(fixture.update).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])('ouvre la prochaine action du bon contact depuis le rond, sans modifier la tâche (bureau=%s)', (wide) => {
+    fixture.wide = wide;
+    render(<RappelsView onSelectContact={vi.fn()} />);
+    const circle = screen.getByRole('button', { name: 'Planifier la prochaine action : Confirmer le dossier · Camille Robin' });
+    fireEvent.click(circle);
+    const form = screen.getByRole('dialog', { name: 'Planifier la prochaine action' });
+    expect(form.getAttribute('data-contact')).toBe('bob');
+    expect(form.hasAttribute('data-edit-id')).toBe(false);
+    expect(fixture.update).not.toHaveBeenCalled();
+    expect(fixture.remove).not.toHaveBeenCalled();
+    expect(fixture.add).not.toHaveBeenCalled();
+    fireEvent.click(within(form).getByRole('button', { name: 'Annuler le formulaire' }));
+    expect(circle.isConnected).toBe(true);
+    expect(screen.queryByRole('dialog', { name: 'Planifier la prochaine action' })).toBeNull();
   });
 
   it('ouvre le détail, permet d’ouvrir la fiche, et termine sans supprimer la tâche', async () => {

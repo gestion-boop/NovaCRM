@@ -75,7 +75,7 @@ export function RappelsView({ onSelectContact, onBack, initialView }: {
   // En grand écran, ouvrir le premier rappel en lecture reproduit l’état
   // montré dans la maquette. null permet de fermer explicitement ce volet.
   const [selectedId, setSelectedId] = useState<string | null | undefined>(initialView?.selectedId);
-  const [modal, setModal] = useState<{ task?: Task; contactId?: string } | null>(null);
+  const [modal, setModal] = useState<{ task?: Task; contactId?: string; nextAction?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const [actionError, setActionError] = useState('');
@@ -134,6 +134,9 @@ export function RappelsView({ onSelectContact, onBack, initialView }: {
     if (!task.contactId) return;
     onSelectContact(task.contactId, { status, search, priority, order, manualIds, limit, selectedId: task.id });
   }
+  function planNextAction(task: Task) {
+    setModal({ contactId: task.contactId, nextAction: true });
+  }
   async function runAction(action: () => Promise<unknown>, success: () => void) {
     if (inFlight.current) return;
     inFlight.current = true;
@@ -155,7 +158,7 @@ export function RappelsView({ onSelectContact, onBack, initialView }: {
     void runAction(() => updateTask.mutateAsync({ id: task.id, updates: { completed: !task.completed } }), () => {
       closeDetails();
       if (task.completed) toast.success('Tâche rouverte.');
-      else toast.success('Tâche terminée.', { action: { label: 'Planifier la suite', onClick: () => setModal({ contactId: task.contactId }) } });
+      else toast.success('Tâche terminée.', { action: { label: 'Planifier la suite', onClick: () => planNextAction(task) } });
     });
   }
   function postpone(event: FormEvent<HTMLFormElement>, task: Task) {
@@ -192,7 +195,7 @@ export function RappelsView({ onSelectContact, onBack, initialView }: {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="z-[70]">
             <DropdownMenuItem onSelect={() => setModal({ task: selected })}>Modifier</DropdownMenuItem>
-            {selected.completed && <DropdownMenuItem onSelect={() => setModal({ contactId: selected.contactId })}>Planifier la suite</DropdownMenuItem>}
+            {selected.completed && <DropdownMenuItem onSelect={() => planNextAction(selected)}>Planifier la suite</DropdownMenuItem>}
             <DropdownMenuItem onSelect={() => { setDeleteConfirm(true); setReschedule(false); setActionError(''); }}>Supprimer</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -345,13 +348,18 @@ export function RappelsView({ onSelectContact, onBack, initialView }: {
                                 <li ref={drag.innerRef} {...drag.draggableProps} data-rappels-selected={current ? 'true' : undefined} className={cn('relative rounded-lg border border-transparent',
                                   current ? 'border-[#624751] bg-[#1b3337] before:pointer-events-none before:absolute before:inset-y-1 before:left-0 before:w-[3px] before:rounded-full before:bg-[#f77c7c]' : 'border-b-[#274045]', snapshot.isDragging && 'bg-[#184146] shadow-lg')}>
                                   {order === 'manual' && <span {...drag.dragHandleProps} aria-label={`Déplacer ${task.title}`} className={cn('absolute left-1 top-2 z-10 rounded p-1 text-slate-400 sm:top-3', FOCUS)}><GripVertical className="size-4" /></span>}
-                                  <button type="button" className={cn('grid min-h-[52px] w-full min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 rounded-lg px-2 py-2 text-left transition-colors hover:bg-white/5 sm:px-3 md:py-1', ROW_GRID, FOCUS, order === 'manual' && 'pl-8 sm:pl-9')}
+                                  <button type="button" title="Planifier la prochaine action"
+                                    aria-label={`Planifier la prochaine action : ${task.title} · ${nameOf(task.contactId)}`}
+                                    onClick={() => planNextAction(task)}
+                                    className={cn('absolute top-0.5 z-10 grid size-11 cursor-pointer place-items-center rounded-lg text-slate-400 transition-colors hover:bg-white/10 hover:text-[#FAD592] md:top-1/2 md:-translate-y-1/2', FOCUS, order === 'manual' ? 'left-7' : 'left-0')}>
+                                    {task.completed ? <Check className="size-4 text-emerald-300" aria-hidden="true" />
+                                      : <span aria-hidden="true" className="size-4 rounded-full border border-current" />}
+                                  </button>
+                                  <button type="button" className={cn('grid min-h-[52px] w-full min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 rounded-lg px-2 py-2 text-left transition-colors hover:bg-white/5 sm:px-3 md:py-1', ROW_GRID, FOCUS)}
                                     onClick={event => openTask(task, event.currentTarget)}
                                     aria-label={`Ouvrir la tâche : ${task.title} · ${nameOf(task.contactId)}`} aria-expanded={current}>
-                                    <span className="col-start-1 row-start-1 flex min-w-0 items-center gap-1.5 sm:gap-2">
-                                      {task.completed ? <Check className="size-4 shrink-0 text-emerald-300" aria-hidden="true" />
-                                        : <span aria-hidden="true" className="size-4 shrink-0 rounded-full border border-[#a9c3c4]" />}
-                                      <span className="min-w-0 break-words text-sm font-bold text-white">{task.title}</span>
+                                    <span className={cn('col-start-1 row-start-1 min-w-0 break-words text-sm font-bold text-white', order === 'manual' ? 'pl-16' : 'pl-9')}>
+                                      {task.title}
                                     </span>
                                     <span className="col-start-1 row-start-2 min-w-0 break-words text-xs font-semibold text-[#FAD592] md:col-start-2 md:row-start-1 md:text-sm">{nameOf(task.contactId)}</span>
                                     <span title={date.dateLabel} className={cn('col-start-1 row-start-3 flex items-center gap-1.5 text-xs font-semibold md:col-start-3 md:row-start-1 md:text-sm', date.className)}>
@@ -406,7 +414,8 @@ export function RappelsView({ onSelectContact, onBack, initialView }: {
       {modal && (
         <TaskModal onClose={() => setModal(null)} onAddTask={task => addTask.mutateAsync(task)}
           onUpdateTask={(id, updates) => updateTask.mutateAsync({ id, updates })} contacts={contacts ?? []}
-          defaultContactId={modal.contactId} allTasks={tasks} initialTask={modal.task} />
+          defaultContactId={modal.contactId} allTasks={tasks} initialTask={modal.task}
+          titleOverride={modal.nextAction ? 'Planifier la prochaine action' : undefined} />
       )}
     </div>
   );
