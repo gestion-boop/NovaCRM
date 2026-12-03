@@ -3471,15 +3471,42 @@ export default function ClientProfileView({
                 </div>
                 {notesLoading ? <p className="text-sm text-slate-300">Chargement de l’activité…</p> : recentNotes.length ? (
                   <ul className="divide-y divide-white/15 border-y border-white/15">
-                    {recentNotes.map(note => (
-                      <li key={note.id}>
-                        <button type="button" onClick={() => setActiveTab('notes')} className="flex min-h-12 w-full items-center gap-3 text-left text-sm text-slate-200 hover:bg-white/5">
-                          <FileEdit className="size-4 shrink-0" aria-hidden="true" />
-                          <span className="min-w-0 flex-1 truncate">{note.title || 'Note ajoutée'}</span>
-                          <span className="shrink-0 text-xs text-slate-400">{new Date(note.createdAt).toLocaleDateString('fr-FR')}</span>
-                        </button>
-                      </li>
-                    ))}
+                    {recentNotes.map(note => {
+                      const content = note.content.trim();
+                      const preview = content.replace(/\s+/g, ' ');
+                      const title = note.title || 'Note ajoutée';
+                      const date = new Date(note.createdAt).toLocaleDateString('fr-FR');
+                      const heading = (
+                        <>
+                          <FileEdit className="mt-0.5 size-4 shrink-0 text-[#F7BC5F]" aria-hidden="true" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block break-words font-semibold text-white">{title}</span>
+                            {preview && <span className="mt-0.5 line-clamp-2 break-words text-slate-300 group-open:hidden">
+                              {preview.length > 200 ? `${preview.slice(0, 199).trimEnd()}…` : preview}
+                            </span>}
+                          </span>
+                          <time className="shrink-0 text-xs text-slate-400" dateTime={note.createdAt}>{date}</time>
+                        </>
+                      );
+                      return (
+                        <li key={note.id}>
+                          {content ? (
+                            <details className="group">
+                              <summary aria-label={`Lire la note : ${title}, ${date}`}
+                                className={cn("flex min-h-12 cursor-pointer list-none items-start gap-2 rounded-lg px-2 py-3 text-left text-sm sm:gap-3 [&::-webkit-details-marker]:hidden", PROFILE_HOVER)}>
+                                {heading}
+                                <ChevronDown className="size-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+                              </summary>
+                              <p className="ml-8 mr-2 max-w-4xl whitespace-pre-wrap break-words pb-3 text-sm leading-relaxed text-slate-200 sm:ml-9">
+                                <Linkified text={content} />
+                              </p>
+                            </details>
+                          ) : (
+                            <div className="flex min-h-12 items-start gap-2 px-2 py-3 text-sm sm:gap-3">{heading}</div>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ul>
                 ) : <p className="border-y border-white/15 py-4 text-sm text-slate-400">Aucune note récente dans ce dossier.</p>}
                 <button type="button" onClick={() => setActiveTab('rdv')} className="min-h-10 text-sm text-slate-200 underline underline-offset-4">Voir les tâches et rendez-vous</button>

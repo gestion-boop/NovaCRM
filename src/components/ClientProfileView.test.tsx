@@ -14,6 +14,7 @@ const fx = vi.hoisted(() => ({
   insert: vi.fn(),
   update: vi.fn(),
   tasks: [] as Task[],
+  notes: [] as { id: string; lead_id: string; body: string; created_at: string }[],
   contact: { id: 'client-test', agencyId: 'agency-test', name: 'Camille Martin', type: 'Acquéreur', phone: '0600000000', email: 'camille@example.invalid', comments: '', createdAt: '2025-01-02' },
 }));
 vi.mock('@/lib/supabase', () => {
@@ -21,6 +22,7 @@ vi.mock('@/lib/supabase', () => {
     const data = table === 'pipelines' ? [{ id: 'p1', name: 'Pipeline test', owner_id: null }]
       : table === 'pipeline_stages' ? [{ id: 'stage-1', name: 'Prise de contact' }, { id: 'stage-2', name: 'Montage' }]
       : table === 'leads' ? { stage_id: fx.stage, pipeline_id: 'p1' }
+      : table === 'comments' ? fx.notes
       : table === 'client_guest_access' ? null : [];
     const result = Promise.resolve({ data, error: null });
     return new Proxy({}, { get: (_target, key) => {
@@ -49,7 +51,7 @@ function open(mobile: boolean) {
   render(<QueryClientProvider client={client}><ClientProfileView clientId={fx.contact.id} onBack={vi.fn()} onOpenNova={nova} /></QueryClientProvider>);
   return nova;
 }
-afterEach(() => { cleanup(); fx.tasks = []; fx.canChat = true; vi.unstubAllGlobals(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); fx.tasks = []; fx.notes = []; fx.canChat = true; vi.unstubAllGlobals(); vi.clearAllMocks(); });
 describe('fiche client remaniée', () => {
   it('ne propose pas Appeler sur PC et mène aux Notes et aux Détails', async () => {
     open(false);
@@ -59,6 +61,33 @@ describe('fiche client remaniée', () => {
     expect(screen.getByRole('button', { name: 'Ajouter une note' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Détails' }));
     expect(screen.getByRole('heading', { name: 'Détails du dossier' })).toBeTruthy();
+  });
+
+  it.each([false, true])('montre le contenu des notes récentes dans Activité (mobile=%s)', async (mobile) => {
+    const row = (id: string, created_at: string, body: string, lead_id = fx.contact.id) => ({ id, lead_id, body, created_at });
+    fx.notes = [
+      row('oldest', '2026-10-28', 'Note ancienne'),
+      row('second', '2026-11-02', 'Justificatifs reçus.'),
+      row('latest', '2026-11-04', '**Retour banque**\nRelancer vendredi.\nPréparer le dossier.'),
+      row('third', '2026-10-31', 'Le client a rappelé.'),
+      row('other', '2026-11-06', 'Autre fiche, texte à ne pas afficher', 'autre-client'),
+    ];
+    open(mobile);
+    const latest = await screen.findByLabelText(/Lire la note : Retour banque/);
+    const section = screen.getByRole('region', { name: 'Activité récente' });
+    expect(within(latest).getByText('Relancer vendredi. Préparer le dossier.')).toBeTruthy();
+    expect(within(section).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(section).queryByText(/Autre fiche/)).toBeNull();
+    expect(within(section).queryByText('Note ancienne')).toBeNull();
+    expect(latest.closest('details')?.open).toBe(false);
+    fireEvent.click(latest);
+    expect(latest.closest('details')?.open).toBe(true);
+    expect(latest.closest('details')?.querySelector('p')?.textContent).toBe('Relancer vendredi.\nPréparer le dossier.');
+    expect(screen.getByRole('button', { name: 'Activité' }).getAttribute('aria-current')).toBe('page');
+    expect(fx.insert).not.toHaveBeenCalled();
+    fireEvent.click(within(section).getByRole('button', { name: 'Voir les notes' }));
+    expect(screen.getByRole('button', { name: 'Ajouter une note' })).toBeTruthy();
+    expect(screen.getByText('Note ancienne')).toBeTruthy();
   });
 
   it('affiche les raccourcis permanents, Chat et Mail sans case Suivi', async () => {
