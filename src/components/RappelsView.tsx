@@ -1,27 +1,29 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
-import { Bell, Calendar, Check, ChevronLeft, ChevronRight, Clock, GripVertical, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Bell, Calendar, Check, ChevronLeft, ChevronRight, Clock, GripVertical, MoreHorizontal, Plus, Search, X } from 'lucide-react';
 import { DragDropContext, Droppable, Draggable, type DropResult } from '@hello-pangea/dnd';
 import { toast } from 'sonner';
 import type { Task } from '@/types';
 import { useTasks } from '@/hooks/useTasks';
 import { useContacts } from '@/hooks/useContacts';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { getTaskDateStatus } from '@/lib/taskUtils';
 import { localReminderDay, pickReminders, reminderDate, reminderStatus, rescheduledDueDate, type ReminderFilter, type ReminderOrder, type ReminderStatus } from '@/lib/rappelsNavigation';
 import { cn } from '@/lib/utils';
 import TaskModal from './TaskModal';
 
-const TABS: Array<{ key: ReminderStatus; label: string; color: string }> = [
-  { key: 'overdue', label: 'En retard', color: 'border-rose-400/45 bg-rose-500/15 text-rose-200' },
-  { key: 'today', label: 'Aujourd’hui', color: 'border-amber-400/40 bg-amber-500/15 text-amber-200' },
-  { key: 'upcoming', label: 'À venir', color: 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200' },
-  { key: 'completed', label: 'Terminées', color: 'border-white/30 bg-white/10 text-slate-200' },
+const TABS: Array<{ key: ReminderStatus; label: string; color: string; width: string }> = [
+  { key: 'overdue', label: 'En retard', color: 'border-[#a75660] bg-[#50272d] text-[#ffb9b8]', width: 'xl:w-[155px]' },
+  { key: 'today', label: 'Aujourd’hui', color: 'border-[#655243] bg-[#292c28] text-[#f8ca7c]', width: 'xl:w-[162px]' },
+  { key: 'upcoming', label: 'À venir', color: 'border-[#2d6459] bg-[#133635] text-[#a9e3ce]', width: 'xl:w-[134px]' },
+  { key: 'completed', label: 'Terminées', color: 'border-[#30494e] bg-[#142d32] text-[#c6d9d9]', width: 'xl:w-[160px]' },
 ];
 const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F7BC5F]';
-const SOFT = `min-h-10 rounded-xl border border-white/15 bg-white/5 px-3 text-sm font-semibold text-slate-100 transition-colors hover:border-[#F7BC5F]/55 hover:bg-[#F7BC5F]/10 hover:text-[#FAD592] ${FOCUS}`;
-const GOLD = `min-h-11 rounded-xl bg-[#F7BC5F] px-4 text-sm font-extrabold text-slate-950 transition-colors hover:bg-[#FAD592] disabled:opacity-50 ${FOCUS}`;
+const SOFT = `min-h-10 rounded-xl border border-[#425d61] bg-[#213a3d] px-3 text-sm font-semibold text-slate-100 transition-colors hover:border-[#F7BC5F]/55 hover:bg-[#F7BC5F]/10 hover:text-[#FAD592] ${FOCUS}`;
+const GOLD = `min-h-11 rounded-xl bg-[#f6c56a] px-4 text-sm font-extrabold text-[#142528] transition-colors hover:bg-[#FAD592] disabled:opacity-50 ${FOCUS}`;
+const ROW_GRID = 'md:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)_minmax(7.5rem,10.75rem)_5.25rem] md:gap-x-5';
 const dateFormatter = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 5;
 const WIDE_QUERY = '(min-width: 1024px)';
 function subscribeWide(onChange: () => void) {
   if (typeof window.matchMedia !== 'function') return () => {};
@@ -69,7 +71,9 @@ export function RappelsView({ onSelectContact, onBack, initialView }: {
   const [manualIds, setManualIds] = useState<string[]>(initialView?.manualIds ?? []);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [limit, setLimit] = useState(initialView?.limit ?? PAGE_SIZE);
-  const [selectedId, setSelectedId] = useState<string | null>(initialView?.selectedId ?? null);
+  // En grand écran, ouvrir le premier rappel en lecture reproduit l’état
+  // montré dans la maquette. null permet de fermer explicitement ce volet.
+  const [selectedId, setSelectedId] = useState<string | null | undefined>(initialView?.selectedId);
   const [modal, setModal] = useState<{ task?: Task; contactId?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
@@ -94,7 +98,12 @@ export function RappelsView({ onSelectContact, onBack, initialView }: {
   const manualOrder = new Map(manualIds.map((id, index) => [id, index]));
   const source = order === 'manual' ? [...tasks].sort((a, b) => (manualOrder.get(a.id) ?? manualIds.length) - (manualOrder.get(b.id) ?? manualIds.length)) : tasks;
   const filtered = pickReminders(source, { status, priority, search, order, contactName: nameOf });
-  const selected = filtered.find(task => task.id === selectedId);
+  const selected = selectedId === undefined && isWide ? filtered[0] : filtered.find(task => task.id === selectedId);
+  const countLabel = status === 'overdue' ? `${filtered.length} tâche${filtered.length === 1 ? '' : 's'} en retard`
+    : status === 'today' ? `${filtered.length} tâche${filtered.length === 1 ? '' : 's'} aujourd’hui`
+    : status === 'upcoming' ? `${filtered.length} tâche${filtered.length === 1 ? '' : 's'} à venir`
+    : status === 'completed' ? `${filtered.length} tâche${filtered.length === 1 ? ' terminée' : 's terminées'}`
+    : `Toutes les tâches · ${filtered.length}`;
   const activeFilters = Number(status === 'all') + Number(priority !== 'all') + Number(order !== 'due');
 
   function resetDetails() {
@@ -105,7 +114,8 @@ export function RappelsView({ onSelectContact, onBack, initialView }: {
   function changeStatus(value: ReminderFilter) {
     // Une opération qui vide la file ne doit pas changer l’onglet sans clic.
     setPickedStatus(value);
-    setSelectedId(null);
+    setSelectedId(undefined);
+    resetDetails();
     setLimit(PAGE_SIZE);
   }
   function openTask(task: Task, opener?: HTMLButtonElement) {
@@ -140,6 +150,7 @@ export function RappelsView({ onSelectContact, onBack, initialView }: {
   }
   function finishTask(task: Task) {
     setPickedStatus(status);
+    setSelectedId(task.id);
     void runAction(() => updateTask.mutateAsync({ id: task.id, updates: { completed: !task.completed } }), () => {
       closeDetails();
       if (task.completed) toast.success('Tâche rouverte.');
@@ -153,6 +164,8 @@ export function RappelsView({ onSelectContact, onBack, initialView }: {
       setActionError('Choisis une échéance à partir d’aujourd’hui.');
       return;
     }
+    setPickedStatus(status);
+    setSelectedId(task.id);
     void runAction(() => updateTask.mutateAsync({ id: task.id, updates: { dueDate } }), () => {
       closeDetails();
       toast.success('Échéance reportée.');
@@ -170,31 +183,45 @@ export function RappelsView({ onSelectContact, onBack, initialView }: {
   }
 
   const details = selected && (
-    <div className="space-y-4">
-      <div className="pr-10">
+    <div className="space-y-4 sm:space-y-5">
+      <div className="pr-20">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button type="button" aria-label="Autres actions de la tâche" disabled={busy} className={cn('absolute right-[60px] top-3 grid size-11 place-items-center rounded-lg border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 lg:right-[52px] lg:size-8', FOCUS)}><MoreHorizontal className="size-4" aria-hidden="true" /></button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="z-[70]">
+            <DropdownMenuItem onSelect={() => setModal({ task: selected })}>Modifier</DropdownMenuItem>
+            {selected.completed && <DropdownMenuItem onSelect={() => setModal({ contactId: selected.contactId })}>Planifier la suite</DropdownMenuItem>}
+            <DropdownMenuItem onSelect={() => { setDeleteConfirm(true); setReschedule(false); setActionError(''); }}>Supprimer</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Tâche sélectionnée</p>
-        <h2 className="mt-1 break-words text-xl font-extrabold text-white">{selected.title}</h2>
+        <h2 className="mt-1 break-words text-xl font-extrabold text-white sm:text-2xl">{selected.title}</h2>
         <p className="mt-1 break-words text-sm font-semibold text-[#FAD592]">{nameOf(selected.contactId)}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className={cn('inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 font-bold', deadline(selected).className)}>
-          <Clock className="size-4" aria-hidden="true" />{deadline(selected).label}
-        </span>
-        {selected.dueDate && deadline(selected).label !== deadline(selected).dateLabel && <span className="text-xs text-slate-300">{deadline(selected).dateLabel}</span>}
+        {reminderStatus(selected) === 'overdue' ? (
+          <span title={deadline(selected).dateLabel} className="inline-flex min-h-8 items-center rounded-xl border border-[#a75660] bg-[#50272d] px-3 text-xs font-extrabold text-[#ffb9b8]">
+            En retard · {-getTaskDateStatus(selected.dueDate).diffDays} j
+          </span>
+        ) : (
+          <span className={cn('inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 font-bold', deadline(selected).className)}>
+            <Clock className="size-4" aria-hidden="true" />{deadline(selected).label}
+          </span>
+        )}
       </div>
-      {(selected.description || selected.priority) && (
-        <div className="space-y-1.5 border-t border-white/15 pt-3">
-          {selected.description && <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-200">{selected.description}</p>}
-          {selected.priority && <p className="text-xs text-slate-400">Priorité : {selected.priority}</p>}
-        </div>
-      )}
-      <div className="grid gap-2">
-        <button type="button" className={cn(GOLD, 'flex items-center justify-center gap-2')} onClick={() => finishTask(selected)} disabled={busy}>
+      <div className="space-y-1.5 border-t border-[#2b464c] pt-3">
+        <p className="text-sm font-bold text-slate-200">{selected.completed ? 'Terminée' : 'À faire'}</p>
+        <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-300">{selected.description || 'Aucune description.'}</p>
+        {selected.priority && selected.priority !== 'Moyenne' && <p className="text-xs text-slate-400">Priorité : {selected.priority}</p>}
+      </div>
+      <div className="grid gap-2 sm:pt-1">
+        <button type="button" className={cn(GOLD, 'flex items-center justify-center gap-2 sm:min-h-[46px]')} onClick={() => finishTask(selected)} disabled={busy}>
           <Check className="size-4" aria-hidden="true" />{selected.completed ? 'Rouvrir la tâche' : 'Marquer terminée'}
         </button>
         <div className="flex flex-wrap gap-2">
-          {!selected.completed && <button type="button" onClick={() => {setReschedule(value => !value); setDeleteConfirm(false); setNewDate(''); setActionError('');}} className={SOFT} disabled={busy} aria-expanded={reschedule}>Reporter</button>}
-          {selected.contactId && <button type="button" onClick={() => openClient(selected)} className={SOFT}>Ouvrir la fiche client</button>}
+          {!selected.completed && <button type="button" onClick={() => {setReschedule(value => !value); setDeleteConfirm(false); setNewDate(''); setActionError('');}} className={cn(SOFT, 'grow')} disabled={busy} aria-expanded={reschedule}>Reporter</button>}
+          {selected.contactId && <button type="button" onClick={() => openClient(selected)} className={cn(SOFT, 'grow')}>Ouvrir la fiche client</button>}
         </div>
         {reschedule && (
           <form onSubmit={event => postpone(event, selected)} className="rounded-xl border border-white/15 bg-black/10 p-3">
@@ -205,11 +232,6 @@ export function RappelsView({ onSelectContact, onBack, initialView }: {
             </div>
           </form>
         )}
-        <div className="flex flex-wrap items-center gap-x-4 border-t border-white/15 pt-1.5 text-xs">
-          <button type="button" onClick={() => { setModal({ task: selected }); }} className={cn('min-h-10 rounded text-slate-200 underline underline-offset-4', FOCUS)} disabled={busy}>Modifier</button>
-          {selected.completed && <button type="button" onClick={() => setModal({ contactId: selected.contactId })} className={cn('min-h-10 rounded text-slate-200 underline underline-offset-4', FOCUS)}>Planifier la suite</button>}
-          <button type="button" onClick={() => { setDeleteConfirm(value => !value); setReschedule(false); setActionError(''); }} className={cn('min-h-10 rounded text-rose-300 underline underline-offset-4', FOCUS)} disabled={busy} aria-expanded={deleteConfirm}>Supprimer</button>
-        </div>
         {deleteConfirm && (
           <div className="space-y-2 rounded-xl border border-rose-400/45 bg-rose-500/10 p-3">
             <p className="text-sm text-slate-100">Supprimer définitivement cette tâche ?</p>
@@ -226,41 +248,45 @@ export function RappelsView({ onSelectContact, onBack, initialView }: {
   );
 
   return (
-    <div className="mx-auto max-w-[88rem] space-y-4 px-3 pb-6 pt-3 sm:px-6 sm:pt-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          {onBack && <button type="button" title="Retour" aria-label="Retour" onClick={onBack} className={cn(SOFT, 'grid size-11 shrink-0 place-items-center px-0')}><ChevronLeft className="size-5" aria-hidden="true" /></button>}
-          <div className="min-w-0">
-            <h1 className="text-xl font-extrabold tracking-tight text-white sm:text-3xl">Rappels &amp; Alertes</h1>
-            <p className="mt-1 text-xs text-slate-300 sm:text-sm">Retrouve les actions à traiter sans quitter la liste.</p>
-          </div>
+    <div className="mx-auto max-w-[87.5rem] px-2.5 pb-6 pt-3 sm:px-[22px] sm:pt-5">
+      <div className="rounded-[18px] border border-[#294249] bg-[#0c2226] px-2.5 pb-5 pt-3 sm:px-4 sm:pb-6 sm:pt-4">
+        <div className="flex min-h-12 items-center gap-2.5 rounded-xl border border-[#254145] bg-[#112a2e] px-2.5 py-1.5 sm:gap-3" aria-label="Suivi commercial NovaCRM">
+          <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-xl bg-[#f6c56a] text-base font-extrabold text-[#112124]">N</span>
+          <span className="text-lg font-extrabold text-white">NovaCRM</span>
+          <span className="text-xs text-slate-300 sm:text-sm">Suivi commercial</span>
+          {onBack && <button type="button" aria-label="Retour" onClick={onBack} className={cn('ml-auto flex min-h-9 shrink-0 items-center gap-1 rounded-lg px-1.5 text-xs font-semibold text-slate-300 hover:bg-white/10', FOCUS)}><ChevronLeft className="size-4" aria-hidden="true" /><span className="hidden sm:inline">Retour</span></button>}
         </div>
-        <button type="button" onClick={() => setModal({})} className={cn(GOLD, 'inline-flex shrink-0 items-center gap-2')}><Plus className="size-4" aria-hidden="true" />Nouvelle tâche</button>
-      </header>
+        <div className="space-y-4 px-0.5 pt-4 sm:space-y-6 sm:px-[20px] sm:pt-6">
+          <header className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-4xl">Rappels &amp; Alertes</h1>
+              <p className="mt-1.5 text-sm text-slate-300 sm:text-base">Retrouver les actions à traiter et avancer sans quitter la liste.</p>
+            </div>
+            <button type="button" onClick={() => setModal({})} className={cn(GOLD, 'inline-flex shrink-0 items-center justify-center gap-2 sm:min-w-[170px]')}><Plus className="size-4" aria-hidden="true" />Nouvelle tâche</button>
+          </header>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Échéances des rappels" className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
-          {TABS.map(tab => (
-            <button type="button" key={tab.key} aria-pressed={status === tab.key} onClick={() => changeStatus(tab.key)}
-              className={cn('min-h-11 rounded-xl border px-3 text-sm font-bold transition-colors hover:ring-1 hover:ring-current', FOCUS,
-                tab.color, status === tab.key && 'ring-1 ring-current')}>
-              {tab.label} <span className="ml-1 tabular-nums">· {counts[tab.key]}</span>
-            </button>
-          ))}
-        </nav>
-        <div className="flex min-w-0 flex-1 items-center justify-end gap-2 sm:min-w-[17rem]">
-          <div className="relative min-w-0 flex-1 lg:max-w-sm">
-            <Search className="pointer-events-none absolute left-3 top-3 size-4 text-slate-400" aria-hidden="true" />
-            <input type="search" aria-label="Rechercher un client ou une tâche" placeholder="Rechercher un client ou une tâche"
-              value={search} onChange={event => { setSearch(event.target.value); setLimit(PAGE_SIZE); }}
-              className={cn('h-11 w-full rounded-xl border border-white/15 bg-black/15 pl-9 pr-2 text-sm text-white placeholder:text-slate-400', FOCUS)} />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <nav aria-label="Échéances des rappels" className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
+              {TABS.map(tab => (
+                <button type="button" key={tab.key} aria-pressed={status === tab.key} onClick={() => changeStatus(tab.key)}
+                  className={cn('min-h-[43px] rounded-xl border px-3 text-sm font-bold tracking-wide transition-colors hover:brightness-125', FOCUS, tab.color, tab.width, status === tab.key && 'border-current')}>
+                  {tab.label}{tab.key !== 'completed' && <span className="ml-1 tabular-nums">· {counts[tab.key]}</span>}
+                </button>
+              ))}
+            </nav>
+            <div className="flex min-w-0 flex-1 items-center justify-end gap-2 sm:min-w-[17rem]">
+              <div className="relative min-w-0 flex-1 xl:max-w-[390px]">
+                <Search className="pointer-events-none absolute left-3 top-3 size-4 text-slate-400" aria-hidden="true" />
+                <input type="search" aria-label="Rechercher un client ou une tâche" placeholder="Rechercher un client ou une tâche"
+                  value={search} onChange={event => { setSearch(event.target.value); setLimit(PAGE_SIZE); }}
+                  className={cn('h-[43px] w-full rounded-xl border border-[#2a444b] bg-[#11292e] pl-9 pr-2 text-sm text-white placeholder:text-slate-400', FOCUS)} />
+              </div>
+              <button type="button" className={cn(SOFT, 'inline-flex min-h-[43px] shrink-0 items-center justify-center gap-2 border-[#30494e] bg-[#142d32] xl:w-[137px]')} aria-expanded={filtersOpen}
+                aria-controls="rappels-filtres" onClick={() => setFiltersOpen(value => !value)}>
+                Filtres <Plus className={cn('size-4', filtersOpen && 'rotate-45')} aria-hidden="true" />{activeFilters > 0 && <span className="text-[#FAD592]">{activeFilters}</span>}
+              </button>
+            </div>
           </div>
-          <button type="button" className={cn(SOFT, 'inline-flex min-h-11 shrink-0 items-center gap-1.5')} aria-expanded={filtersOpen}
-            aria-controls="rappels-filtres" onClick={() => setFiltersOpen(value => !value)}>
-            <SlidersHorizontal className="size-4" aria-hidden="true" />Filtres{activeFilters > 0 && <span className="text-[#FAD592]">{activeFilters}</span>}
-          </button>
-        </div>
-      </div>
 
       {filtersOpen && (
         <div id="rappels-filtres" className="grid grid-cols-2 gap-3 rounded-xl border border-white/15 bg-[#10282b] p-3 sm:grid-cols-3">
@@ -286,10 +312,10 @@ export function RappelsView({ onSelectContact, onBack, initialView }: {
         </div>
       )}
 
-      <div className={cn('grid min-w-0 items-start gap-4', selected && isWide && 'grid-cols-[minmax(0,1fr)_minmax(270px,21rem)]')}>
-        <section className="min-w-0 rounded-2xl border border-white/15 bg-[#10282b]" aria-labelledby="rappels-list-title">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
-            <h2 id="rappels-list-title" ref={taskListHeading} tabIndex={-1} className="font-bold text-white">{TABS.find(tab => tab.key === status)?.label ?? 'Toutes les tâches'} <span className="ml-1 text-sm text-slate-300">· {filtered.length}</span></h2>
+      <div className={cn('grid min-w-0 items-stretch gap-4 xl:gap-5', selected && isWide && 'grid-cols-[minmax(0,1fr)_minmax(270px,19rem)] xl:grid-cols-[minmax(0,1fr)_360px]')}>
+        <section className="min-w-0 rounded-2xl border border-[#2b464c] bg-[#10282c]" aria-labelledby="rappels-list-title">
+          <div className="mx-3 flex min-h-[55px] flex-wrap items-center justify-between gap-2 border-b border-[#2b464c] px-1">
+            <h2 id="rappels-list-title" ref={taskListHeading} tabIndex={-1} className="text-base font-bold text-white sm:text-lg">{countLabel}</h2>
             <p className="text-xs text-slate-400">{order === 'due' ? 'Échéance la plus ancienne' : order === 'recent' ? 'Création la plus récente' : 'Ordre manuel'}</p>
           </div>
 
@@ -302,32 +328,33 @@ export function RappelsView({ onSelectContact, onBack, initialView }: {
               </div>
             ) : (
               <>
-                <div aria-hidden="true" className="hidden grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(7.5rem,10rem)_5.25rem] gap-3 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-slate-400 md:grid">
-                  <span>Action</span><span>Client</span><span>Échéance</span><span>Détail</span>
+                <div aria-hidden="true" className={cn("hidden px-6 py-3 text-[10px] font-bold uppercase tracking-widest text-slate-400 md:grid", ROW_GRID)}>
+                  <span className="pl-5">Action</span><span>Client</span><span>Échéance</span><span>Détail</span>
                 </div>
                 <DragDropContext onDragEnd={onDragEnd}>
                   <Droppable droppableId="rappels-tasks">
                     {provided => (
-                      <ul ref={provided.innerRef} {...provided.droppableProps} className="space-y-1 px-2 pb-2 sm:px-3">
+                      <ul ref={provided.innerRef} {...provided.droppableProps} className="px-2 pb-1 sm:px-3">
                         {filtered.slice(0, limit).map((task, index) => {
                           const date = deadline(task);
-                          const current = task.id === selectedId;
+                          const current = task.id === selected?.id;
                           return (
                             <Draggable key={task.id} draggableId={task.id} index={index} isDragDisabled={order !== 'manual'}>
                               {(drag, snapshot) => (
-                                <li ref={drag.innerRef} {...drag.draggableProps} className={cn('rounded-xl border border-transparent',
-                                  current ? 'border-[#F7BC5F]/45 bg-[#F7BC5F]/5' : 'border-b-white/10', snapshot.isDragging && 'bg-[#184146] shadow-lg')}>
-                                  <div className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-2 py-2 sm:px-3 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(7.5rem,10rem)_5.25rem] md:gap-x-3')}>
+                                <li ref={drag.innerRef} {...drag.draggableProps} className={cn('relative rounded-lg border border-transparent',
+                                  current ? 'border-[#624751] bg-[#1b3337] before:absolute before:inset-y-1 before:left-0 before:w-[3px] before:rounded-full before:bg-[#f77c7c]' : 'border-b-[#274045]', snapshot.isDragging && 'bg-[#184146] shadow-lg')}>
+                                  <div className={cn('grid min-h-[52px] min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-2 py-2 sm:px-3 md:py-1', ROW_GRID)}>
                                     <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-1.5 sm:gap-2">
                                       {order === 'manual' && <span {...drag.dragHandleProps} aria-label={`Déplacer ${task.title}`} className={cn('shrink-0 rounded p-1 text-slate-400', FOCUS)}><GripVertical className="size-4" /></span>}
-                                      {task.completed && <Check className="size-4 shrink-0 text-emerald-300" aria-hidden="true" />}
+                                      {task.completed ? <Check className="size-4 shrink-0 text-emerald-300" aria-hidden="true" />
+                                        : <span aria-hidden="true" className="size-4 shrink-0 rounded-full border border-[#a9c3c4]" />}
                                       <span className="min-w-0 break-words text-sm font-bold text-white">{task.title}</span>
                                     </div>
                                     <span className="col-start-1 row-start-2 min-w-0 break-words text-xs font-semibold text-[#FAD592] md:col-start-2 md:row-start-1 md:text-sm">{nameOf(task.contactId)}</span>
                                     <span title={date.dateLabel} className={cn('col-start-1 row-start-3 flex items-center gap-1.5 text-xs font-semibold md:col-start-3 md:row-start-1 md:text-sm', date.className)}>
-                                      <Calendar className="size-3.5 shrink-0" aria-hidden="true" />{date.label}
+                                      {reminderStatus(task) === 'overdue' ? <Clock className="size-3.5 shrink-0" aria-hidden="true" /> : <Calendar className="size-3.5 shrink-0" aria-hidden="true" />}{date.label}
                                     </span>
-                                    <button type="button" className={cn(SOFT, 'col-start-2 row-start-1 row-span-3 min-h-11 px-2.5 text-xs md:col-start-4 md:row-span-1')}
+                                    <button type="button" className={cn(SOFT, 'col-start-2 row-start-1 row-span-3 min-h-11 px-2.5 text-xs md:col-start-4 md:row-span-1 lg:min-h-8')}
                                       onClick={event => openTask(task, event.currentTarget)} aria-label={`Ouvrir la tâche : ${task.title}`} aria-expanded={current}>
                                       {current ? 'Ouvert' : 'Ouvrir'}<ChevronRight className="ml-0.5 inline size-3.5" aria-hidden="true" />
                                     </button>
@@ -343,9 +370,9 @@ export function RappelsView({ onSelectContact, onBack, initialView }: {
                   </Droppable>
                 </DragDropContext>
                 {limit < filtered.length && (
-                  <div className="flex items-center justify-between gap-2 border-t border-white/10 px-4 py-2 text-xs text-slate-300">
+                  <div className="mx-3 flex min-h-12 items-center justify-between gap-2 px-1 py-2 text-xs text-slate-300">
                     <span>{limit} tâches affichées sur {filtered.length}</span>
-                    <button type="button" className={SOFT} onClick={() => setLimit(value => value + PAGE_SIZE)}>Voir la suite</button>
+                    <button type="button" className={cn("flex min-h-9 items-center gap-1 rounded px-1 font-bold text-[#FAD592] hover:text-white", FOCUS)} onClick={() => setLimit(value => value + PAGE_SIZE)}>Voir la suite <ChevronRight className="size-3.5" aria-hidden="true" /></button>
                   </div>
                 )}
               </>
@@ -353,11 +380,14 @@ export function RappelsView({ onSelectContact, onBack, initialView }: {
         </section>
 
         {selected && isWide && (
-          <aside aria-label="Détail de la tâche" className="relative rounded-2xl border border-white/15 bg-[#132d32] p-4">
-            <button type="button" aria-label="Fermer le détail" onClick={closeDetails} className={cn('absolute right-2 top-2 grid size-8 place-items-center rounded-lg border border-white/10 bg-white/5 text-slate-200', FOCUS)}><X className="size-4" aria-hidden="true" /></button>
+          <aside aria-label="Détail de la tâche" className="relative rounded-2xl border border-[#3b5358] bg-[#132d32] p-4 xl:p-5">
+            <button type="button" aria-label="Fermer le détail" onClick={closeDetails} className={cn('absolute right-3 top-3 grid size-8 place-items-center rounded-lg border border-white/10 bg-white/5 text-slate-200', FOCUS)}><X className="size-4" aria-hidden="true" /></button>
             <div className="pr-1">{details}</div>
           </aside>
         )}
+      </div>
+
+        </div>
       </div>
 
       {!isWide && (
