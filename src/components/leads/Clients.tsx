@@ -462,6 +462,18 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
     onSelectContact?.(id);
   };
 
+  const openContactFromRow = (event: React.MouseEvent<HTMLLIElement>, id: string) => {
+    const { currentTarget, target } = event;
+    // Le bouton du nom reste accessible au clavier. Le reste de la ligne
+    // est un raccourci tactile/souris, pas le menu ni ses actions en portail.
+    if (event.defaultPrevented || event.button !== 0 || !(target instanceof Element) ||
+        !currentTarget.contains(target) ||
+        target.closest('button, a, input, select, textarea, [role="button"], [role="menuitem"]')) return;
+    const selection = window.getSelection();
+    if (selection && !selection.isCollapsed && selection.anchorNode && currentTarget.contains(selection.anchorNode)) return;
+    openContact(id);
+  };
+
   return (
     <div className="space-y-4 md:space-y-6 w-full px-2.5 sm:px-6 pt-1 sm:pt-2 pb-6">
       <header className="cd-header" aria-labelledby="gestion-clients">
@@ -540,7 +552,8 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
               const phone = String(lead.phone ?? '').replace(/[^+\d]/g, '');
               const temperature = lead.temperature as keyof typeof tempLabel | undefined;
               return (
-                <li key={lead.id} data-lead-id={lead.id} className="cd-row cd-client" data-archived={!!lead.archived_at}>
+                <li key={lead.id} data-lead-id={lead.id} className="cd-row cd-client" data-archived={!!lead.archived_at}
+                  onClick={(event) => openContactFromRow(event, lead.id)}>
                   <div className="cd-person">
                     <span className="cd-avatar" aria-hidden="true">{name.trim().split(/\s+/).slice(0, 2).map((part: string) => part[0]).join('').toUpperCase() || 'C'}</span>
                     <div className="min-w-0">
