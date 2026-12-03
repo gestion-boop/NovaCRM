@@ -73,10 +73,28 @@ describe('Rappels & Alertes', () => {
     expect(fixture.update).not.toHaveBeenCalled();
   });
 
+  it('change le volet au clic sur la ligne d’une autre tâche, même si les titres sont identiques', () => {
+    fixture.tasks = [
+      { ...fixture.tasks[0], title: 'À faire', description: 'Premier dossier.' },
+      { ...fixture.tasks[1], title: 'À faire', description: 'Deuxième dossier.' },
+    ];
+    render(<RappelsView onSelectContact={vi.fn()} />);
+    const panel = screen.getByRole('complementary', { name: 'Détail de la tâche' });
+    const first = screen.getByRole('button', { name: 'Ouvrir la tâche : À faire · Élodie Martin' });
+    const second = screen.getByRole('button', { name: 'Ouvrir la tâche : À faire · Camille Robin' });
+    expect(within(panel).getByText('Premier dossier.')).toBeTruthy();
+    fireEvent.click(within(second).getByText('Camille Robin'));
+    expect(within(panel).getByText('Deuxième dossier.')).toBeTruthy();
+    expect(second.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(within(first).getByText('À faire'));
+    expect(within(panel).getByText('Premier dossier.')).toBeTruthy();
+    expect(fixture.update).not.toHaveBeenCalled();
+  });
+
   it('ouvre le détail, permet d’ouvrir la fiche, et termine sans supprimer la tâche', async () => {
     const onSelectContact = vi.fn();
     render(<RappelsView onSelectContact={onSelectContact} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Ouvrir la tâche : Relancer la banque' }));
+    fireEvent.click(screen.getByRole('button', { name: /Ouvrir la tâche : Relancer la banque/ }));
     const panel = screen.getByRole('complementary', { name: 'Détail de la tâche' });
     expect(within(panel).getByText('Demander un retour.')).toBeTruthy();
     fireEvent.click(within(panel).getByRole('button', { name: 'Ouvrir la fiche client' }));
@@ -87,7 +105,7 @@ describe('Rappels & Alertes', () => {
     await waitFor(() => expect(screen.queryByRole('complementary')).toBeNull());
     fireEvent.click(screen.getByRole('button', { name: 'Terminées' }));
     expect(screen.getByRole('heading', { name: '2 tâches terminées' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Ouvrir la tâche : Relancer la banque' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Ouvrir la tâche : Relancer la banque/ })).toBeTruthy();
   });
 
   it('restaure les filtres et la tâche ouverte au retour de la fiche client', () => {
@@ -100,7 +118,7 @@ describe('Rappels & Alertes', () => {
   it('sur mobile ouvre un panneau bas et valide un report en conservant l’heure', async () => {
     fixture.wide = false;
     render(<RappelsView onSelectContact={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Ouvrir la tâche : Relancer la banque' }));
+    fireEvent.click(screen.getByRole('button', { name: /Ouvrir la tâche : Relancer la banque/ }));
     const panel = await screen.findByRole('dialog', { name: 'Détail de la tâche' });
     expect(panel.getAttribute('data-side')).toBe('bottom');
     expect(within(panel).getByRole('button', { name: 'Fermer le détail' })).toBeTruthy();
@@ -114,7 +132,7 @@ describe('Rappels & Alertes', () => {
   it('ne ferme pas le détail si le changement n’a pas pu être enregistré', async () => {
     fixture.update.mockRejectedValueOnce(new Error('offline'));
     render(<RappelsView onSelectContact={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Ouvrir la tâche : Relancer la banque' }));
+    fireEvent.click(screen.getByRole('button', { name: /Ouvrir la tâche : Relancer la banque/ }));
     const panel = screen.getByRole('complementary');
     fireEvent.click(within(panel).getByRole('button', { name: 'Marquer terminée' }));
     expect(await within(panel).findByRole('alert')).toBeTruthy();

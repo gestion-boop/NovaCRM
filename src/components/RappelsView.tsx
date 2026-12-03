@@ -343,23 +343,24 @@ export function RappelsView({ onSelectContact, onBack, initialView }: {
                             <Draggable key={task.id} draggableId={task.id} index={index} isDragDisabled={order !== 'manual'}>
                               {(drag, snapshot) => (
                                 <li ref={drag.innerRef} {...drag.draggableProps} data-rappels-selected={current ? 'true' : undefined} className={cn('relative rounded-lg border border-transparent',
-                                  current ? 'border-[#624751] bg-[#1b3337] before:absolute before:inset-y-1 before:left-0 before:w-[3px] before:rounded-full before:bg-[#f77c7c]' : 'border-b-[#274045]', snapshot.isDragging && 'bg-[#184146] shadow-lg')}>
-                                  <div className={cn('grid min-h-[52px] min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-2 py-2 sm:px-3 md:py-1', ROW_GRID)}>
-                                    <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-1.5 sm:gap-2">
-                                      {order === 'manual' && <span {...drag.dragHandleProps} aria-label={`Déplacer ${task.title}`} className={cn('shrink-0 rounded p-1 text-slate-400', FOCUS)}><GripVertical className="size-4" /></span>}
+                                  current ? 'border-[#624751] bg-[#1b3337] before:pointer-events-none before:absolute before:inset-y-1 before:left-0 before:w-[3px] before:rounded-full before:bg-[#f77c7c]' : 'border-b-[#274045]', snapshot.isDragging && 'bg-[#184146] shadow-lg')}>
+                                  {order === 'manual' && <span {...drag.dragHandleProps} aria-label={`Déplacer ${task.title}`} className={cn('absolute left-1 top-2 z-10 rounded p-1 text-slate-400 sm:top-3', FOCUS)}><GripVertical className="size-4" /></span>}
+                                  <button type="button" className={cn('grid min-h-[52px] w-full min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 rounded-lg px-2 py-2 text-left transition-colors hover:bg-white/5 sm:px-3 md:py-1', ROW_GRID, FOCUS, order === 'manual' && 'pl-8 sm:pl-9')}
+                                    onClick={event => openTask(task, event.currentTarget)}
+                                    aria-label={`Ouvrir la tâche : ${task.title} · ${nameOf(task.contactId)}`} aria-expanded={current}>
+                                    <span className="col-start-1 row-start-1 flex min-w-0 items-center gap-1.5 sm:gap-2">
                                       {task.completed ? <Check className="size-4 shrink-0 text-emerald-300" aria-hidden="true" />
                                         : <span aria-hidden="true" className="size-4 shrink-0 rounded-full border border-[#a9c3c4]" />}
                                       <span className="min-w-0 break-words text-sm font-bold text-white">{task.title}</span>
-                                    </div>
+                                    </span>
                                     <span className="col-start-1 row-start-2 min-w-0 break-words text-xs font-semibold text-[#FAD592] md:col-start-2 md:row-start-1 md:text-sm">{nameOf(task.contactId)}</span>
                                     <span title={date.dateLabel} className={cn('col-start-1 row-start-3 flex items-center gap-1.5 text-xs font-semibold md:col-start-3 md:row-start-1 md:text-sm', date.className)}>
                                       {reminderStatus(task) === 'overdue' ? <Clock className="size-3.5 shrink-0" aria-hidden="true" /> : <Calendar className="size-3.5 shrink-0" aria-hidden="true" />}{date.label}
                                     </span>
-                                    <button type="button" className={cn(SOFT, 'col-start-2 row-start-1 row-span-3 min-h-11 px-2.5 text-xs md:col-start-4 md:row-span-1 lg:min-h-8')}
-                                      data-rappels-surface="button" onClick={event => openTask(task, event.currentTarget)} aria-label={`Ouvrir la tâche : ${task.title}`} aria-expanded={current}>
-                                      {current ? 'Ouvert' : 'Ouvrir'}<ChevronRight className="ml-0.5 inline size-3.5" aria-hidden="true" />
-                                    </button>
-                                  </div>
+                                    <span data-rappels-surface="button" aria-hidden="true" className={cn(SOFT, 'col-start-2 row-start-1 row-span-3 inline-flex min-h-11 items-center justify-center whitespace-nowrap px-2.5 text-xs md:col-start-4 md:row-span-1 lg:min-h-8')}>
+                                      {current ? 'Ouvert' : 'Ouvrir'}<ChevronRight className="ml-0.5 size-3.5" aria-hidden="true" />
+                                    </span>
+                                  </button>
                                 </li>
                               )}
                             </Draggable>
