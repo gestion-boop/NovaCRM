@@ -61,6 +61,7 @@ export interface SearchFilters {
   terrace: string;
   pool: string;
   searchText: string;
+  mandateNumber: string;
   servicedFilter: string;
   builderFreeFilter: string;
   rentRange: string;
@@ -80,6 +81,7 @@ export const defaultFilters: SearchFilters = {
   terrace: "",
   pool: "",
   searchText: "",
+  mandateNumber: "",
   servicedFilter: "",
   builderFreeFilter: "",
   rentRange: "",
@@ -132,6 +134,7 @@ export function SearchPanel({
   }, [properties]);
 
   const hasActiveFilters =
+    filters.mandateNumber ||
     filters.selectedType ||
     filters.selectedLocation ||
     filters.budgetMin ||
@@ -149,6 +152,7 @@ export function SearchPanel({
   // Summary chips for collapsed mode
   const summaryChips = useMemo(() => {
     const chips: string[] = [];
+    if (filters.mandateNumber) chips.push(`Mandat ${filters.mandateNumber}`);
     if (filters.selectedType) chips.push(PROPERTY_TYPE_LABELS[filters.selectedType] || filters.selectedType);
     if (filters.selectedLocation) {
       const primary = filters.selectedLocation.split(",")[0]?.trim();
@@ -270,6 +274,13 @@ export function SearchPanel({
             {label}
           </button>
         ))}
+        <Input
+          aria-label="Numéro de mandat"
+          placeholder="N° de mandat..."
+          value={filters.mandateNumber}
+          onChange={(e) => update({ mandateNumber: e.target.value })}
+          className="w-full sm:w-52 sm:ml-auto bg-foreground/[0.06] text-foreground border-border placeholder:text-muted-foreground"
+        />
       </div>
 
       {/* Filter grid */}

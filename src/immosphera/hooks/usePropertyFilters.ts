@@ -69,6 +69,20 @@ export function usePropertyFilters(properties: Property[]) {
         });
       }
 
+      // Numéro de mandat : champ dédié (recherche partielle) ou numéro écrit
+      // dans la description (numéro entier, 3 caractères minimum, pour ne pas
+      // remonter tous les prix et surfaces qui contiennent ces chiffres).
+      const mandateQuery = (filters.mandateNumber || "").trim().toLowerCase();
+      if (mandateQuery) {
+        const escaped = mandateQuery.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const wholeNumber = new RegExp(`(^|[^0-9a-z])${escaped}($|[^0-9a-z])`, "i");
+        items = items.filter(
+          (p) =>
+            String((p as any).mandate_number || "").toLowerCase().includes(mandateQuery) ||
+            (mandateQuery.length >= 3 && wholeNumber.test(String((p as any).description || ""))),
+        );
+      }
+
       // Budget
       const budgetMin = toNumber(filters.budgetMin);
       const budgetMax = toNumber(filters.budgetMax);
