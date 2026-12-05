@@ -889,6 +889,7 @@ export const NotificationsView: React.FC<
       onNavigate={onNavigate}
       notices={notifications.filter((item) => showInMobileHomeBell(item.rawType)).map((item) => ({
         id: item.id,
+        rawType: item.rawType,
         title: item.title,
         description: item.description,
         open: () => openNotification(item),

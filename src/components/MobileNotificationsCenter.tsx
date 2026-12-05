@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Bell, ChevronRight, ClipboardList, Download, Settings, X } from 'lucide-react';
+import { Bell, Camera, ChevronRight, CircleAlert, ClipboardList, Clock, Download, MessageSquare, Settings, X } from 'lucide-react';
 import type { Task } from '@/types';
 import { localReminderDay, reminderDate, reminderStatus } from '@/lib/rappelsNavigation';
 import type { GoogleCalendarEvent } from '@/lib/workspace';
 import './NotificationDrawer.css';
+import './MobileNotificationPanels.css';
 
 export type NotificationAgendaFocus = { id?: string; date: string };
-export type CenterNotice = { id: string; title: string; description: string; open: () => void };
+export type CenterNotice = { id: string; rawType?: string; title: string; description: string; open: () => void };
 type Tab = 'alerts' | 'actions';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'alerts', label: 'Alertes CRM' }, { id: 'actions', label: 'Rappels' },
@@ -50,14 +51,30 @@ export function upcomingNotificationEvents(events: GoogleCalendarEvent[], now: D
   }).sort((a,b) => a.start.getTime() - b.start.getTime()).slice(0, 8);
 }
 
-function Row({ title, subtitle, icon, overdue, onClick }: { title: string; subtitle?: string; icon: ReactNode; overdue?: boolean; onClick: () => void }) {
-  return <button type="button" onClick={onClick} className={`grid w-full min-w-0 grid-cols-[2rem_minmax(0,1fr)_1rem] items-center gap-2.5 rounded-2xl border px-3 py-3 text-left ${overdue ? 'nv-notice-late' : 'nv-notice-card'} ${focus}`}>
-    <span aria-hidden="true" className={`grid size-8 place-items-center rounded-lg border ${overdue ? 'nv-notice-late' : 'nv-notice-icon'}`}>{icon}</span>
+const NOTICE_GROUPS = [
+  { id: 'camera', label: 'Réservations de caméra', Icon: Camera },
+  { id: 'feedback', label: 'Retours NovaTour', Icon: MessageSquare },
+  { id: 'other', label: 'Autres alertes', Icon: Bell },
+] as const;
+
+function Panel({ label, tone, icon, count, children }: { label: string; tone: string; icon: ReactNode; count: number; children: ReactNode }) {
+  return <section className="nv-mnotice-panel" data-tone={tone} aria-label={label}>
+    <div className="nv-mnotice-panel-head">
+      <span className="nv-mnotice-symbol" aria-hidden="true">{icon}</span>
+      <h3>{label}</h3>
+      <span className="nv-mnotice-count">{count}</span>
+    </div>
+    {children}
+  </section>;
+}
+
+function Row({ title, subtitle, overdue, onClick }: { title: string; subtitle?: string; overdue?: boolean; onClick: () => void }) {
+  return <button type="button" onClick={onClick} className={`nv-mnotice-entry ${focus}`}>
     <span className="min-w-0 break-words">
       <span className="block text-[15px] font-bold leading-snug">{title}</span>
-      {subtitle && <span className={`mt-0.5 block whitespace-pre-line text-sm leading-snug ${overdue ? 'font-semibold nv-notice-late-ink' : 'nv-notice-muted'}`}>{subtitle}</span>}
+      {subtitle && <span className={`mt-1 block whitespace-pre-line text-[13px] leading-snug ${overdue ? 'font-semibold nv-mnotice-late-caption' : 'nv-notice-muted'}`}>{subtitle}</span>}
     </span>
-    <ChevronRight className={`size-4 ${overdue ? 'nv-notice-late-ink' : 'nv-notice-muted'}`} aria-hidden="true" />
+    <ChevronRight className="size-4 shrink-0 nv-notice-muted" aria-hidden="true" />
   </button>;
 }
 
@@ -75,6 +92,15 @@ export default function MobileNotificationsCenter({
   const closeRef = useRef<HTMLButtonElement>(null);
   const tabsRef = useRef<Array<HTMLButtonElement | null>>([]);
   const groups = useMemo(() => groupCenterTasks(tasks), [tasks]);
+  const groupedNotices = useMemo(() => {
+    const grouped: Record<(typeof NOTICE_GROUPS)[number]['id'], CenterNotice[]> = { camera: [], feedback: [], other: [] };
+    for (const notice of notices) {
+      const type = notice.rawType ?? '';
+      const group = type.startsWith('camera_reservation') ? 'camera' : type === 'novatour_satisfaction' ? 'feedback' : 'other';
+      grouped[group].push(notice);
+    }
+    return grouped;
+  }, [notices]);
 
   useEffect(() => {
     const before = document.activeElement;
@@ -98,48 +124,62 @@ export default function MobileNotificationsCenter({
     const time = task.dueDate.includes('T') ? new Date(task.dueDate) : null;
     const subtitle = late ? (date ? 'Échéance dépassée · ' + dateLabel.format(date) : 'Échéance dépassée')
       : time && Number.isFinite(time.getTime()) ? 'Aujourd’hui à ' + hourLabel.format(time) : 'Aujourd’hui';
-    return <Row key={task.id} title={task.title || 'Rappel'} subtitle={subtitle} overdue={late} icon={<ClipboardList className="size-[18px]" />} onClick={() => onOpenTask(task)} />;
+    return <Row key={task.id} title={task.title || 'Rappel'} subtitle={subtitle} overdue={late} onClick={() => onOpenTask(task)} />;
   };
-  const noticeRow = (notice: CenterNotice) => <Row key={notice.id} title={notice.title} subtitle={notice.description} icon={<Bell className="size-[18px]" />} onClick={notice.open} />;
+  const noticeRow = (notice: CenterNotice) => <Row key={notice.id} title={notice.title} subtitle={notice.description} onClick={notice.open} />;
 
-  return <div className="flex h-full flex-col overflow-hidden nv-notice-sheet">
-    <div className="nv-notice-header shrink-0 border-b px-4 pt-2">
-      <div className="nv-notice-close-row">
-        <button ref={closeRef} type="button" aria-label="Fermer les notifications" className={`nv-notice-close grid place-items-center rounded-xl ${focus}`} onClick={onClose}><X aria-hidden="true" className="size-5" strokeWidth={2.5} /></button>
+  return <div className="nv-mnotice flex h-full flex-col overflow-hidden">
+    <div className="nv-mnotice-head shrink-0 border-b px-4 pb-3.5 pt-2.5">
+      <div className="nv-notice-close-row mb-2">
+        <button ref={closeRef} type="button" aria-label="Fermer les notifications" className={`nv-notice-close grid place-items-center rounded-[15px] ${focus}`} onClick={onClose}><X aria-hidden="true" className="size-5" strokeWidth={2.2} /></button>
       </div>
-      <h2 id="mobile-notifications-title" className="mb-1 truncate text-[23px] font-extrabold leading-tight tracking-tight">Notifications</h2>
-      {updatePending && (
-        <button type="button" onClick={onApplyUpdate}
-          className={`mb-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#b45a05] bg-[#f7a42a] px-3 text-sm font-extrabold text-[#321600] hover:bg-[#ffb84e] ${focus}`}>
-          <Download aria-hidden="true" className="size-[18px] shrink-0" />
-          Appliquer la mise à jour
-        </button>
-      )}
-      <div role="tablist" aria-label="Catégories de notifications" className="grid grid-cols-2 gap-1">
-        {TABS.map(({ id, label }, i) => <button key={id} ref={(el) => { tabsRef.current[i] = el; }} type="button" id={`mobile-notice-tab-${id}`} role="tab" aria-selected={tab === id} aria-controls={`mobile-notice-panel-${id}`} tabIndex={tab === id ? 0 : -1}
-          onClick={() => setTab(id)} onKeyDown={(e) => onTabKeys(e, i)}
-          className={`min-h-11 rounded-t-xl border-b-[3px] px-1 text-[14px] font-bold nv-notice-tab ${focus}`}>{label}</button>)}
+      <h2 id="mobile-notifications-title" className="text-[27px] font-extrabold leading-tight tracking-tight">Notifications</h2>
+      <p className="nv-notice-muted mt-0.5 text-[13px] leading-snug">{tab === 'alerts' ? 'Les nouveautés de ton espace de travail.' : 'Tes actions à traiter, par ordre de priorité.'}</p>
+      <div role="tablist" aria-label="Catégories de notifications" className="nv-mnotice-tabs mt-3 grid grid-cols-2 gap-1">
+        {TABS.map(({ id, label }, i) => {
+          const Icon = id === 'alerts' ? Bell : ClipboardList;
+          const count = id === 'alerts' ? (loadingNotices ? 0 : notices.length) : (tasksLoading || tasksError ? 0 : groups.overdue.length);
+          return <button key={id} ref={(el) => { tabsRef.current[i] = el; }} type="button" id={`mobile-notice-tab-${id}`} role="tab" aria-selected={tab === id} aria-controls={`mobile-notice-panel-${id}`} tabIndex={tab === id ? 0 : -1}
+            onClick={() => setTab(id)} onKeyDown={(e) => onTabKeys(e, i)}
+            className={`nv-mnotice-tab ${focus}`}>
+            <Icon className="size-4 shrink-0" aria-hidden="true" /><span>{label}</span>
+            {count > 0 && <span aria-hidden="true" data-priority={id === 'actions' ? 'late' : undefined} className="nv-mnotice-tab-count">{count > 99 ? '99+' : count}</span>}
+          </button>;
+        })}
       </div>
     </div>
 
-    <div key={tab} role="tabpanel" tabIndex={0} id={`mobile-notice-panel-${tab}`} aria-labelledby={`mobile-notice-tab-${tab}`} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+    <div key={tab} role="tabpanel" tabIndex={0} id={`mobile-notice-panel-${tab}`} aria-labelledby={`mobile-notice-tab-${tab}`} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 pt-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+      {tab === 'alerts' && <>
+        {updatePending && <div className="nv-mnotice-update">
+          <span className="nv-mnotice-symbol" aria-hidden="true"><Download className="size-[18px]" /></span>
+          <strong className="min-w-0 flex-1 text-[13px] leading-snug">Mise à jour disponible</strong>
+          <button type="button" aria-label="Appliquer la mise à jour" onClick={onApplyUpdate} className={`nv-mnotice-update-button ${focus}`}>Appliquer</button>
+        </div>}
+        {loadingNotices ? <Empty>Chargement des alertes…</Empty> : notices.length
+          ? NOTICE_GROUPS.map(({ id, label, Icon }) => groupedNotices[id].length > 0 &&
+            <Panel key={id} label={label} tone={id} count={groupedNotices[id].length} icon={<Icon className="size-[18px]" />}>
+              {groupedNotices[id].map(noticeRow)}
+            </Panel>)
+          : <Empty>Aucune alerte CRM non lue.</Empty>}
+      </>}
       {tab === 'actions' && <>
-        {tasksLoading ? <Empty>Chargement des rappels…</Empty> : tasksError ? <Empty>Les rappels n’ont pas pu être chargés.</Empty> : !groups.overdue.length && !groups.today.length ? <Empty>Aucun rappel en retard ni à traiter aujourd’hui.</Empty> : null}
-        {groups.overdue.length > 0 && <section className="space-y-2" aria-label="Rappels en retard">
-          <h3 className="flex items-center gap-2 text-base font-extrabold nv-notice-late-ink"><span aria-hidden="true" className="size-2 rounded-full nv-notice-late-dot" />En retard <span className="rounded-full nv-notice-late px-2 text-sm tabular-nums">{groups.overdue.length}</span></h3>
-          {groups.overdue.slice(0, 12).map((task) => taskRow(task, true))}
-        </section>}
-        {groups.today.length > 0 && <section className="space-y-2" aria-label="Rappels du jour">
-          <h3 className="text-base font-extrabold">Aujourd’hui</h3>{groups.today.slice(0, 12).map((task) => taskRow(task, false))}
-        </section>}
+        {tasksLoading ? <Empty>Chargement des rappels…</Empty> : tasksError ? <Empty>Les rappels n’ont pas pu être chargés.</Empty> : <>
+          {!groups.overdue.length && !groups.today.length && <Empty>Aucun rappel en retard ni à traiter aujourd’hui.</Empty>}
+          {groups.overdue.length > 0 && <Panel label="En retard" tone="late" count={groups.overdue.length} icon={<CircleAlert className="size-[18px]" />}>
+            {groups.overdue.slice(0, 12).map((task) => taskRow(task, true))}
+          </Panel>}
+          {groups.today.length > 0 && <Panel label="Aujourd’hui" tone="today" count={groups.today.length} icon={<Clock className="size-[18px]" />}>
+            {groups.today.slice(0, 12).map((task) => taskRow(task, false))}
+          </Panel>}
+        </>}
         <LinkButton onClick={() => onNavigate('rappels')}>Voir tous les rappels</LinkButton>
       </>}
-      {tab === 'alerts' && (
-        loadingNotices ? <Empty>Chargement des alertes…</Empty> : notices.length
-          ? <section className="space-y-2" aria-label="Alertes du CRM">{notices.map(noticeRow)}</section>
-          : <Empty>Aucune alerte CRM non lue.</Empty>
-      )}
-      <button type="button" className={`flex min-h-10 items-center gap-2 rounded-lg text-sm font-semibold nv-notice-muted ${focus}`} onClick={onSettings}><Settings aria-hidden="true" className="size-4" />Réglages et liste complète</button>
+      <div className="nv-mnotice-footer">
+        <button type="button" className={`flex min-h-11 w-full items-center gap-2 rounded-lg text-left text-sm font-semibold nv-notice-muted ${focus}`} onClick={onSettings}>
+          <Settings aria-hidden="true" className="size-4 shrink-0" /><span className="flex-1">Réglages et liste complète</span><ChevronRight aria-hidden="true" className="size-4 shrink-0" />
+        </button>
+      </div>
     </div>
   </div>;
 }

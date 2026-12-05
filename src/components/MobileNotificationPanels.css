@@ -1,0 +1,124 @@
+/* Only the mobile notification center. The desktop drawer and settings
+   retain the existing agency styles from NotificationDrawer.css. */
+.nv-mnotice {
+  --mc-bg: #101a29;
+  --mc-card: #18263a;
+  --mc-tabs: #101d31;
+  --mc-head-start: #142c40;
+  --mc-head-end: #1b2c47;
+  --mc-glow: #1b4755;
+  --mc-ink: #edf4fc;
+  --mc-muted: #b7c8db;
+  --mc-line: #32465d;
+  --mc-active: #27485f;
+  --mc-active-line: #47718c;
+  --mc-alert-chip: #29465e;
+  --mc-alert-ink: #d4edf8;
+  --mc-red-chip: #552f43;
+  --mc-red-ink: #ffc2cf;
+  --mc-update-wash: #392818;
+  --mc-update-line: #72512e;
+  --mc-update-chip: #50351d;
+  --mc-update-ink: #ffd9a1;
+  --mc-apply: #f8bc73;
+  --mc-apply-ink: #36200b;
+  background: var(--mc-bg);
+  color: var(--mc-ink);
+}
+[data-notice-brand="novatour"] .nv-mnotice { --mc-glow: #284573; --mc-head-start: #182c52; }
+[data-notice-brand="immosphera"] .nv-mnotice,
+[data-notice-brand="conseilsfinances"] .nv-mnotice {
+  --mc-glow: #514127; --mc-head-start: #2e2a2b; --mc-head-end: #232b3c;
+}
+.light-mode .nv-mnotice {
+  --mc-bg: #f8fafc;
+  --mc-card: #fff;
+  --mc-tabs: #e7edf4;
+  --mc-head-start: #f3fafb;
+  --mc-head-end: #eaf0fb;
+  --mc-glow: #e0f3f6;
+  --mc-ink: #182a42;
+  --mc-muted: #485c72;
+  --mc-line: #d9e3ed;
+  --mc-active: #ffffff;
+  --mc-active-line: #cad9e7;
+  --mc-alert-chip: #e4f0f6;
+  --mc-alert-ink: #214b64;
+  --mc-red-chip: #fbe2e4;
+  --mc-red-ink: #8b2539;
+  --mc-update-wash: #fff6e8;
+  --mc-update-line: #efcd97;
+  --mc-update-chip: #ffead0;
+  --mc-update-ink: #7a3e08;
+  --mc-apply: #874a0f;
+  --mc-apply-ink: #fff;
+}
+.light-mode [data-notice-brand="novatour"] .nv-mnotice { --mc-glow: #dce8fa; }
+.light-mode [data-notice-brand="immosphera"] .nv-mnotice,
+.light-mode [data-notice-brand="conseilsfinances"] .nv-mnotice {
+  --mc-glow: #fbedd1; --mc-head-start: #fff9ec; --mc-head-end: #f0f2f7;
+}
+.nv-mnotice .nv-notice-muted { color: var(--mc-muted); }
+.nv-mnotice-head {
+  border-color: var(--mc-line);
+  background: radial-gradient(ellipse at 18% 0%, var(--mc-glow), transparent 70%),
+    linear-gradient(130deg, var(--mc-head-start), var(--mc-head-end));
+}
+.nv-mnotice .nv-notice-close {
+  background: var(--mc-active);
+  border-color: var(--mc-active-line);
+  color: var(--mc-ink);
+}
+.nv-mnotice-tabs { background: var(--mc-tabs); padding: 4px; border-radius: 14px; }
+.nv-mnotice-tab {
+  display: flex; align-items: center; justify-content: center; gap: .35rem;
+  min-height: 44px; min-width: 0; border-radius: 11px; padding: 3px;
+  color: var(--mc-muted); font-weight: 750; line-height: 1.15; font-size: .825rem;
+}
+.nv-mnotice-tab[aria-selected="true"] { background: var(--mc-active); color: var(--mc-ink); box-shadow: inset 0 0 0 1px var(--mc-active-line); }
+.nv-mnotice-tab-count, .nv-mnotice-count {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  min-width: 1.25rem; padding: .2rem .32rem; border-radius: 999px;
+  font-size: .7rem; font-weight: 780; line-height: 1; font-variant-numeric: tabular-nums;
+}
+.nv-mnotice-tab-count { background: var(--mc-alert-chip); color: var(--mc-alert-ink); }
+.nv-mnotice-tab-count[data-priority="late"] { background: var(--mc-red-chip); color: var(--mc-red-ink); }
+.nv-mnotice-panel {
+  --panel-wash: var(--mc-active); --panel-chip: var(--mc-alert-chip); --panel-ink: var(--mc-alert-ink); --panel-line: var(--mc-line);
+  background: var(--mc-card); border: 1px solid var(--panel-line); border-radius: 16px; overflow: hidden;
+}
+.nv-mnotice-panel[data-tone="camera"] { --panel-wash: #183735; --panel-chip: #23514a; --panel-ink: #b8f1e4; --panel-line: #315552; }
+.nv-mnotice-panel[data-tone="feedback"] { --panel-wash: #302848; --panel-chip: #453962; --panel-ink: #e0d3fd; --panel-line: #4d4365; }
+.nv-mnotice-panel[data-tone="late"] { --panel-wash: #3b2435; --panel-chip: var(--mc-red-chip); --panel-ink: var(--mc-red-ink); --panel-line: #653d52; }
+.nv-mnotice-panel[data-tone="today"] { --panel-wash: #203750; --panel-chip: #294866; --panel-ink: #c2dfff; --panel-line: #3a5472; }
+.light-mode .nv-mnotice-panel[data-tone="camera"] { --panel-wash: #edf9f7; --panel-chip: #d8f0eb; --panel-ink: #235a54; --panel-line: #d9ebe7; }
+.light-mode .nv-mnotice-panel[data-tone="feedback"] { --panel-wash: #f3f0fc; --panel-chip: #e9e1fa; --panel-ink: #594486; --panel-line: #e7e0f2; }
+.light-mode .nv-mnotice-panel[data-tone="late"] { --panel-wash: #fdf0f2; --panel-line: #f1dce3; }
+.light-mode .nv-mnotice-panel[data-tone="today"] { --panel-wash: #edf5fc; --panel-chip: #dfeafa; --panel-ink: #234e78; --panel-line: #dce7f3; }
+.nv-mnotice-panel-head {
+  display: flex; align-items: center; gap: .55rem; padding: .5rem .65rem;
+  background: var(--panel-wash); color: var(--panel-ink);
+}
+.nv-mnotice-panel-head h3 { flex: 1; min-width: 0; font-size: .9rem; font-weight: 780; }
+.nv-mnotice-count, .nv-mnotice-panel-head .nv-mnotice-symbol { background: var(--panel-chip); }
+.nv-mnotice-symbol {
+  width: 34px; height: 34px; flex-shrink: 0; display: grid; place-items: center; border-radius: 9px;
+}
+.nv-mnotice-entry {
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem; width: 100%; min-height: 54px;
+  padding: .65rem .7rem; text-align: left; color: var(--mc-ink);
+}
+.nv-mnotice-entry + .nv-mnotice-entry { border-top: 1px solid var(--panel-line); }
+.nv-mnotice-entry:hover { background: var(--panel-wash); }
+.nv-mnotice-entry:focus-visible { outline-offset: -3px; }
+.nv-mnotice-late-caption { color: var(--mc-red-ink); }
+.nv-mnotice-update {
+  display: flex; align-items: center; gap: .55rem; padding: .5rem .65rem;
+  border: 1px solid var(--mc-update-line); border-radius: 15px; background: var(--mc-update-wash); color: var(--mc-update-ink);
+}
+.nv-mnotice-update .nv-mnotice-symbol { background: var(--mc-update-chip); }
+.nv-mnotice-update-button {
+  flex-shrink: 0; min-height: 44px; padding: 0 .65rem; border-radius: 9px;
+  font-size: .8rem; font-weight: 800; background: var(--mc-apply); color: var(--mc-apply-ink);
+}
+.nv-mnotice-footer { border-top: 1px solid var(--mc-line); padding-top: .3rem; }
