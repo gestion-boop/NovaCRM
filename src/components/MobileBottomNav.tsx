@@ -109,7 +109,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       {buttons.map(({ label, Icon, action, current, voice }) => <button key={label} type="button" onClick={action} aria-label={label} aria-current={current ? 'page' : undefined}
         className="mx-auto flex h-12 w-full max-w-[74px] flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-bold focus-visible:outline focus-visible:outline-2 active:scale-95"
         style={{ color: palette.ink, outlineColor: palette.accent }}>
-        {voice ? <span className="grid size-9 place-items-center rounded-xl text-white" style={{ backgroundColor: palette.ink }}><Icon className="size-5" aria-hidden="true" /></span> :
+        {voice ? <span className="grid size-9 place-items-center rounded-xl" style={{ backgroundColor: palette.ink, color: '#fff' }}><Icon className="size-5" aria-hidden="true" /></span> :
           <><span className="grid h-6 w-9 place-items-center rounded-lg" style={{ backgroundColor: current ? palette.active : 'transparent' }}><Icon aria-hidden="true" className="size-[18px]" strokeWidth={current ? 2.4 : 2} /></span><span>{label}</span></>}
       </button>)}
     </nav>;

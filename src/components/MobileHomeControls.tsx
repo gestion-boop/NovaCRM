@@ -42,8 +42,8 @@ export function MobileHomeShortcutBar({ palette, unreadChat, unreadMail, agendaS
         className="relative grid h-14 min-w-0 place-items-center rounded-2xl border transition active:scale-[.96] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
         style={{ color: palette.ink, backgroundColor: bell ? palette.active : palette.surface, borderColor: palette.border, outlineColor: palette.accent }}>
         <span className="relative grid size-8 place-items-center"><Icon aria-hidden="true" className="size-[23px]" strokeWidth={2} />
-          {count > 0 && <span aria-hidden="true" className="absolute -right-2 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full px-0.5 text-[10px] font-black text-white"
-            style={{ backgroundColor: bell ? palette.ink : '#b91c3c', boxShadow: `0 0 0 2px ${bell ? palette.active : palette.surface}` }}>{count > 9 ? '9+' : count}</span>}
+          {count > 0 && <span aria-hidden="true" className="absolute -right-2 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full px-0.5 text-[10px] font-black"
+            style={{ color: '#fff', backgroundColor: bell ? palette.ink : '#b91c3c', boxShadow: `0 0 0 2px ${bell ? palette.active : palette.surface}` }}>{count > 9 ? '9+' : count}</span>}
           {id === 'agenda' && agendaSignal && <span aria-hidden="true" className="absolute -right-1 -top-0.5 size-2.5 rounded-full bg-[#b91c3c]" style={{ boxShadow: `0 0 0 2px ${palette.surface}` }} />}
           {bell && updatePending && <span aria-hidden="true" className="absolute -left-2 -top-1 size-2.5 rounded-full bg-[#c96609]" style={{ boxShadow: `0 0 0 2px ${palette.active}` }} />}
         </span>
