@@ -6320,10 +6320,10 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                             {/* L'aplat doré plein transformait un long message
                                 en bloc jaune. Le doré reste le liseré ; la
                                 largeur ne change pas. */}
-                            <div className={`px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${isEditing ? 'w-full' : ''} ${
+                            <div className={`px-3.5 py-2 rounded-[22px] text-sm leading-relaxed ${isEditing ? 'w-full' : ''} ${
                               mine
-                                ? 'bg-gradient-to-br from-[#F7BC5F]/35 via-[#E5A642]/25 to-[#F7BC5F]/20 border border-[#F7BC5F]/60 text-white rounded-br-md shadow-[0_4px_16px_rgba(247,188,95,0.15)]'
-                                : 'bg-[#081e22]/90 border border-teal-500/25 text-slate-100 rounded-bl-md shadow-sm backdrop-blur-md'
+                                ? 'bg-gradient-to-br from-[#F7BC5F]/40 via-[#E5A642]/28 to-[#C9992B]/22 ring-1 ring-[#F7BC5F]/45 text-white rounded-br-[6px] shadow-[0_8px_22px_-8px_rgba(247,188,95,0.45)]'
+                                : 'bg-white/[0.07] ring-1 ring-white/10 text-slate-100 rounded-bl-[6px] shadow-[0_8px_22px_-10px_rgba(0,0,0,0.6)] backdrop-blur-md'
                             }`}>
                               {!mine && <p className="text-[10px] font-bold text-[#F7BC5F] mb-0.5">{author?.displayName || 'Utilisateur'}</p>}
 
@@ -7324,10 +7324,10 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                       <div className={`flex items-end gap-1.5 ${isEditing ? 'w-full max-w-full' : 'max-w-[92%] sm:max-w-[70%]'} ${mine ? 'flex-row-reverse' : ''}`} {...gestesMessage(m.id)}>
                       {/* Même bulle que les conversations directes : liseré
                           doré, plus d'aplat jaune sur les longs messages. */}
-                      <div className={`px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${isEditing ? 'w-full' : ''} ${
+                      <div className={`px-3.5 py-2 rounded-[22px] text-sm leading-relaxed ${isEditing ? 'w-full' : ''} ${
                         mine
-                          ? 'bg-gradient-to-br from-[#F7BC5F]/35 via-[#E5A642]/25 to-[#F7BC5F]/20 border border-[#F7BC5F]/60 text-white rounded-br-md shadow-[0_4px_16px_rgba(247,188,95,0.15)]'
-                          : 'bg-[#081e22]/90 border border-teal-500/25 text-slate-100 rounded-bl-md shadow-sm backdrop-blur-md'
+                          ? 'bg-gradient-to-br from-[#F7BC5F]/40 via-[#E5A642]/28 to-[#C9992B]/22 ring-1 ring-[#F7BC5F]/45 text-white rounded-br-[6px] shadow-[0_8px_22px_-8px_rgba(247,188,95,0.45)]'
+                          : 'bg-white/[0.07] ring-1 ring-white/10 text-slate-100 rounded-bl-[6px] shadow-[0_8px_22px_-10px_rgba(0,0,0,0.6)] backdrop-blur-md'
                       }`}>
                         {!mine && (
                           <p className="text-[10px] font-bold text-[#F7BC5F] mb-0.5">{m.data?.sender_name || 'Collaborateur'}</p>
