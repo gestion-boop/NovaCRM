@@ -1971,7 +1971,7 @@ function App() {
 
       {/* Même navigation sur les écrans principaux ; les vues immersives
           (fiche, chat et Nova) gardent leur retour intégré. */}
-      {isMobile && !selectedClientProfileId && currentNav !== 'chat' && !novaOpen && !novaPopupOpen && (
+      {isMobile && !selectedClientProfileId && currentNav !== 'chat' && currentNav !== 'clients' && !novaOpen && !novaPopupOpen && (
         <MobileBottomNav
           isDarkMode={isDarkMode}
           currentNav={currentNav}
