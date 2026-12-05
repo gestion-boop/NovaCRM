@@ -84,9 +84,9 @@ const LinkButton = ({ children, onClick }: { children: ReactNode; onClick: () =>
 );
 
 export default function MobileNotificationsCenter({
-  tasks, tasksLoading, tasksError, notices, loadingNotices, onClose, onOpenTask, onNavigate, onSettings, updatePending, onApplyUpdate,
+  tasks, tasksLoading, tasksError, notices, alertCards, loadingNotices, onClose, onOpenTask, onNavigate, onSettings, updatePending, onApplyUpdate,
 }: MobileCenterActions & {
-  notices: CenterNotice[]; loadingNotices: boolean; onNavigate: (nav: string) => void; onSettings: () => void; updatePending: boolean; onApplyUpdate: () => void;
+  notices: CenterNotice[]; /** Cartes colorées d'avant (une par alerte) : remplacent les blocs groupés. */ alertCards?: ReactNode[]; loadingNotices: boolean; onNavigate: (nav: string) => void; onSettings: () => void; updatePending: boolean; onApplyUpdate: () => void;
 }) {
   const [tab, setTab] = useState<Tab>('alerts');
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -156,7 +156,9 @@ export default function MobileNotificationsCenter({
           <strong className="min-w-0 flex-1 text-[13px] leading-snug">Mise à jour disponible</strong>
           <button type="button" aria-label="Appliquer la mise à jour" onClick={onApplyUpdate} className={`nv-mnotice-update-button ${focus}`}>Appliquer</button>
         </div>}
-        {loadingNotices ? <Empty>Chargement des alertes…</Empty> : notices.length
+        {loadingNotices ? <Empty>Chargement des alertes…</Empty> : alertCards && notices.length
+          ? <div className="space-y-3">{alertCards}</div>
+          : notices.length
           ? NOTICE_GROUPS.map(({ id, label, Icon }) => groupedNotices[id].length > 0 &&
             <Panel key={id} label={label} tone={id} count={groupedNotices[id].length} icon={<Icon className="size-[18px]" />}>
               {groupedNotices[id].map(noticeRow)}

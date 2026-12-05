@@ -887,6 +887,7 @@ export const NotificationsView: React.FC<
       onApplyUpdate={handleApplyUpdate}
       onSettings={() => setMobileSettings(true)}
       onNavigate={onNavigate}
+      alertCards={notifications.filter((item) => showInMobileHomeBell(item.rawType)).map((item) => renderNotificationRow(item))}
       notices={notifications.filter((item) => showInMobileHomeBell(item.rawType)).map((item) => ({
         id: item.id,
         rawType: item.rawType,
@@ -1144,7 +1145,7 @@ export const NotificationsView: React.FC<
         Icon: BellRing,
       };
     }
-    if (notification.type === 'chat' || notification.rawType.includes('chat') || notification.rawType.includes('message')) {
+    if (notification.rawType !== 'carte_visite_contact' && (notification.type === 'chat' || notification.rawType.includes('chat') || notification.rawType.includes('message'))) {
       return {
         cardBorder: 'border-sky-500/45 hover:border-sky-400/80',
         cardBg: 'bg-gradient-to-r from-sky-950/45 via-[#081e2b]/90 to-[#071317]/95',
