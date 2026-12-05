@@ -9,10 +9,14 @@ const THEMES: Record<string, Palette> = {
   conseilsfinances: { ...GOLD, accent: '#a27424', border: '#e6cea0' },
 };
 
-export function mobileHomePalette(name?: string, slug?: string): Palette {
+export function mobileHomeBrand(name?: string, slug?: string) {
   const match = [name, slug].map((value) => (value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, ''));
   const id = Object.keys(THEMES).find((key) => match.some((value) => value === key || value.startsWith(key)));
-  return id ? THEMES[id] : GOLD;
+  return id ?? 'conseilsfinances';
+}
+
+export function mobileHomePalette(name?: string, slug?: string): Palette {
+  return THEMES[mobileHomeBrand(name, slug)] ?? GOLD;
 }
 
 type Props = {

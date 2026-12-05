@@ -3,6 +3,7 @@ import { Bell, ChevronRight, ClipboardList, Download, Settings, X } from 'lucide
 import type { Task } from '@/types';
 import { localReminderDay, reminderDate, reminderStatus } from '@/lib/rappelsNavigation';
 import type { GoogleCalendarEvent } from '@/lib/workspace';
+import './NotificationDrawer.css';
 
 export type NotificationAgendaFocus = { id?: string; date: string };
 export type CenterNotice = { id: string; title: string; description: string; open: () => void };
@@ -12,7 +13,7 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 const dateLabel = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
 const hourLabel = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
-const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087468]';
+const focus = 'nv-notice-focus';
 
 export interface MobileCenterActions {
   tasks: Task[];
@@ -50,19 +51,19 @@ export function upcomingNotificationEvents(events: GoogleCalendarEvent[], now: D
 }
 
 function Row({ title, subtitle, icon, overdue, onClick }: { title: string; subtitle?: string; icon: ReactNode; overdue?: boolean; onClick: () => void }) {
-  return <button type="button" onClick={onClick} className={`grid w-full min-w-0 grid-cols-[2rem_minmax(0,1fr)_1rem] items-center gap-2.5 rounded-2xl border px-3 py-3 text-left ${overdue ? 'border-[#f2a9b5] bg-[#fff0f2] text-[#881d36] hover:border-[#bd3958]' : 'border-[#d1dee4] bg-white text-[#122a3a] hover:border-[#79b5b1]'} ${focus}`}>
-    <span aria-hidden="true" className={`grid size-8 place-items-center rounded-lg border ${overdue ? 'border-[#f3b4be] bg-[#ffe0e6] text-[#9f2040]' : 'border-[#d6e8ed] bg-[#edf6f8] text-[#185d69]'}`}>{icon}</span>
+  return <button type="button" onClick={onClick} className={`grid w-full min-w-0 grid-cols-[2rem_minmax(0,1fr)_1rem] items-center gap-2.5 rounded-2xl border px-3 py-3 text-left ${overdue ? 'nv-notice-late' : 'nv-notice-card'} ${focus}`}>
+    <span aria-hidden="true" className={`grid size-8 place-items-center rounded-lg border ${overdue ? 'nv-notice-late' : 'nv-notice-icon'}`}>{icon}</span>
     <span className="min-w-0 break-words">
       <span className="block text-[15px] font-bold leading-snug">{title}</span>
-      {subtitle && <span className={`mt-0.5 block whitespace-pre-line text-sm leading-snug ${overdue ? 'font-semibold text-[#a51f40]' : 'text-[#425a68]'}`}>{subtitle}</span>}
+      {subtitle && <span className={`mt-0.5 block whitespace-pre-line text-sm leading-snug ${overdue ? 'font-semibold nv-notice-late-ink' : 'nv-notice-muted'}`}>{subtitle}</span>}
     </span>
-    <ChevronRight className="size-4 text-[#425a68]" aria-hidden="true" />
+    <ChevronRight className={`size-4 ${overdue ? 'nv-notice-late-ink' : 'nv-notice-muted'}`} aria-hidden="true" />
   </button>;
 }
 
-const Empty = ({ children }: { children: ReactNode }) => <p role="status" className="rounded-2xl border border-[#d1dee4] bg-white p-4 text-sm leading-relaxed text-[#425a68]">{children}</p>;
+const Empty = ({ children }: { children: ReactNode }) => <p role="status" className="rounded-2xl border nv-notice-card p-4 text-sm leading-relaxed">{children}</p>;
 const LinkButton = ({ children, onClick }: { children: ReactNode; onClick: () => void }) => (
-  <button type="button" className={`min-h-11 w-full rounded-xl border border-[#88a9ad] px-3 text-sm font-bold text-[#124f59] hover:bg-[#e1eff0] ${focus}`} onClick={onClick}>{children}</button>
+  <button type="button" className={`min-h-11 w-full rounded-xl border nv-notice-action px-3 text-sm font-bold ${focus}`} onClick={onClick}>{children}</button>
 );
 
 export default function MobileNotificationsCenter({
@@ -101,12 +102,12 @@ export default function MobileNotificationsCenter({
   };
   const noticeRow = (notice: CenterNotice) => <Row key={notice.id} title={notice.title} subtitle={notice.description} icon={<Bell className="size-[18px]" />} onClick={notice.open} />;
 
-  return <div className="flex h-full flex-col overflow-hidden bg-[#eff7fa] text-[#122a3a]">
-    <header className="shrink-0 border-b border-[#d1dee4] bg-[#f7fbfd] px-4 pt-2">
-      <span aria-hidden="true" className="mx-auto block h-1 w-10 rounded-full bg-[#aabec8]" />
+  return <div className="flex h-full flex-col overflow-hidden nv-notice-sheet">
+    <div className="nv-notice-header shrink-0 border-b px-4 pt-2">
+      <span aria-hidden="true" className="mx-auto block h-1 w-10 rounded-full bg-[var(--notice-line)]" />
       <div className="my-1 flex items-center justify-between gap-2">
-        <h2 id="mobile-notifications-title" className="text-[26px] font-extrabold leading-tight tracking-tight">Notifications</h2>
-        <button ref={closeRef} type="button" aria-label="Fermer les notifications" className={`grid size-11 shrink-0 place-items-center rounded-xl text-[#122a3a] hover:bg-[#e7f2f5] ${focus}`} onClick={onClose}><X aria-hidden="true" className="size-5" /></button>
+        <h2 id="mobile-notifications-title" className="min-w-0 truncate text-[23px] font-extrabold leading-tight tracking-tight">Notifications</h2>
+        <button ref={closeRef} type="button" aria-label="Fermer les notifications" className={`nv-notice-close nv-notice-mobile-close-inset grid place-items-center rounded-xl ${focus}`} onClick={onClose}><X aria-hidden="true" className="size-5" strokeWidth={2.5} /></button>
       </div>
       {updatePending && (
         <button type="button" onClick={onApplyUpdate}
@@ -118,15 +119,15 @@ export default function MobileNotificationsCenter({
       <div role="tablist" aria-label="Catégories de notifications" className="grid grid-cols-2 gap-1">
         {TABS.map(({ id, label }, i) => <button key={id} ref={(el) => { tabsRef.current[i] = el; }} type="button" id={`mobile-notice-tab-${id}`} role="tab" aria-selected={tab === id} aria-controls={`mobile-notice-panel-${id}`} tabIndex={tab === id ? 0 : -1}
           onClick={() => setTab(id)} onKeyDown={(e) => onTabKeys(e, i)}
-          className={`min-h-11 rounded-t-xl border-b-[3px] px-1 text-[14px] font-bold ${tab === id ? 'border-[#087468] bg-[#d6eeee] text-[#104e52]' : 'border-transparent text-[#334f60] hover:bg-[#e6f0f3]'} ${focus}`}>{label}</button>)}
+          className={`min-h-11 rounded-t-xl border-b-[3px] px-1 text-[14px] font-bold nv-notice-tab ${focus}`}>{label}</button>)}
       </div>
-    </header>
+    </div>
 
     <div key={tab} role="tabpanel" tabIndex={0} id={`mobile-notice-panel-${tab}`} aria-labelledby={`mobile-notice-tab-${tab}`} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
       {tab === 'actions' && <>
         {tasksLoading ? <Empty>Chargement des rappels…</Empty> : tasksError ? <Empty>Les rappels n’ont pas pu être chargés.</Empty> : !groups.overdue.length && !groups.today.length ? <Empty>Aucun rappel en retard ni à traiter aujourd’hui.</Empty> : null}
         {groups.overdue.length > 0 && <section className="space-y-2" aria-label="Rappels en retard">
-          <h3 className="flex items-center gap-2 text-base font-extrabold text-[#a51f40]"><span aria-hidden="true" className="size-2 rounded-full bg-[#a51f40]" />En retard <span className="rounded-full bg-[#ffe0e6] px-2 text-sm tabular-nums">{groups.overdue.length}</span></h3>
+          <h3 className="flex items-center gap-2 text-base font-extrabold nv-notice-late-ink"><span aria-hidden="true" className="size-2 rounded-full nv-notice-late-dot" />En retard <span className="rounded-full nv-notice-late px-2 text-sm tabular-nums">{groups.overdue.length}</span></h3>
           {groups.overdue.slice(0, 12).map((task) => taskRow(task, true))}
         </section>}
         {groups.today.length > 0 && <section className="space-y-2" aria-label="Rappels du jour">
@@ -139,7 +140,7 @@ export default function MobileNotificationsCenter({
           ? <section className="space-y-2" aria-label="Alertes du CRM">{notices.map(noticeRow)}</section>
           : <Empty>Aucune alerte CRM non lue.</Empty>
       )}
-      <button type="button" className={`flex min-h-10 items-center gap-2 rounded-lg text-sm font-semibold text-[#425a68] ${focus}`} onClick={onSettings}><Settings aria-hidden="true" className="size-4" />Réglages et liste complète</button>
+      <button type="button" className={`flex min-h-10 items-center gap-2 rounded-lg text-sm font-semibold nv-notice-muted ${focus}`} onClick={onSettings}><Settings aria-hidden="true" className="size-4" />Réglages et liste complète</button>
     </div>
   </div>;
 }

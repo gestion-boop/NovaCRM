@@ -11,6 +11,7 @@ import { useTasks } from '@/hooks/useTasks';
 import { countTodayAndOverdueTasks } from '@/lib/taskUtils';
 import { reminderStatus } from '@/lib/rappelsNavigation';
 import type { NotificationAgendaFocus } from '@/components/MobileNotificationsCenter';
+import { mobileHomeBrand } from '@/components/MobileHomeControls';
 import { updateCssAccentVars, updateCssCalendarAccentVars } from '@/utils/theme';
 import { cibleDepuisLien } from '@/lib/lienNotification';
 import type { RappelsReturnState } from '@/components/RappelsView';
@@ -1770,6 +1771,7 @@ function App() {
               />
               <motion.aside
                 key="notifications-drawer"
+                data-notice-brand={mobileHomeBrand(activeAgency?.name, (activeAgency as { slug?: string } | null)?.slug)}
                 initial={isMobile ? { y: '100%' } : { x: '100%', opacity: 0.3 }}
                 animate={isMobile ? { y: 0 } : { x: 0, opacity: 1 }}
                 exit={isMobile ? { y: '100%' } : { x: '100%', opacity: 0.3 }}
@@ -1787,7 +1789,7 @@ function App() {
                   }
                 }}
                 className={isMobile
-                  ? 'fixed inset-x-0 bottom-0 z-[80] flex flex-col overflow-hidden rounded-t-[26px] bg-[#eff7fa] shadow-2xl'
+                  ? 'fixed inset-x-0 bottom-0 z-[80] flex flex-col overflow-hidden rounded-t-[26px] nv-notice-sheet shadow-2xl'
                   : 'fixed right-3 sm:right-4 top-3 sm:top-4 bottom-3 sm:bottom-4 z-[80] w-[calc(100%-1.5rem)] sm:w-[440px] lg:w-[480px] bg-[#071317]/95 backdrop-blur-2xl border border-teal-500/25 rounded-3xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85),0_0_30px_rgba(247,188,95,0.1)] flex flex-col overflow-hidden will-change-transform'}
                 style={isMobile ? { top: 'max(15dvh, calc(1rem + env(safe-area-inset-top, 0px)))' } : {
                   top: 'calc(0.75rem + env(safe-area-inset-top, 0px))',
@@ -1809,10 +1811,11 @@ function App() {
               <button
                 type="button"
                 onClick={() => setNotificationsPanelOpen(false)}
-                className="w-8 h-8 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center transition-colors shrink-0"
+                className="nv-notice-close nv-notice-focus nv-notice-narrow-close-inset grid place-items-center rounded-xl transition-colors"
+                aria-label="Fermer les notifications"
                 title="Fermer"
               >
-                <X className="w-4.5 h-4.5" />
+                <X aria-hidden="true" className="size-5" strokeWidth={2.5} />
               </button>
             </div>
             </>}
