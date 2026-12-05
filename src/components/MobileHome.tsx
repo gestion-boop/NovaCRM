@@ -917,7 +917,7 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
           )}
         </div>
         <div className="flex min-w-0 items-center gap-2">
-          <p className="text-xs text-slate-400 capitalize">{dateLabel}</p>
+          <p className="text-xs text-slate-300 capitalize">{dateLabel}</p>
           {weather && (
             <span
               title={weatherMeta(weather.code).label}
@@ -937,7 +937,7 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
       {/* Mes espaces */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between px-1">
-          <h2 className="text-[11px] font-black uppercase tracking-wider text-teal-300/70">Mes espaces</h2>
+          <h2 className="text-[11px] font-black uppercase tracking-wider text-teal-300">Mes espaces</h2>
           {editMode && (
             <div className="flex items-center gap-2">
               {/* Ticket #48 (suivi #43) : la tuile "Ajouter" en bas de la
