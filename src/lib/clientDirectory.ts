@@ -32,3 +32,20 @@ export function clientNextAction(reminders: readonly DirectoryReminder[], now = 
 export function normalizeDirectorySearch(value: string) {
   return value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('fr').trim();
 }
+
+export const CLIENT_PRIORITY_GROUPS = [
+  { id: 'overdue', label: 'En retard' },
+  { id: 'today', label: 'Aujourd’hui' },
+  { id: 'other', label: 'Autres clients' },
+] as const;
+
+export function groupClientPriorities<T extends { id: string; archived_at?: string | null }>(
+  clients: readonly T[], nextActions: ReadonlyMap<string, ReturnType<typeof clientNextAction>>,
+) {
+  const groups = { overdue: [] as T[], today: [] as T[], other: [] as T[] };
+  for (const client of clients) {
+    const tone = client.archived_at ? null : nextActions.get(client.id)?.tone;
+    groups[tone === 'overdue' || tone === 'today' ? tone : 'other'].push(client);
+  }
+  return groups;
+}

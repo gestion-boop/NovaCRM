@@ -133,3 +133,88 @@
   .cd-pills button { padding-inline: 7px; }
 }
 @media (prefers-reduced-motion: reduce) { .cd-header button, .cd-client, .cd-more { transition: none; } }
+
+/* Vue par priorité : uniquement l’annuaire mobile. */
+.cd-mobile-priority {
+  --p-head: #16283d; --p-glow: #1d4b59; --p-card: #18273a; --p-ink: #edf4fc; --p-soft: #bacce1;
+  --p-accent: #a0e3ee; --p-accent-ink: #12333c; --p-line: #3a526a; --p-chip: #29455b; --p-search: #102036;
+  --p-late: #ffc2cc; --p-late-bg: #392637; --p-late-line: #684555;
+  --p-today: #cde7ff; --p-today-bg: #203750; --p-today-line: #3a5872;
+  --p-other: #ccdaeb; --p-other-bg: #223247;
+}
+.cd-mobile-priority[data-client-brand="novatour"] { --p-glow: #294776; --p-accent: #bad8ff; }
+.cd-mobile-priority:is([data-client-brand="immosphera"], [data-client-brand="conseilsfinances"]) {
+  --p-head: #272728; --p-glow: #524124; --p-accent: #f5d399; --p-accent-ink: #392b0d;
+}
+.light-mode .cd-mobile-priority {
+  --p-head: #f5f8fc; --p-glow: #dceff5; --p-card: #fff; --p-ink: #162b43; --p-soft: #455d75;
+  --p-accent: #18536b; --p-accent-ink: #fff; --p-line: #cad9e8; --p-chip: #e3eef7; --p-search: #fff;
+  --p-late: #8e213a; --p-late-bg: #fcebf0; --p-late-line: #edcad5;
+  --p-today: #1c517a; --p-today-bg: #e9f4fc; --p-today-line: #cedff0;
+  --p-other: #354e67; --p-other-bg: #edf2f8;
+}
+.light-mode .cd-mobile-priority[data-client-brand="novatour"] { --p-glow: #e2ebff; --p-accent: #254e90; }
+.light-mode .cd-mobile-priority:is([data-client-brand="immosphera"], [data-client-brand="conseilsfinances"]) {
+  --p-head: #fcf8ee; --p-glow: #fae9c7; --p-accent: #6b4818;
+}
+.cd-mobile-priority .cd-header {
+  --cd-text: var(--p-ink); --cd-soft: var(--p-soft); --cd-gold: var(--p-accent);
+  --cd-border: var(--p-line); --cd-hover: var(--p-chip); --cd-surface: var(--p-search); --cd-danger: var(--p-late); --cd-danger-bg: var(--p-late-bg);
+  padding: 12px; background: radial-gradient(ellipse at 12% 0%, var(--p-glow), transparent 80%), var(--p-head);
+}
+.cd-mobile-priority .cd-top h1 { font-size: clamp(24px, 7vw, 32px); }
+.cd-mobile-priority .cd-create { min-height: 44px; background: var(--p-accent); color: var(--p-accent-ink); }
+.cd-mobile-priority .cd-priority-searchline { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; }
+.cd-mobile-priority .cd-search { min-height: 44px; min-width: 0; }
+.cd-priority-filter {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-height: 44px; padding: 0 8px; border: 1px solid var(--p-line); border-radius: 9px;
+  color: var(--p-ink); background: var(--p-chip); font-size: 13px; font-weight: 720;
+}
+.cd-priority-filter svg { flex: none; }
+.cd-priority-filter[aria-expanded="true"] { border-color: var(--p-accent); }
+.cd-mobile-priority .cd-filters[hidden] { display: none; }
+.cd-mobile-priority .cd-priority-scope { margin-top: 8px; gap: 5px; }
+.cd-mobile-priority .cd-pills button { min-height: 36px; }
+.cd-mobile-priority .cd-priority-scope button[data-tone="overdue"] { margin-left: auto; background-color: var(--p-late-bg); }
+.cd-priority-meta {
+  display: flex; justify-content: space-between; gap: 7px; color: var(--p-soft); font-size: 13px; font-weight: 650;
+}
+.cd-mobile-priority > .cd-priority-meta { margin-block: 9px 0; padding-inline: 3px; }
+.cd-priority-meta > span:last-child { display: flex; align-items: center; gap: 5px; color: var(--p-accent); }
+.cd-mobile-priority > .cd-priority-group { margin-block: 8px 0; }
+.cd-priority-group {
+  --group-ink: var(--p-other); --group-bg: var(--p-other-bg); --group-line: var(--p-line);
+  padding: 4px; background: var(--group-bg); border: 1px solid var(--group-line); border-radius: 14px; color: var(--p-ink);
+}
+.cd-priority-group[data-priority="overdue"] { --group-ink: var(--p-late); --group-bg: var(--p-late-bg); --group-line: var(--p-late-line); }
+.cd-priority-group[data-priority="today"] { --group-ink: var(--p-today); --group-bg: var(--p-today-bg); --group-line: var(--p-today-line); }
+.cd-priority-group-title { display: flex; align-items: center; gap: 6px; padding: 3px 6px 6px; color: var(--group-ink); }
+.cd-priority-group-title h2 { flex: 1; font-size: 13px; font-weight: 780; }
+.cd-priority-count { min-width: 20px; padding: 2px 6px; border-radius: 99px; font-size: 11px; line-height: 1.15; text-align: center; background: color-mix(in srgb,var(--group-line,var(--p-line)) 65%,transparent); }
+.cd-priority-group ul { display: grid; gap: 5px; }
+.cd-priority-group .cd-priority-row {
+  display: grid; grid-template-columns: minmax(0,1fr) 44px; align-items: center; gap: 2px 6px;
+  background: var(--p-card); padding: 4px 7px 7px; border: 0; border-radius: 10px;
+}
+.cd-priority-row .cd-person { grid-area: 1 / 1; }
+.cd-priority-row .cd-more { grid-area: 1 / 2; width: 44px; height: 44px; border: 0; color: var(--p-soft); }
+.cd-priority-row .cd-avatar { background: var(--p-chip); color: var(--p-accent); border-color: var(--p-line); }
+.cd-priority-row .cd-client-name svg { display: none; }
+.cd-priority-row :is(.cd-secondary,.cd-priority-context) { color: var(--p-soft); font-size: 12px; line-height: 1.25; overflow-wrap: anywhere; }
+.cd-priority-row .cd-priority-extra { grid-column: 1/-1; margin-left: 40px; display: flex; flex-wrap: wrap; gap: 4px; }
+.cd-priority-row .cd-tag { background: var(--p-chip); border-color: var(--p-line); color: var(--p-ink); }
+.cd-priority-next {
+  grid-column: 1/-1; min-height: 18px; margin-left: 40px;
+  display: flex; align-items: flex-start; gap: 5px; font-size: 12px; font-weight: 660; line-height: 1.3;
+}
+.cd-priority-next svg { flex: none; color: var(--p-soft); }
+.cd-priority-action { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cd-priority-due { flex-shrink: 0; color: var(--p-soft); font-size: 11px; text-align: right; }
+.cd-priority-next[data-tone="overdue"] :is(svg,.cd-priority-due) { color: var(--p-late); }
+.cd-priority-next[data-tone="today"] :is(svg,.cd-priority-due) { color: var(--p-today); }
+.cd-priority-row button:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 2px; }
+@media (max-width: 360px) {
+  .cd-priority-next { margin-left: 1px; }
+  .cd-mobile-priority .cd-pills button { padding-inline: 6px; }
+}
