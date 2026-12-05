@@ -100,19 +100,19 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   // Ce nouveau dock ne change ni les raccourcis des sous-vues ni les gestes iOS.
   if (currentNav === 'accueil') {
     const buttons = [
-      { label: 'Accueil', Icon: Home, action: () => onNavigate('accueil'), current: true },
-      { label: 'Clients', Icon: Users, action: () => onNavigate('clients') },
-      { label: 'Dicter à Nova', Icon: MicOff, action: onOpenDictation, voice: true },
-      { label: 'Pipeline', Icon: Columns3, action: () => onNavigate('pipeline') },
-      { label: 'Menu', Icon: Menu, action: onOpenMobileMenu || (() => onNavigate('parametres')) },
+      { label: 'Accueil', Icon: Home, iconColor: palette.icons.blue, action: () => onNavigate('accueil'), current: true },
+      { label: 'Clients', Icon: Users, iconColor: palette.icons.teal, action: () => onNavigate('clients') },
+      { label: 'Dicter à Nova', Icon: MicOff, iconColor: palette.icons.mic, action: onOpenDictation, voice: true },
+      { label: 'Pipeline', Icon: Columns3, iconColor: palette.icons.purple, action: () => onNavigate('pipeline') },
+      { label: 'Menu', Icon: Menu, iconColor: palette.icons.neutral, action: onOpenMobileMenu || (() => onNavigate('parametres')) },
     ];
     return <nav data-barre-bas aria-label="Navigation principale" className={`${modaleOuverte ? 'invisible opacity-0 ' : ''}md:hidden fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t px-1 pt-1.5 pb-[calc(.35rem+env(safe-area-inset-bottom,0px))]`}
       style={{ backgroundColor: palette.surface, borderColor: palette.border, color: palette.ink }}>
-      {buttons.map(({ label, Icon, action, current, voice }) => <button key={label} type="button" onClick={action} aria-label={label} aria-current={current ? 'page' : undefined}
+      {buttons.map(({ label, Icon, action, current, voice, iconColor }) => <button key={label} type="button" onClick={action} aria-label={label} aria-current={current ? 'page' : undefined}
         className="mx-auto flex h-12 w-full max-w-[74px] flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-bold focus-visible:outline focus-visible:outline-2 active:scale-95"
         style={{ color: palette.ink, outlineColor: palette.accent }}>
-        {voice ? <span className="grid size-9 place-items-center rounded-xl" style={{ backgroundColor: palette.fill ?? palette.ink, color: palette.onFill ?? '#fff' }}><Icon className="size-5" aria-hidden="true" /></span> :
-          <><span className="grid h-6 w-9 place-items-center rounded-lg" style={{ backgroundColor: current ? palette.active : 'transparent' }}><Icon aria-hidden="true" className="size-[18px]" strokeWidth={current ? 2.4 : 2} /></span><span>{label}</span></>}
+        {voice ? <span className="grid size-9 place-items-center rounded-xl" style={{ backgroundColor: palette.fill ?? palette.ink, color: palette.onFill ?? '#fff' }}><Icon className="size-5" aria-hidden="true" style={{ color: iconColor }} /></span> :
+          <><span className="grid h-6 w-9 place-items-center rounded-lg" style={{ backgroundColor: current ? palette.active : 'transparent' }}><Icon aria-hidden="true" className="size-[18px]" strokeWidth={current ? 2.4 : 2} style={{ color: iconColor }} /></span><span>{label}</span></>}
       </button>)}
     </nav>;
   }

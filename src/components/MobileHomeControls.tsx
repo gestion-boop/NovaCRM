@@ -23,13 +23,20 @@ const DARK_THEMES: Record<string, Palette> = {
   conseilsfinances: DARK_GOLD,
 };
 
-export function mobileHomePalette(name?: string, slug?: string, dark = false): Palette {
+// Les couleurs de repérage restent stables d'une entité à l'autre.
+const HOME_ICON_INK = {
+  light: { blue: '#1d4ed8', purple: '#6d28a3', teal: '#0f6c59', neutral: '#536174', alert: '#b91c3c', update: '#9a4500', mic: '#b2fff3' },
+  dark: { blue: '#93c5fd', purple: '#d5b6ff', teal: '#72e3c3', neutral: '#becddd', alert: '#ff9cab', update: '#ffb368', mic: '#003a32' },
+} as const;
+
+export function mobileHomePalette(name?: string, slug?: string, dark = false) {
   const brand = mobileHomeBrand(name, slug);
-  return dark ? (DARK_THEMES[brand] ?? DARK_GOLD) : (THEMES[brand] ?? GOLD);
+  const surfaces = dark ? (DARK_THEMES[brand] ?? DARK_GOLD) : (THEMES[brand] ?? GOLD);
+  return { ...surfaces, icons: HOME_ICON_INK[dark ? 'dark' : 'light'] };
 }
 
 type Props = {
-  palette: Palette;
+  palette: ReturnType<typeof mobileHomePalette>;
   unreadChat: number;
   unreadMail: number;
   agendaSignal: string;
@@ -41,14 +48,16 @@ type Props = {
 
 export function MobileHomeShortcutBar({ palette, unreadChat, unreadMail, agendaSignal, unreadAlerts, updatePending, onNavigate, onOpenNotifications }: Props) {
   const items = [
-    { id: 'chat', label: 'Chat', Icon: MessageSquare, count: unreadChat, detail: unreadChat ? `${unreadChat} non lu(s)` : '' },
-    { id: 'mail-unread', label: 'Mails', Icon: Mail, count: unreadMail, detail: unreadMail ? `${unreadMail} non lu(s)` : '' },
-    { id: 'agenda', label: 'Agenda', Icon: Calendar, count: 0, detail: agendaSignal },
-    { id: 'notifications', label: 'Notifications', Icon: Bell, count: unreadAlerts, detail: [unreadAlerts > 0 ? `${unreadAlerts} alerte(s) non lue(s)` : '', updatePending ? 'Mise à jour disponible' : ''].filter(Boolean).join(' · ') },
+    { id: 'chat', tone: 'blue' as const, label: 'Chat', Icon: MessageSquare, count: unreadChat, detail: unreadChat ? `${unreadChat} non lu(s)` : '' },
+    { id: 'mail-unread', tone: 'purple' as const, label: 'Mails', Icon: Mail, count: unreadMail, detail: unreadMail ? `${unreadMail} non lu(s)` : '' },
+    { id: 'agenda', tone: 'teal' as const, label: 'Agenda', Icon: Calendar, count: 0, detail: agendaSignal },
+    { id: 'notifications', tone: 'neutral' as const, label: 'Notifications', Icon: Bell, count: unreadAlerts, detail: [unreadAlerts > 0 ? `${unreadAlerts} alerte(s) non lue(s)` : '', updatePending ? 'Mise à jour disponible' : ''].filter(Boolean).join(' · ') },
   ];
   return <div role="group" aria-label="Raccourcis de l’accueil" className="grid grid-cols-4 gap-1.5 min-[360px]:gap-2">
-    {items.map(({ id, label, Icon, count, detail }) => {
+    {items.map(({ id, label, Icon, count, detail, tone }) => {
       const bell = id === 'notifications';
+      const iconColor = count > 0 || (id === 'agenda' && agendaSignal)
+        ? palette.icons.alert : bell && updatePending ? palette.icons.update : palette.icons[tone];
       const accessibleLabel = [label, detail].filter(Boolean).join(' · ');
       return <button key={id} type="button" aria-label={accessibleLabel} title={accessibleLabel}
         onClick={() => bell ? (onOpenNotifications ? onOpenNotifications() : onNavigate('rappels')) : onNavigate(id)}
@@ -57,11 +66,11 @@ export function MobileHomeShortcutBar({ palette, unreadChat, unreadMail, agendaS
         {/* Le décor se resserre, mais toute la colonne reste tactile. */}
         <span aria-hidden="true" className="pointer-events-none grid h-[52px] place-items-center rounded-2xl border"
           style={{ width: 'min(calc(100% - 8px), 4.25rem)', backgroundColor: bell ? palette.active : palette.surface, borderColor: palette.border }}>
-          <span className="relative grid size-8 place-items-center"><Icon aria-hidden="true" className="size-[23px]" strokeWidth={2} />
+          <span className="relative grid size-8 place-items-center"><Icon aria-hidden="true" className="size-[23px]" strokeWidth={2} style={{ color: iconColor }} />
             {count > 0 && <span aria-hidden="true" className="absolute -right-2 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full px-0.5 text-[10px] font-black"
-              style={{ color: bell ? (palette.onFill ?? '#fff') : '#fff', backgroundColor: bell ? (palette.fill ?? palette.ink) : '#b91c3c', boxShadow: `0 0 0 2px ${bell ? palette.active : palette.surface}` }}>{count > 9 ? '9+' : count}</span>}
-            {id === 'agenda' && agendaSignal && <span aria-hidden="true" className="absolute -right-1 -top-0.5 size-2.5 rounded-full bg-[#b91c3c]" style={{ boxShadow: `0 0 0 2px ${palette.surface}` }} />}
-            {bell && updatePending && <span aria-hidden="true" className="absolute -left-2 -top-1 size-2.5 rounded-full bg-[#c96609]" style={{ boxShadow: `0 0 0 2px ${palette.active}` }} />}
+              style={{ color: '#fff', backgroundColor: '#b91c3c', boxShadow: `0 0 0 2px ${bell ? palette.active : palette.surface}` }}>{count > 9 ? '9+' : count}</span>}
+            {id === 'agenda' && agendaSignal && <span aria-hidden="true" className="absolute -right-1 -top-0.5 size-2.5 rounded-full" style={{ backgroundColor: palette.icons.alert, boxShadow: `0 0 0 2px ${palette.surface}` }} />}
+            {bell && updatePending && <span aria-hidden="true" className="absolute -left-2 -top-1 size-2.5 rounded-full" style={{ backgroundColor: palette.icons.update, boxShadow: `0 0 0 2px ${palette.active}` }} />}
           </span>
         </span>
       </button>;
