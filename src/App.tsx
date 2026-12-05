@@ -1688,20 +1688,7 @@ function App() {
                 transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
                 className="fixed inset-0 z-30 overflow-hidden"
               >
-                <div
-                  className="absolute top-1/2 left-1/2 pointer-events-none"
-                  style={{
-                    width: '200vmax',
-                    height: '200vmax',
-                    marginTop: '-100vmax',
-                    marginLeft: '-100vmax',
-                    background:
-                      'conic-gradient(from 0deg, #ff3b30, #ff9500, #ffcc00, #34c759, #00c7be, #007aff, #af52de, #ff2d78, #ff3b30)',
-                    animation: 'novaRainbowSpin 7s linear infinite',
-                    opacity: 0.8,
-                  }}
-                />
-                <div className="absolute inset-[3px] bg-[#050d0f] overflow-hidden rounded-[22px]">
+                <div className="absolute inset-0 bg-[#f3f7fa] overflow-hidden">
                   {/* CORRECTIF (31/08/2026) — signalé : « Nova ne s'ouvre pas
                       sur le téléphone », le bouton du bas ne faisait rien.
 
@@ -1732,6 +1719,7 @@ function App() {
                     onPrefillPromptConsumed={() => setNovaPrefillPrompt(null)}
                     autoVoiceMode={novaAutoVoice}
                     onAutoVoiceModeConsumed={() => setNovaAutoVoice(false)}
+                    readableMobile
                     autoDictation={novaAutoDictation}
                     onAutoDictationConsumed={() => setNovaAutoDictation(false)}
                     // Voir commentaire équivalent côté bureau plus haut.

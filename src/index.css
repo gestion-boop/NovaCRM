@@ -2069,7 +2069,7 @@ html.agency-novavisio:not(.light-mode) .nv-activity-shell {
 html.agency-novavisio .bg-\[\#F7BC5F\],
 html.agency-novavisio .hover\:bg-\[\#F7BC5F\]:hover,
 html.agency-novavisio [class*="from-[#FDE047]" i]:not(.bg-clip-text):not(.pointer-events-none),
-html.agency-novavisio [class*="from-[#F7BC5F]" i]:not([class*="/1"]):not([class*="/2"]):not([class*="/3"]):not(.bg-clip-text):not(.pointer-events-none) {
+html.agency-novavisio [class*="from-[#F7BC5F]" i]:not([class*="/1"]):not([class*="/2"]):not([class*="/3"]):not(.bg-clip-text):not(.pointer-events-none):not(:where(.nova-readable .nova-readable-control, .nova-readable .nova-user-bubble)) {
   background-image: linear-gradient(135deg, #1FA2B8 0%, #1B7D8F 46%, #264C8A 100%) !important;
   background-color: #1B7D8F !important;
   color: #ffffff !important;
@@ -2100,7 +2100,7 @@ html.agency-novavisio .pointer-events-none[class*="from-[#FDE047]" i] {
 
 /* Suppression totale du Noir et de l'Anthracite (#2b2b2b, bg-black/*, #030d0f) sur NovaVisio au profit de dégradés Teal-Cobalt */
 html.agency-novavisio:not(.light-mode) [class*="bg-[#2b2b2b" i],
-html.agency-novavisio:not(.light-mode) [class*="bg-black/" i]:not([class*="fixed"]):not([class*="inset-0"]),
+html.agency-novavisio:not(.light-mode) [class*="bg-black/" i]:not([class*="fixed"]):not([class*="inset-0"]):not(:where(.nova-readable .nova-readable-control, .nova-readable .nova-user-bubble)),
 html.agency-novavisio:not(.light-mode) [class*="bg-[#030d0f" i],
 html.agency-novavisio:not(.light-mode) [class*="bg-[#050d0f" i],
 html.agency-novavisio:not(.light-mode) [class*="bg-slate-9" i],
@@ -2235,6 +2235,142 @@ html.agency-novavisio.light-mode .nv-activity-shell {
 .nova-input-pill textarea::placeholder,
 .light-mode .nova-input-pill textarea::placeholder {
   color: #64748b !important;
+}
+
+
+/* Nova sur téléphone : une surface stable et lisible dans chaque thème.
+   Le fond choisi reste perceptible, sans modifier la préférence enregistrée. */
+@media (max-width: 767px) {
+  .nova-readable {
+    --nova-reading-ink: #142c40;
+    --nova-reading-quiet: #425b6d;
+    --nova-reading-control: #e7f2fa;
+    --nova-reading-control-hover: #d7eaf6;
+    --nova-reading-line: #b7cbd9;
+    background: #f3f7fa !important;
+    color: var(--nova-reading-ink);
+    animation: none;
+    padding-top: calc(4.5rem + env(safe-area-inset-top, 0px));
+    padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+  }
+  .nova-readable .novaai-dots { display: none; }
+  .nova-readable .nova-readable-wallpaper { opacity: .14; animation: none; }
+  .nova-readable .nova-readable-toolbar {
+    gap: 3px;
+    background: #fff !important;
+    border-color: var(--nova-reading-line) !important;
+    box-shadow: 0 2px 6px #142c4012;
+    backdrop-filter: none;
+  }
+  .nova-readable .nova-readable-tabs {
+    gap: 3px;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    box-shadow: none;
+    background: transparent !important;
+    backdrop-filter: none;
+  }
+  .nova-readable .nova-readable-control {
+    display: inline-flex;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background: var(--nova-reading-control) !important;
+    color: #174561 !important;
+    border: 1px solid var(--nova-reading-line) !important;
+    filter: none !important;
+    box-shadow: none;
+  }
+  .nova-readable .nova-readable-back { left: 12px; }
+  .nova-readable .nova-readable-control:not(:disabled):hover {
+    background: var(--nova-reading-control-hover) !important;
+  }
+  .nova-readable .nova-readable-control svg { width: 20px; height: 20px; color: inherit !important; }
+  .nova-readable .nova-readable-control[aria-pressed="true"],
+  .nova-readable .nova-readable-control.nova-readable-send:not(:disabled) {
+    background: #0c607a !important;
+    color: #fff !important;
+    border-color: #0c607a !important;
+  }
+  .nova-readable .nova-readable-control.nova-readable-plus {
+    background: #d8edf9 !important;
+    color: #164363 !important;
+  }
+  .nova-readable .nova-readable-control[data-listening="true"] {
+    background: #ad234b !important;
+    border-color: #ad234b !important;
+    color: #fff !important;
+    animation: none;
+  }
+  .nova-readable .nova-readable-control:disabled {
+    opacity: 1;
+    color: #526778 !important;
+    background: #eaf0f4 !important;
+  }
+  .nova-readable .nova-readable-control:focus-visible,
+  .nova-readable .nova-quick-prompt-btn:focus-visible {
+    outline: 2px solid #0c607a;
+    outline-offset: 2px;
+  }
+  .nova-readable .nova-readable-intro { gap: 12px; }
+  .nova-readable .nova-readable-mascot { zoom: .8; }
+  .nova-readable .nova-readable-wordmark,
+  .nova-readable .nova-readable-subtitle,
+  .nova-readable .nova-readable-timestamp {
+    color: var(--nova-reading-quiet) !important;
+    text-shadow: none !important;
+    font-size: .8125rem;
+  }
+  .nova-readable .nova-readable-title {
+    color: var(--nova-reading-ink) !important;
+    text-shadow: none !important;
+    font-size: clamp(1.375rem, 6vw, 1.75rem);
+    line-height: 1.17;
+    font-weight: 750;
+  }
+  .nova-readable .nova-quick-prompt-btn {
+    min-height: 58px;
+    padding: 8px;
+    gap: 8px;
+    background: #fff !important;
+    border: 1px solid #cad9e2 !important;
+    box-shadow: 0 2px 4px #142c400b !important;
+    font-size: .875rem;
+  }
+  .nova-readable .nova-quick-prompt-btn > div {
+    color: #1c5d78 !important;
+    background: #e8f4fa !important;
+    border-color: #c3dce9 !important;
+  }
+  .nova-readable .nova-quick-prompt-btn span { font-weight: 650; line-height: 1.25; }
+  .nova-readable .nova-message-bubble {
+    font-size: .9375rem;
+    line-height: 1.55;
+    padding: 12px;
+    box-shadow: none !important;
+  }
+  .nova-readable .nova-assistant-bubble {
+    background: #fff !important;
+    color: var(--nova-reading-ink) !important;
+    border-color: #cad9e2 !important;
+  }
+  .nova-readable .nova-user-bubble {
+    background: #deeffa !important;
+    color: var(--nova-reading-ink) !important;
+    border: 1px solid #bed8e8;
+  }
+  .nova-readable .nova-input-pill {
+    border-radius: 22px;
+    padding-inline: 8px;
+    gap: 6px;
+    box-shadow: 0 4px 14px #142c401a !important;
+  }
+  .nova-readable .nova-input-pill textarea { min-width: 0; font-size: 1rem; line-height: 1.4; }
+  .nova-readable .nova-input-pill textarea::placeholder { color: #4a6276 !important; }
 }
 
 /* ── Immosphera Academy : Adaptation Mode Jour ── */
