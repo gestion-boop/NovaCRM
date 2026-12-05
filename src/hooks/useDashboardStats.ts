@@ -221,7 +221,7 @@ export function useDashboardStats() {
   // eux, la pastille mobile s'allumait pour ces notifications sans que rien
   // de correspondant n'apparaisse dans la liste — même incohérence déjà
   // corrigée une fois pour les autres types (voir commentaire plus bas).
-  const MOBILE_VISIBLE_TYPES = ['message', 'mention', 'shared_message', 'reaction', 'announcement', 'daily_summary', 'shared_note', 'shared_document', 'shared_chat_message', 'carte_visite_contact', 'internal_task', 'internal_task_message'];
+  const MOBILE_VISIBLE_TYPES = ['message', 'mention', 'shared_message', 'reaction', 'announcement', 'daily_summary', 'shared_note', 'shared_document', 'shared_chat_message', 'carte_visite_contact', 'internal_task', 'internal_task_message', 'novatour_satisfaction'];
 
   const refreshUnreadNotifications = async () => {
     if (!currentUser) {
