@@ -29,10 +29,17 @@ const HOME_ICON_INK = {
   dark: { blue: '#93c5fd', purple: '#d5b6ff', teal: '#72e3c3', neutral: '#becddd', alert: '#ff9cab', update: '#ffb368', mic: '#003a32' },
 } as const;
 
-export function mobileHomePalette(name?: string, slug?: string, dark = false) {
-  const brand = mobileHomeBrand(name, slug);
-  const surfaces = dark ? (DARK_THEMES[brand] ?? DARK_GOLD) : (THEMES[brand] ?? GOLD);
-  return { ...surfaces, icons: HOME_ICON_INK[dark ? 'dark' : 'light'] };
+// Couleurs d'avant (demandé : « comme c'était avant ») : turquoise sombre
+// commun à toutes les sociétés, sans teinte propre à l'entité.
+const CLASSIC_DARK: Palette = { ink: '#e2f4f1', accent: '#F7BC5F', wash: '#071317', active: '#12383c', border: '#1d5559', surface: '#0b2226', fill: '#F7BC5F', onFill: '#251907' };
+const CLASSIC_ICONS = {
+  light: HOME_ICON_INK.light,
+  dark: { blue: '#7dd3fc', purple: '#c4b5fd', teal: '#5eead4', neutral: '#cbd5e1', alert: '#fb7185', update: '#fb923c', mic: '#003a32' },
+} as const;
+
+export function mobileHomePalette(_name?: string, _slug?: string, dark = false) {
+  const surfaces = dark ? CLASSIC_DARK : GOLD;
+  return { ...surfaces, icons: CLASSIC_ICONS[dark ? 'dark' : 'light'] };
 }
 
 // Déclinaison statique de l'iris NovaVisio Studio : lumière diffuse et
@@ -67,6 +74,13 @@ type Props = {
   onOpenNotifications?: () => void;
 };
 
+const GRADIENTS: Record<string, string> = {
+  chat: 'from-[#00B4DB] via-[#0083B0] to-[#005C8A]',
+  'mail-unread': 'from-[#1E3A8A] via-[#1E293B] to-[#0F172A]',
+  agenda: 'from-[#059669] via-[#047857] to-[#064E3B]',
+  notifications: 'from-[#8B1E3F] via-[#63142A] to-[#3B0A18]',
+};
+
 export function MobileHomeShortcutBar({ palette, unreadChat, unreadMail, agendaSignal, unreadAlerts, updatePending, onNavigate, onOpenNotifications }: Props) {
   const items = [
     { id: 'chat', tone: 'blue' as const, label: 'Chat', Icon: MessageSquare, count: unreadChat, detail: unreadChat ? `${unreadChat} non lu(s)` : '' },
@@ -84,14 +98,15 @@ export function MobileHomeShortcutBar({ palette, unreadChat, unreadMail, agendaS
         onClick={() => bell ? (onOpenNotifications ? onOpenNotifications() : onNavigate('rappels')) : onNavigate(id)}
         className="relative grid h-14 min-w-0 place-items-center rounded-2xl transition active:scale-[.96] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
         style={{ color: palette.ink, outlineColor: palette.accent }}>
-        {/* Le décor se resserre, mais toute la colonne reste tactile. */}
-        <span aria-hidden="true" className="pointer-events-none grid h-[52px] place-items-center rounded-2xl border"
-          style={{ width: 'min(calc(100% - 8px), 4.25rem)', backgroundColor: bell ? palette.active : palette.surface, borderColor: palette.border }}>
-          <span className="relative grid size-8 place-items-center"><Icon aria-hidden="true" className="size-[23px]" strokeWidth={2} style={{ color: iconColor }} />
+        {/* Pastilles colorées d'avant (dégradé + reflet), tout le bloc reste tactile. */}
+        <span aria-hidden="true" className={`pointer-events-none relative grid h-[52px] place-items-center overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br ${GRADIENTS[id]} shadow-[0_6px_16px_-4px_rgba(0,0,0,0.5)]`}
+          style={{ width: 'min(calc(100% - 8px), 4.25rem)' }}>
+          <span className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/20 to-transparent" />
+          <span className="relative grid size-8 place-items-center"><Icon aria-hidden="true" className="size-[23px]" strokeWidth={2} style={{ color: '#fff' }} />
             {count > 0 && <span aria-hidden="true" className="absolute -right-2 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full px-0.5 text-[10px] font-black"
-              style={{ color: '#fff', backgroundColor: '#b91c3c', boxShadow: `0 0 0 2px ${bell ? palette.active : palette.surface}` }}>{count > 9 ? '9+' : count}</span>}
-            {id === 'agenda' && agendaSignal && <span aria-hidden="true" className="absolute -right-1 -top-0.5 size-2.5 rounded-full" style={{ backgroundColor: palette.icons.alert, boxShadow: `0 0 0 2px ${palette.surface}` }} />}
-            {bell && updatePending && <span aria-hidden="true" className="absolute -left-2 -top-1 size-2.5 rounded-full" style={{ backgroundColor: palette.icons.update, boxShadow: `0 0 0 2px ${palette.active}` }} />}
+              style={{ color: '#fff', backgroundColor: '#e11d48', boxShadow: '0 0 0 2px #071317' }}>{count > 9 ? '9+' : count}</span>}
+            {id === 'agenda' && agendaSignal && <span aria-hidden="true" className="absolute -right-1 -top-0.5 size-2.5 rounded-full" style={{ backgroundColor: '#fb7185', boxShadow: '0 0 0 2px #071317' }} />}
+            {bell && updatePending && <span aria-hidden="true" className="absolute -left-2 -top-1 size-2.5 rounded-full" style={{ backgroundColor: '#fb923c', boxShadow: '0 0 0 2px #071317' }} />}
           </span>
         </span>
       </button>;
