@@ -933,7 +933,7 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
               <span>{weather.temp}°C</span>
             </span>
           )}
-          {/* Sur le raccourci iPhone, le bord droit peut être recouvert. Garder la cloche près de la météo. */}
+          {/* Sur le raccourci iPhone, le bord droit peut être recouvert. Laisser un retrait avant le bord. */}
           {onOpenNotifications && (() => {
             const rouge = (unreadNotificationsCount || 0) > 0;
             return (
@@ -942,7 +942,7 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
                 onClick={onOpenNotifications}
                 title={isUpdatePending ? 'Notifications · mise à jour disponible' : 'Notifications'}
                 aria-label="Notifications"
-                className={`relative w-11 h-11 shrink-0 rounded-full border flex items-center justify-center transition-all cursor-pointer shadow-xs active:scale-95 ${
+                className={`relative ml-auto mr-12 w-11 h-11 shrink-0 rounded-full border flex items-center justify-center transition-all cursor-pointer shadow-xs active:scale-95 ${
                   rouge
                     ? 'bg-rose-500/20 text-rose-400 border-rose-500/50 hover:bg-rose-500/30'
                     : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/35 hover:bg-emerald-500/25'
