@@ -29,6 +29,7 @@ import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { TEAM_MEMBERS } from '@/data/teamMembers';
 import { EVENEMENT_AGENDA_ALLER_A, consommerAgendaAllerA } from '@/lib/rechercheGlobale';
+import type { NotificationAgendaFocus } from './MobileNotificationsCenter';
 
 import { TRANSFERRED_CALENDAR_EVENTS } from '@/data/csvDataLoader';
 
@@ -105,9 +106,11 @@ interface AgendaViewProps {
   // mémorise la dernière valeur traitée — sinon revenir sur l'Agenda
   // rouvrirait la fenêtre tout seul, comme c'était arrivé sur la messagerie.
   createSignal?: number;
+  focusEvent?: NotificationAgendaFocus | null;
+  onFocusConsumed?: () => void;
 }
 
-export const AgendaView: React.FC<AgendaViewProps> = ({ createSignal }) => {
+export const AgendaView: React.FC<AgendaViewProps> = ({ createSignal, focusEvent, onFocusConsumed }) => {
   // L'agenda n'avait aucune adaptation mobile : vue Semaine par défaut (sept
   // colonnes sur un téléphone), hauteur figée à 90 % de l'écran, et un en-tête
   // de trois lignes avant le premier rendez-vous. Voir plus bas.
@@ -476,6 +479,23 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ createSignal }) => {
     setEventToDelete(null);
     setShowModal(true);
   };
+
+  useEffect(() => {
+    if (!focusEvent) return;
+    const destination = parseISO(focusEvent.date);
+    if (!Number.isNaN(destination.getTime())) {
+      setCurrentDate(destination);
+      setViewMode('day');
+    }
+    if (!focusEvent.id) { onFocusConsumed?.(); return; }
+    const match = events.find((event) => event.googleEventId === focusEvent.id);
+    if (match) {
+      handleOpenEditModal(match);
+      onFocusConsumed?.();
+    }
+    // Navigation unique, rejouée dès que Google fournit les événements.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusEvent, events]);
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
