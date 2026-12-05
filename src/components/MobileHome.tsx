@@ -922,20 +922,18 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
             <div className="flex items-center gap-1.5">{agencyLabel}</div>
           )}
         </div>
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-2">
-            <p className="text-xs text-slate-400 capitalize">{dateLabel}</p>
-            {weather && (
-              <span
-                title={weatherMeta(weather.code).label}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[11px] text-teal-200 font-semibold shadow-xs whitespace-nowrap shrink-0"
-              >
-                <WeatherIcon className="w-3 h-3 text-[#F7BC5F]" />
-                <span>{weather.temp}°C</span>
-              </span>
-            )}
-          </div>
-          {/* Deuxième ligne : la clochette et sa pastille restent sous la barre d’état iOS. */}
+        <div className="flex min-w-0 items-center gap-2">
+          <p className="text-xs text-slate-400 capitalize">{dateLabel}</p>
+          {weather && (
+            <span
+              title={weatherMeta(weather.code).label}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[11px] text-teal-200 font-semibold shadow-xs whitespace-nowrap shrink-0"
+            >
+              <WeatherIcon className="w-3 h-3 text-[#F7BC5F]" />
+              <span>{weather.temp}°C</span>
+            </span>
+          )}
+          {/* Sur le raccourci iPhone, le bord droit peut être recouvert. Garder la cloche près de la météo. */}
           {onOpenNotifications && (() => {
             const rouge = (unreadNotificationsCount || 0) > 0;
             return (
