@@ -849,7 +849,6 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
   // cases grises — mêmes couleurs que les tuiles Rappels/Chat/Mail/Agenda
   // (AccueilGrid) pour rester cohérent entre ordinateur et mobile.
   const dockItems = [
-    { id: 'rappels', label: 'Rappels', count: unreadRemindersCount, icon: Bell, nav: 'rappels', gradient: 'from-[#8B1E3F] via-[#63142A] to-[#3B0A18]' },
     { id: 'chat', label: 'Chat', count: unreadMessagesCount, icon: MessageSquare, nav: 'chat', gradient: 'from-[#00B4DB] via-[#0083B0] to-[#005C8A]' },
     // Signalé (5 septembre) : « Messagerie » et « Mail » étaient deux tuiles
     // distinctes (celle-ci, et une seconde dans ALL_SPACES ci-dessus) menant
@@ -860,6 +859,7 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
     // le seul accès à la messagerie depuis cet écran.
     { id: 'mail', label: 'Mails', count: unreadMailCount, icon: Mail, nav: 'mail-unread', gradient: 'from-[#1E3A8A] via-[#1E293B] to-[#0F172A]' },
     { id: 'agenda', label: 'Agenda', count: todaysEvents || 0, icon: Calendar, nav: 'agenda', gradient: 'from-[#059669] via-[#047857] to-[#064E3B]' },
+    { id: 'notifications', label: 'Notifications', count: unreadNotificationsCount, icon: Bell, nav: 'rappels', gradient: 'from-[#0F6475] via-[#124A63] to-[#142F4B]' },
   ];
   const gesteDuMoment = texteProchainGeste({
     maintenant: now,
@@ -933,33 +933,6 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
               <span>{weather.temp}°C</span>
             </span>
           )}
-          {/* Sur le raccourci iPhone, le bord droit peut être recouvert. Laisser un retrait avant le bord. */}
-          {onOpenNotifications && (() => {
-            const rouge = (unreadNotificationsCount || 0) > 0;
-            return (
-              <button
-                type="button"
-                onClick={onOpenNotifications}
-                title={isUpdatePending ? 'Notifications · mise à jour disponible' : 'Notifications'}
-                aria-label="Notifications"
-                className={`relative ml-auto mr-12 w-11 h-11 shrink-0 rounded-full border flex items-center justify-center transition-all cursor-pointer shadow-xs active:scale-95 ${
-                  rouge
-                    ? 'bg-rose-500/20 text-rose-400 border-rose-500/50 hover:bg-rose-500/30'
-                    : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/35 hover:bg-emerald-500/25'
-                }`}
-              >
-                <Bell className="w-5 h-5" />
-                {rouge && (
-                  <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-rose-500 ring-2 ring-[#050d0f] text-white text-[9px] font-bold flex items-center justify-center">
-                    {unreadNotificationsCount > 99 ? '99+' : unreadNotificationsCount}
-                  </span>
-                )}
-                {isUpdatePending && (
-                  <span className="pointer-events-none absolute -inset-1 rounded-full border-2 border-orange-400 shadow-[0_0_10px_rgba(251,146,60,0.7)] animate-[pulse_2.8s_ease-in-out_infinite]" />
-                )}
-              </button>
-            );
-          })()}
         </div>
       </div>
 
@@ -968,13 +941,16 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
         {/* Liseré supérieur doré */}
         <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#F7BC5F]/70 to-transparent pointer-events-none" />
 
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-4 gap-1.5 min-[360px]:gap-2">
           {dockItems.map((item) => (
             <motion.button
               key={item.id}
-              onClick={() => onNavigate(item.nav)}
+              type="button"
+              onClick={() => item.id === 'notifications' && onOpenNotifications ? onOpenNotifications() : onNavigate(item.nav)}
+              title={item.id === 'notifications' && isUpdatePending ? 'Notifications · mise à jour disponible' : undefined}
+              aria-label={item.id === 'notifications' && isUpdatePending ? 'Notifications · mise à jour disponible' : undefined}
               whileTap={{ scale: 0.92 }}
-              className="flex flex-col items-center gap-1.5 cursor-pointer group"
+              className="flex min-w-0 flex-col items-center gap-1.5 cursor-pointer group"
             >
               {/* La pastille est posée HORS de la boîte de l'icône : celle-ci
                   a un overflow-hidden (reflet) qui coupait le chiffre. */}
@@ -988,8 +964,11 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
                     {item.count > 9 ? '9+' : item.count}
                   </span>
                 )}
+                {item.id === 'notifications' && isUpdatePending && (
+                  <span aria-hidden="true" className="pointer-events-none absolute -inset-1 rounded-2xl border-2 border-orange-400" />
+                )}
               </div>
-              <span className="nv-texte-icone text-[11px] font-bold text-slate-200 text-center whitespace-nowrap w-full group-hover:text-white transition-colors">{item.label}</span>
+              <span className="nv-texte-icone w-full whitespace-nowrap text-center text-[9.5px] font-bold tracking-tight text-slate-200 transition-colors group-hover:text-white min-[360px]:text-[11px]">{item.label}</span>
             </motion.button>
           ))}
         </div>
