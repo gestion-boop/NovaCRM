@@ -5,6 +5,7 @@ import { mobileHomePalette } from './MobileHomeControls';
 import { useModaleOuverte } from '@/hooks/useModaleOuverte';
 
 interface MobileBottomNavProps {
+  isDarkMode?: boolean;
   currentNav: string;
   onNavigate: (nav: string) => void;
   onOpenMobileMenu?: () => void;
@@ -22,6 +23,7 @@ interface MobileBottomNavProps {
 
 // Barre du bas : Accueil, +, micro Nova, Recherche, Paramètres.
 export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
+  isDarkMode = false,
   currentNav,
   onNavigate,
   onOpenMobileMenu,
@@ -40,7 +42,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   // élastique iOS en haut/bas de liste faisait clignoter la barre pour
   // rien ; toujours visible tant qu'on est près du tout-haut (24px).
   const { activeAgency } = useAuth();
-  const palette = mobileHomePalette(activeAgency?.name, (activeAgency as { slug?: string } | null)?.slug);
+  const palette = mobileHomePalette(activeAgency?.name, (activeAgency as { slug?: string } | null)?.slug, isDarkMode);
   const [visible, setVisible] = useState(true);
   const modaleOuverte = useModaleOuverte();
   const lastScrollTopRef = useRef(0);
@@ -109,7 +111,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       {buttons.map(({ label, Icon, action, current, voice }) => <button key={label} type="button" onClick={action} aria-label={label} aria-current={current ? 'page' : undefined}
         className="mx-auto flex h-12 w-full max-w-[74px] flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-bold focus-visible:outline focus-visible:outline-2 active:scale-95"
         style={{ color: palette.ink, outlineColor: palette.accent }}>
-        {voice ? <span className="grid size-9 place-items-center rounded-xl" style={{ backgroundColor: palette.ink, color: '#fff' }}><Icon className="size-5" aria-hidden="true" /></span> :
+        {voice ? <span className="grid size-9 place-items-center rounded-xl" style={{ backgroundColor: palette.fill ?? palette.ink, color: palette.onFill ?? '#fff' }}><Icon className="size-5" aria-hidden="true" /></span> :
           <><span className="grid h-6 w-9 place-items-center rounded-lg" style={{ backgroundColor: current ? palette.active : 'transparent' }}><Icon aria-hidden="true" className="size-[18px]" strokeWidth={current ? 2.4 : 2} /></span><span>{label}</span></>}
       </button>)}
     </nav>;

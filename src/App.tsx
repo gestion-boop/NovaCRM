@@ -1248,6 +1248,7 @@ function App() {
               {currentNav === 'accueil' && (
                 isMobile ? (
                   <MobileHome
+                    isDarkMode={isDarkMode}
                     onNavigate={(nav) => {
                       if (nav === 'mail-unread') {
                         setMailInitialFolder('UNREAD');
@@ -1971,6 +1972,7 @@ function App() {
           chacun a son propre bouton retour intégré pour en ressortir. */}
       {!(isMobile && (selectedClientProfileId || currentNav === 'chat' || novaOpen || novaPopupOpen)) && (
         <MobileBottomNav
+          isDarkMode={isDarkMode}
           currentNav={currentNav}
           onNavigate={(nav) => {
             if (nav === 'assistant-ia') {

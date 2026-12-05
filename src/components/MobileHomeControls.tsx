@@ -1,6 +1,6 @@
 import { Bell, Calendar, Mail, MessageSquare } from 'lucide-react';
 
-type Palette = { ink: string; accent: string; wash: string; active: string; border: string; surface: string };
+type Palette = { ink: string; accent: string; wash: string; active: string; border: string; surface: string; fill?: string; onFill?: string };
 const GOLD: Palette = { ink: '#6b4309', accent: '#a16b20', wash: '#fffaf0', active: '#f9e9c2', border: '#e8d1a2', surface: '#fffdf8' };
 const THEMES: Record<string, Palette> = {
   novavisio: { ink: '#174d6c', accent: '#168aad', wash: '#f2fbff', active: '#ddf1f8', border: '#b8dce9', surface: '#f9fdff' },
@@ -15,8 +15,17 @@ export function mobileHomeBrand(name?: string, slug?: string) {
   return id ?? 'conseilsfinances';
 }
 
-export function mobileHomePalette(name?: string, slug?: string): Palette {
-  return THEMES[mobileHomeBrand(name, slug)] ?? GOLD;
+const DARK_GOLD: Palette = { ink: '#f6d58a', accent: '#e8b95a', wash: '#221c12', active: '#44341e', border: '#775b32', surface: '#292216', fill: '#e7bb67', onFill: '#251907' };
+const DARK_THEMES: Record<string, Palette> = {
+  novavisio: { ink: '#70e4f2', accent: '#22b8cf', wash: '#0a2432', active: '#174153', border: '#2c6175', surface: '#102d3e', fill: '#64d8eb', onFill: '#092834' },
+  novatour: { ink: '#b8d3ff', accent: '#87b4ff', wash: '#0d1d39', active: '#233e67', border: '#486592', surface: '#172c4e', fill: '#98c1ff', onFill: '#102342' },
+  immosphera: { ink: '#f8df84', accent: '#e4c254', wash: '#201c10', active: '#423719', border: '#796630', surface: '#2b2616', fill: '#e6c658', onFill: '#292108' },
+  conseilsfinances: DARK_GOLD,
+};
+
+export function mobileHomePalette(name?: string, slug?: string, dark = false): Palette {
+  const brand = mobileHomeBrand(name, slug);
+  return dark ? (DARK_THEMES[brand] ?? DARK_GOLD) : (THEMES[brand] ?? GOLD);
 }
 
 type Props = {
@@ -47,7 +56,7 @@ export function MobileHomeShortcutBar({ palette, unreadChat, unreadMail, agendaS
         style={{ color: palette.ink, backgroundColor: bell ? palette.active : palette.surface, borderColor: palette.border, outlineColor: palette.accent }}>
         <span className="relative grid size-8 place-items-center"><Icon aria-hidden="true" className="size-[23px]" strokeWidth={2} />
           {count > 0 && <span aria-hidden="true" className="absolute -right-2 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full px-0.5 text-[10px] font-black"
-            style={{ color: '#fff', backgroundColor: bell ? palette.ink : '#b91c3c', boxShadow: `0 0 0 2px ${bell ? palette.active : palette.surface}` }}>{count > 9 ? '9+' : count}</span>}
+            style={{ color: bell ? (palette.onFill ?? '#fff') : '#fff', backgroundColor: bell ? (palette.fill ?? palette.ink) : '#b91c3c', boxShadow: `0 0 0 2px ${bell ? palette.active : palette.surface}` }}>{count > 9 ? '9+' : count}</span>}
           {id === 'agenda' && agendaSignal && <span aria-hidden="true" className="absolute -right-1 -top-0.5 size-2.5 rounded-full bg-[#b91c3c]" style={{ boxShadow: `0 0 0 2px ${palette.surface}` }} />}
           {bell && updatePending && <span aria-hidden="true" className="absolute -left-2 -top-1 size-2.5 rounded-full bg-[#c96609]" style={{ boxShadow: `0 0 0 2px ${palette.active}` }} />}
         </span>

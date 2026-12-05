@@ -65,6 +65,7 @@ const LOCKED_ICON_MAP: Record<string, React.ElementType> = {
 };
 
 interface MobileHomeProps {
+  isDarkMode?: boolean;
   onNavigate: (nav: string) => void;
   unreadRemindersCount: number;
   unreadMessagesCount: number;
@@ -192,6 +193,7 @@ const SPACE_LABEL_CLASS =
   'text-xs font-bold text-center leading-tight line-clamp-2 min-h-[2rem] w-full px-1';
 
 export const MobileHome: React.FC<MobileHomeProps> = ({
+  isDarkMode = false,
   onNavigate,
   unreadRemindersCount,
   unreadMessagesCount,
@@ -858,7 +860,7 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
     setActiveDragId(null);
   };
 
-  const palette = mobileHomePalette(activeAgency?.name, (activeAgency as { slug?: string } | null)?.slug);
+  const palette = mobileHomePalette(activeAgency?.name, (activeAgency as { slug?: string } | null)?.slug, isDarkMode);
   const agendaSignal = mobileAgendaSignal(agendaEvents, now.getTime(), agendaSeenAt);
 
   const agencyOptions = currentUser?.uid === SYLVAIN_UID || currentUser?.uid === MELANIE_UID
