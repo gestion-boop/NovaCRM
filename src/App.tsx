@@ -280,27 +280,8 @@ function App() {
     mainRef.current?.scrollTo({ top: 0 });
     setNovaOpen(true);
   };
-  // Demande explicite : "mode Commercial / mode Bureau" — un commercial qui
-  // sort d'un rendez-vous tape sur l'icône Nova en mobile et retombe
-  // DIRECTEMENT dans un échange vocal (le mode vocal/nébuleuse déjà
-  // construit), sans repasser par le chat texte. Mémorisé (dernier mode
-  // utilisé), "Commercial" par défaut la toute première fois. Un bouton
-  // dans Nova (voir AssistantIAView.tsx) permet de basculer et met ce
-  // stockage à jour pour la prochaine ouverture.
   const [novaAutoVoice, setNovaAutoVoice] = useState(false);
   const [novaAutoDictation, setNovaAutoDictation] = useState(false);
-  const openNovaMobile = () => {
-    setNovaExpandedFromPopup(false);
-    // Demande explicite (8 septembre) : « désactive le système vocal de
-    // Nova pour l'instant, on garde que le système bureau » — ce mode
-    // (mémorisé par appareil, "Commercial" = vocal par défaut la toute
-    // première fois) ouvrait directement en mode vocal. Forcé sur Bureau
-    // tant que le vocal est désactivé (voir VOICE_FEATURES_ENABLED dans
-    // AssistantIAView.tsx), quelle que soit la préférence déjà enregistrée.
-    setNovaAutoVoice(false);
-    setNovaAutoDictation(false);
-    setNovaOpen(true);
-  };
   const openNovaMobileWithDictation = () => {
     setNovaExpandedFromPopup(false);
     setNovaAutoVoice(false);
@@ -1707,20 +1688,7 @@ function App() {
                 transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
                 className="fixed inset-0 z-30 overflow-hidden"
               >
-                <div
-                  className="absolute top-1/2 left-1/2 pointer-events-none"
-                  style={{
-                    width: '200vmax',
-                    height: '200vmax',
-                    marginTop: '-100vmax',
-                    marginLeft: '-100vmax',
-                    background:
-                      'conic-gradient(from 0deg, #ff3b30, #ff9500, #ffcc00, #34c759, #00c7be, #007aff, #af52de, #ff2d78, #ff3b30)',
-                    animation: 'novaRainbowSpin 7s linear infinite',
-                    opacity: 0.8,
-                  }}
-                />
-                <div className="absolute inset-[3px] bg-[#050d0f] overflow-hidden rounded-[22px]">
+                <div className="absolute inset-0 bg-[#f3f7fa] overflow-hidden">
                   {/* CORRECTIF (31/08/2026) — signalé : « Nova ne s'ouvre pas
                       sur le téléphone », le bouton du bas ne faisait rien.
 
@@ -1751,6 +1719,7 @@ function App() {
                     onPrefillPromptConsumed={() => setNovaPrefillPrompt(null)}
                     autoVoiceMode={novaAutoVoice}
                     onAutoVoiceModeConsumed={() => setNovaAutoVoice(false)}
+                    readableMobile
                     autoDictation={novaAutoDictation}
                     onAutoDictationConsumed={() => setNovaAutoDictation(false)}
                     // Voir commentaire équivalent côté bureau plus haut.
@@ -1972,13 +1941,7 @@ function App() {
           onOpenSearch={() => window.dispatchEvent(new Event('novasphere:open-search'))}
           actifs={{ plus: showNouveauLead, nova: novaOpen || novaPopupOpen, search: rechercheOuverte }}
           onOpenNotifications={() => setNotificationsPanelOpen((open) => !open)}
-          // Signalé : le petit tiroir de saisie rapide (fenêtre noire) était
-          // une étape en trop avant d'atteindre la vraie conversation —
-          // retiré, on ouvre directement l'écran Nova IA complet. Demande
-          // ensuite : "mode Commercial/Bureau" — openNovaMobile respecte le
-          // dernier mode choisi (voir plus haut).
-          onOpenNova={() => openNovaMobile()}
-          onOpenDictation={() => openNovaMobileWithDictation()}
+          onOpenDictation={openNovaMobileWithDictation}
           unreadMessagesCount={unreadMessagesCount}
           unreadNotificationsCount={unreadMobileNotificationsCount}
           unreadRemindersCount={unreadRemindersCount}

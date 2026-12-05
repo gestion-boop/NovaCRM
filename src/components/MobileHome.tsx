@@ -893,7 +893,7 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
   return (
     <div className="min-h-full px-4 sm:px-6 pb-6 pt-3 flex flex-col gap-4">
       {/* En-tête */}
-      <div className="flex items-center justify-between gap-3">
+      <div>
         <div className="min-w-0">
           {agencyOptions.length > 1 ? (
             <DropdownMenu>
@@ -921,33 +921,28 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
           ) : (
             <div className="flex items-center gap-1.5">{agencyLabel}</div>
           )}
-          <div className="flex items-center gap-2">
-            <p className="text-xs text-slate-400 capitalize">{dateLabel}</p>
-            {weather && (
-              <span
-                title={weatherMeta(weather.code).label}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[11px] text-teal-200 font-semibold shadow-xs whitespace-nowrap shrink-0"
-              >
-                <WeatherIcon className="w-3 h-3 text-[#F7BC5F]" />
-                <span>{weather.temp}°C</span>
-              </span>
-            )}
-          </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          {/* Clochette mobile (remplace l'ancien rond de profil) : ROUGE seulement
-              s'il y a des messages reçus / réservations caméra non lus (mêmes
-              types que la liste du panneau), VERT sinon. Une mise à jour en
-              attente s'ajoute par un anneau ORANGE qui clignote lentement,
-              quelle que soit la couleur de la cloche. */}
+        <div className="flex min-w-0 items-center gap-2">
+          <p className="text-xs text-slate-400 capitalize">{dateLabel}</p>
+          {weather && (
+            <span
+              title={weatherMeta(weather.code).label}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[11px] text-teal-200 font-semibold shadow-xs whitespace-nowrap shrink-0"
+            >
+              <WeatherIcon className="w-3 h-3 text-[#F7BC5F]" />
+              <span>{weather.temp}°C</span>
+            </span>
+          )}
+          {/* Sur le raccourci iPhone, le bord droit peut être recouvert. Laisser un retrait avant le bord. */}
           {onOpenNotifications && (() => {
             const rouge = (unreadNotificationsCount || 0) > 0;
             return (
               <button
+                type="button"
                 onClick={onOpenNotifications}
                 title={isUpdatePending ? 'Notifications · mise à jour disponible' : 'Notifications'}
                 aria-label="Notifications"
-                className={`relative w-11 h-11 rounded-full border flex items-center justify-center transition-all cursor-pointer shadow-xs active:scale-95 ${
+                className={`relative ml-auto mr-12 w-11 h-11 shrink-0 rounded-full border flex items-center justify-center transition-all cursor-pointer shadow-xs active:scale-95 ${
                   rouge
                     ? 'bg-rose-500/20 text-rose-400 border-rose-500/50 hover:bg-rose-500/30'
                     : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/35 hover:bg-emerald-500/25'

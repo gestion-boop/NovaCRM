@@ -532,6 +532,7 @@ interface AssistantIAViewProps {
   onAutoVoiceModeConsumed?: () => void;
   // Ouvre directement en mode dictée vocale directe (un clic sur le micro mobile = Nova s'ouvre et écoute immédiatement)
   autoDictation?: boolean;
+  readableMobile?: boolean;
   onAutoDictationConsumed?: () => void;
   // Demande explicite (30/08/2026) : "quand on clique sur le bonhomme ne
   // met pas l'historique à chaque fois... sauvegarde l'historique, mais
@@ -576,7 +577,7 @@ const NEBULA_SPARKS = Array.from({ length: 16 }, (_, i) => {
   };
 });
 
-export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt, onInitialPromptConsumed, onFoundProperties, onClose, onOpenContact, currentClientId, prefillPrompt, onPrefillPromptConsumed, autoVoiceMode, onAutoVoiceModeConsumed, autoDictation, onAutoDictationConsumed, startFresh = true, isPopup = false }) => {
+export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt, onInitialPromptConsumed, onFoundProperties, onClose, onOpenContact, currentClientId, prefillPrompt, onPrefillPromptConsumed, autoVoiceMode, onAutoVoiceModeConsumed, autoDictation, onAutoDictationConsumed, readableMobile = false, startFresh = true, isPopup = false }) => {
   const { currentUser, userProfile, activeAgency } = useAuth();
   const { allContacts = [], addContact } = useContacts();
   const [selectedClientOverrideId, setSelectedClientOverrideId] = useState<string | null>(null);
@@ -2934,7 +2935,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
   const toggleHeroVoiceInput = () => {
     const SpeechRecognitionCtor = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognitionCtor) {
-      alert("La reconnaissance vocale n'est pas supportée par ce navigateur.");
+      setErrorStatus("La dictée vocale n’est pas disponible dans ce navigateur.");
       return;
     }
     if (heroListening) {
@@ -2963,10 +2964,29 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
       setPromptInput(assemblerDictee(e.results, heroBaseTextRef.current));
     };
     recognition.onend = () => setHeroListening(false);
-    recognition.onerror = () => setHeroListening(false);
+    recognition.onerror = (event: { error?: string }) => {
+      setHeroListening(false);
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+        setErrorStatus("Autorisez le microphone pour dicter à Nova.");
+      } else if (event.error && !['aborted', 'no-speech'].includes(event.error)) {
+        setErrorStatus("Le micro n’a pas pu démarrer. Réessayez depuis Nova.");
+      }
+    };
+    setErrorStatus(null);
     setHeroListening(true);
-    recognition.start();
+    try {
+      recognition.start();
+    } catch {
+      setHeroListening(false);
+      setErrorStatus("Le micro n’a pas pu démarrer. Vérifiez les permissions du navigateur.");
+    }
   };
+  useEffect(() => () => {
+    const recognition = heroRecognitionRef.current;
+    if (!recognition) return;
+    recognition.onresult = recognition.onend = recognition.onerror = null;
+    try { recognition.abort(); } catch { /* Micro déjà arrêté. */ }
+  }, []);
   // ── Dictée agentique (gros micro rouge) ─────────────────────────────────
   // Demande explicite (25 octobre) : « on place un bouton micro rouge dans
   // Nova quand il s'ouvre, on peut dicter des notes, des actions, et il
@@ -3076,11 +3096,11 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
     try { dicteeAgentRecoRef.current?.stop(); } catch { /* rien */ }
   }, []);
 
-  // Démarre directement la dictée vocale si demandé (ex. clic sur le micro de la barre mobile)
+  // Le micro de la barre ouvre une dictée simple : relire avant d’envoyer.
   useEffect(() => {
     if (!autoDictation) return;
     const timer = setTimeout(() => {
-      demarrerDicteeAgent();
+      toggleHeroVoiceInput();
       onAutoDictationConsumed?.();
     }, 120);
     return () => clearTimeout(timer);
@@ -3094,7 +3114,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
   // quelle que soit la vue active.
   const TabSwitcher = ({ light }: { light: boolean }) => (
     <div
-      className={`z-20 inline-flex items-center gap-1 rounded-full p-1 border shadow-md ${
+      className={`nova-readable-tabs z-20 inline-flex items-center gap-1 rounded-full p-1 border shadow-md ${
         light ? 'bg-white/80 backdrop-blur border-white/70' : 'bg-white/5 border-white/10'
       }`}
     >
@@ -3107,7 +3127,9 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
           type="button"
           onClick={() => setActiveTab(id)}
           title={label}
-          className={`px-2 sm:px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 transition-colors ${
+          aria-label={label}
+          aria-pressed={activeTab === id}
+          className={`nova-readable-control px-2 sm:px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 transition-colors ${
             activeTab === id
               ? 'bg-[#F7BC5F] text-slate-950'
               : light
@@ -3251,7 +3273,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
     <div
       ref={swipeBackRef}
       className={`relative h-full overflow-hidden flex flex-col items-center justify-between animate-novaai-bg ${
-        isPopup ? 'px-4 pt-14 pb-4 sm:px-6 sm:pt-14 sm:pb-5' : 'px-3 pt-16 pb-6 sm:px-10 sm:pt-16 sm:pb-8'
+        isPopup ? 'px-4 pt-14 pb-4 sm:px-6 sm:pt-14 sm:pb-5' : `${readableMobile ? 'nova-readable ' : ''}px-3 pt-16 pb-6 sm:px-10 sm:pt-16 sm:pb-8`
       }`}
       style={hauteurVisible ? { height: `${hauteurVisible}px` } : undefined}
     >
@@ -3263,7 +3285,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
       {novaWallpaper && (
         <div
           key={novaWallpaper}
-          className="absolute inset-0 animate-fade-in no-invert"
+          className="nova-readable-wallpaper absolute inset-0 animate-fade-in no-invert"
           style={{
             backgroundImage: `linear-gradient(180deg, rgba(255,255,255,${novaWallpaperVeil}), rgba(255,255,255,${Math.min(0.9, novaWallpaperVeil + 0.17)})), url(${novaWallpaper})`,
             backgroundSize: 'cover',
@@ -3280,7 +3302,8 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
           type="button"
           onClick={onClose}
           title="Retour"
-          className="absolute left-4 z-20 w-9 h-9 rounded-full bg-white/70 hover:bg-white/90 border border-white/80 shadow-sm text-[#1a1230] flex items-center justify-center transition-colors cursor-pointer"
+          aria-label="Retour au CRM"
+          className="nova-readable-back nova-readable-control absolute left-4 z-20 w-9 h-9 rounded-full bg-white/70 hover:bg-white/90 border border-white/80 shadow-sm text-[#1a1230] flex items-center justify-center transition-colors cursor-pointer"
           style={{ top: 'calc(1rem + env(safe-area-inset-top, 0px))' }}
         >
           <ChevronLeft className="w-5 h-5" />
@@ -3291,7 +3314,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
           mobile (Nova IA s'affiche en plein écran, sans la barre d'app qui
           gère habituellement cette zone) — padding de sécurité iOS ajouté. */}
       <div
-        className={`absolute z-20 flex items-center gap-1 sm:gap-1.5 p-1 rounded-2xl bg-white/85 hover:bg-white/95 backdrop-blur-md border border-white/90 shadow-md transition-all ${
+        className={`nova-readable-toolbar absolute z-20 flex items-center gap-1 sm:gap-1.5 p-1 rounded-2xl bg-white/85 hover:bg-white/95 backdrop-blur-md border border-white/90 shadow-md transition-all ${
           isPopup ? 'right-3 top-3' : 'right-2 sm:right-6'
         }`}
         style={isPopup ? undefined : { top: 'calc(1rem + env(safe-area-inset-top, 0px))' }}
@@ -3305,7 +3328,8 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
           type="button"
           onClick={() => void openActionHistory()}
           title="Historique des actions de Nova"
-          className="w-8 h-8 rounded-xl bg-black/5 hover:bg-black/10 text-[#1a1230] flex items-center justify-center transition-colors cursor-pointer"
+          aria-label="Historique des actions de Nova"
+          className="nova-readable-control w-8 h-8 rounded-xl bg-black/5 hover:bg-black/10 text-[#1a1230] flex items-center justify-center transition-colors cursor-pointer"
         >
           <Clock className="w-4 h-4" />
         </button>
@@ -3314,7 +3338,8 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
             type="button"
             onClick={handleClearHistory}
             title="Effacer l'historique"
-            className="w-8 h-8 rounded-xl bg-black/5 hover:bg-rose-500/20 text-[#1a1230] hover:text-rose-600 flex items-center justify-center transition-colors cursor-pointer"
+            aria-label="Effacer l'historique"
+            className="nova-readable-control w-8 h-8 rounded-xl bg-black/5 hover:bg-rose-500/20 text-[#1a1230] hover:text-rose-600 flex items-center justify-center transition-colors cursor-pointer"
           >
             <Trash2 className="w-4 h-4" />
           </button>
@@ -3326,7 +3351,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
             onClick={onClose}
             title="Fermer Nova IA"
             aria-label="Fermer Nova IA"
-            className="w-8 h-8 rounded-xl bg-black/5 hover:bg-rose-500/20 text-[#1a1230] hover:text-rose-600 flex items-center justify-center transition-all cursor-pointer ml-0.5"
+            className="nova-readable-control w-8 h-8 rounded-xl bg-black/5 hover:bg-rose-500/20 text-[#1a1230] hover:text-rose-600 flex items-center justify-center transition-all cursor-pointer ml-0.5"
           >
             <X className="w-4 h-4" />
           </button>
@@ -3342,13 +3367,13 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
           {(() => {
             const darkWallpaperActive = Boolean(novaWallpaper) && novaWallpaperOpacity > 35;
             return (
-              <div className={`my-auto flex flex-col items-center text-center w-full ${isPopup ? 'gap-3 py-1' : 'gap-4 sm:gap-5 py-2'}`}>
+              <div className={`nova-readable-intro my-auto flex flex-col items-center text-center w-full ${isPopup ? 'gap-3 py-1' : 'gap-4 sm:gap-5 py-2'}`}>
                 {!isPopup && (
-                  <span className={`text-xs font-black uppercase tracking-[0.3em] ${darkWallpaperActive ? 'text-white/80 drop-shadow' : 'text-[#1a1230]/60'}`}>
+                  <span className={`nova-readable-wordmark text-xs font-black uppercase tracking-[0.3em] ${darkWallpaperActive ? 'text-white/80 drop-shadow' : 'text-[#1a1230]/60'}`}>
                     Nova
                   </span>
                 )}
-                <NovaMascotte taille={isPopup ? 78 : 115} />
+                <div className="nova-readable-mascot"><NovaMascotte taille={isPopup ? 78 : 115} /></div>
                 {activeClient ? (
                   <div className="space-y-1.5">
                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/95 border border-[#F7BC5F] text-[#1a1230] text-xs font-black shadow-md">
@@ -3359,7 +3384,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
                       )}
                     </div>
                     <h1
-                      className={`${isPopup ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'} font-black tracking-tight ${
+                      className={`nova-readable-title ${isPopup ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'} font-black tracking-tight ${
                         darkWallpaperActive
                           ? 'text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]'
                           : 'text-[#1a1230]'
@@ -3368,7 +3393,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
                       Que souhaitez-vous faire sur ce dossier ?
                     </h1>
                     <p
-                      className={`text-xs max-w-md mx-auto ${
+                      className={`nova-readable-subtitle text-xs max-w-md mx-auto ${
                         darkWallpaperActive
                           ? 'text-white/90 drop-shadow-[0_1px_8px_rgba(0,0,0,0.85)]'
                           : 'text-[#1a1230]/75'
@@ -3379,7 +3404,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
                   </div>
                 ) : (
                   <h1
-                    className={`text-3xl sm:text-4xl font-black tracking-tight ${
+                    className={`nova-readable-title text-3xl sm:text-4xl font-black tracking-tight ${
                       darkWallpaperActive
                         ? 'text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] nova-greeting-title on-dark-wallpaper'
                         : 'text-[#1a1230] nova-greeting-title'
@@ -3982,7 +4007,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
                     </div>
                   )}
 
-                  <span className={`block text-[10px] text-[#1a1230]/50 px-1 ${isUser ? 'text-right' : ''}`}>
+                  <span className={`nova-readable-timestamp block text-[10px] text-[#1a1230]/50 px-1 ${isUser ? 'text-right' : ''}`}>
                     {m.timestamp}
                   </span>
                 </div>
@@ -4041,8 +4066,9 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
         <button
           type="button"
           title="Suggestions"
+          aria-label="Suggestions"
           onClick={() => setPromptInput('')}
-          className="w-9 h-9 shrink-0 rounded-full bg-black/5 hover:bg-black/10 text-[#1a1230] flex items-center justify-center transition-colors mb-0.5 cursor-pointer"
+          className="nova-readable-control nova-readable-plus w-9 h-9 shrink-0 rounded-full bg-black/5 hover:bg-black/10 text-[#1a1230] flex items-center justify-center transition-colors mb-0.5 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
         </button>
@@ -4063,12 +4089,14 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
           rows={1}
           className="flex-1 bg-transparent outline-none text-sm text-[#1a1230] placeholder-[#1a1230]/50 resize-none py-1.5 max-h-[45vh] custom-scrollbar"
         />
-        {VOICE_FEATURES_ENABLED && (
+        {(VOICE_FEATURES_ENABLED || heroListening) && (
           <button
             type="button"
             onClick={toggleHeroVoiceInput}
+            aria-label={heroListening ? 'Arrêter la dictée' : 'Dictée vocale'}
             title={heroListening ? 'Arrêter la dictée' : 'Dictée vocale'}
-            className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center transition-colors mb-0.5 ${
+            data-listening={heroListening}
+            className={`nova-readable-control w-9 h-9 shrink-0 rounded-full flex items-center justify-center transition-colors mb-0.5 ${
               heroListening ? 'bg-rose-500/20 text-rose-600 animate-pulse' : 'bg-black/5 hover:bg-black/10 text-[#1a1230]'
             }`}
           >
@@ -4091,24 +4119,26 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
         )}
         {/* Micro rouge de dictée agentique : toujours visible, même pendant
             une conversation — un appui, on parle, Nova agit. */}
-        <button
+        {!heroListening && <button
           type="button"
           onClick={demarrerDicteeAgent}
           title={dicteeAgent ? 'Envoyer maintenant' : 'Dicter une note ou une action'}
           aria-label={dicteeAgent ? 'Envoyer maintenant' : 'Dicter une note ou une action'}
-          className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center transition-all active:scale-95 cursor-pointer mb-0.5 ${
+          data-listening={dicteeAgent}
+          className={`nova-readable-control w-9 h-9 shrink-0 rounded-full flex items-center justify-center transition-all active:scale-95 cursor-pointer mb-0.5 ${
             dicteeAgent
               ? 'bg-rose-600 text-white animate-pulse shadow-md'
               : 'bg-black/5 hover:bg-black/10 text-[#1a1230]'
           }`}
         >
           {dicteeAgent ? <Square className="w-3.5 h-3.5 fill-current" /> : <Mic className="w-4 h-4" />}
-        </button>
+        </button>}
         <button
           type="submit"
           title="Envoyer"
+          aria-label="Envoyer"
           disabled={!promptInput.trim()}
-          className="w-9 h-9 shrink-0 rounded-full bg-gradient-to-r from-[#F7BC5F] to-[#E5A642] hover:brightness-110 active:scale-95 disabled:opacity-40 disabled:cursor-default text-slate-950 flex items-center justify-center shadow-md transition-all cursor-pointer mb-0.5"
+          className="nova-readable-control nova-readable-send w-9 h-9 shrink-0 rounded-full bg-gradient-to-r from-[#F7BC5F] to-[#E5A642] hover:brightness-110 active:scale-95 disabled:opacity-40 disabled:cursor-default text-slate-950 flex items-center justify-center shadow-md transition-all cursor-pointer mb-0.5"
         >
           <Send className="w-4 h-4" />
         </button>
