@@ -2934,7 +2934,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
   const toggleHeroVoiceInput = () => {
     const SpeechRecognitionCtor = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognitionCtor) {
-      alert("La reconnaissance vocale n'est pas supportée par ce navigateur.");
+      setErrorStatus("La dictée vocale n’est pas disponible dans ce navigateur.");
       return;
     }
     if (heroListening) {
@@ -2963,10 +2963,29 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
       setPromptInput(assemblerDictee(e.results, heroBaseTextRef.current));
     };
     recognition.onend = () => setHeroListening(false);
-    recognition.onerror = () => setHeroListening(false);
+    recognition.onerror = (event: { error?: string }) => {
+      setHeroListening(false);
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+        setErrorStatus("Autorisez le microphone pour dicter à Nova.");
+      } else if (event.error && !['aborted', 'no-speech'].includes(event.error)) {
+        setErrorStatus("Le micro n’a pas pu démarrer. Réessayez depuis Nova.");
+      }
+    };
+    setErrorStatus(null);
     setHeroListening(true);
-    recognition.start();
+    try {
+      recognition.start();
+    } catch {
+      setHeroListening(false);
+      setErrorStatus("Le micro n’a pas pu démarrer. Vérifiez les permissions du navigateur.");
+    }
   };
+  useEffect(() => () => {
+    const recognition = heroRecognitionRef.current;
+    if (!recognition) return;
+    recognition.onresult = recognition.onend = recognition.onerror = null;
+    try { recognition.abort(); } catch { /* Micro déjà arrêté. */ }
+  }, []);
   // ── Dictée agentique (gros micro rouge) ─────────────────────────────────
   // Demande explicite (25 octobre) : « on place un bouton micro rouge dans
   // Nova quand il s'ouvre, on peut dicter des notes, des actions, et il
@@ -3076,11 +3095,11 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
     try { dicteeAgentRecoRef.current?.stop(); } catch { /* rien */ }
   }, []);
 
-  // Démarre directement la dictée vocale si demandé (ex. clic sur le micro de la barre mobile)
+  // Le micro de la barre ouvre une dictée simple : relire avant d’envoyer.
   useEffect(() => {
     if (!autoDictation) return;
     const timer = setTimeout(() => {
-      demarrerDicteeAgent();
+      toggleHeroVoiceInput();
       onAutoDictationConsumed?.();
     }, 120);
     return () => clearTimeout(timer);
@@ -4063,10 +4082,11 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
           rows={1}
           className="flex-1 bg-transparent outline-none text-sm text-[#1a1230] placeholder-[#1a1230]/50 resize-none py-1.5 max-h-[45vh] custom-scrollbar"
         />
-        {VOICE_FEATURES_ENABLED && (
+        {(VOICE_FEATURES_ENABLED || heroListening) && (
           <button
             type="button"
             onClick={toggleHeroVoiceInput}
+            aria-label={heroListening ? 'Arrêter la dictée' : 'Dictée vocale'}
             title={heroListening ? 'Arrêter la dictée' : 'Dictée vocale'}
             className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center transition-colors mb-0.5 ${
               heroListening ? 'bg-rose-500/20 text-rose-600 animate-pulse' : 'bg-black/5 hover:bg-black/10 text-[#1a1230]'
@@ -4091,7 +4111,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
         )}
         {/* Micro rouge de dictée agentique : toujours visible, même pendant
             une conversation — un appui, on parle, Nova agit. */}
-        <button
+        {!heroListening && <button
           type="button"
           onClick={demarrerDicteeAgent}
           title={dicteeAgent ? 'Envoyer maintenant' : 'Dicter une note ou une action'}
@@ -4103,7 +4123,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
           }`}
         >
           {dicteeAgent ? <Square className="w-3.5 h-3.5 fill-current" /> : <Mic className="w-4 h-4" />}
-        </button>
+        </button>}
         <button
           type="submit"
           title="Envoyer"

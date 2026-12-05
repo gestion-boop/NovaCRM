@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Home, Mic, Plus, Search, Settings } from 'lucide-react';
-import NovaMascotte from './NovaMascotte';
+import { Home, MicOff, Plus, Search, Settings } from 'lucide-react';
 import { useModaleOuverte } from '@/hooks/useModaleOuverte';
 
 interface MobileBottomNavProps {
@@ -12,30 +11,22 @@ interface MobileBottomNavProps {
   // Éléments « ouverts » (recherche, +, Nova) : icône jaune tant qu'ils le sont.
   actifs?: Partial<Record<'plus' | 'nova' | 'search', boolean>>;
   onOpenNotifications: () => void;
-  // Ouvre le tiroir de saisie rapide (MobileNovaSheet) au lieu de naviguer
-  // directement — plus rapide sur mobile, pas de changement d'écran complet
-  // avant même d'avoir tapé/dicté une demande.
-  onOpenNova: () => void;
-  onOpenDictation?: () => void;
-  onOpenClientDictation?: () => void;
+  // Ouvre Nova et démarre la dictée dans la zone de saisie.
+  onOpenDictation: () => void;
   unreadMessagesCount?: number;
   unreadNotificationsCount?: number;
   unreadRemindersCount?: number;
 }
 
-// Barre du bas : Accueil, +, Nova, Recherche, Paramètres, et un bouton
-// micro rouge discret placé juste au-dessus du logo central Nova pour la dictée vocale directe.
+// Barre du bas : Accueil, +, micro Nova, Recherche, Paramètres.
 export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   currentNav,
   onNavigate,
   onOpenNouveauLead,
   onOpenSearch,
   actifs = {},
-  onOpenNova,
   onOpenDictation,
-  onOpenClientDictation,
 }) => {
-  const handleDictation = onOpenDictation || onOpenClientDictation;
   // Demande explicite (24 octobre) : « quand on scroll vers le bas, la
   // barre du bas disparaît et dès qu'on scroll vers le haut elle
   // réapparaît de suite ». Le défilement de toute l'appli se fait dans
@@ -107,19 +98,6 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       }`}
     >
       <div className="relative mx-auto max-w-[360px] flex flex-col items-center">
-        {/* Micro dictée vocale directe Nova — placé au-dessus du logo central en rouge discret */}
-        {handleDictation && (
-          <button
-            type="button"
-            onClick={handleDictation}
-            title="Dictée vocale directe Nova"
-            aria-label="Dictée vocale directe Nova"
-            className="pointer-events-auto mb-1.5 w-9 h-9 rounded-full bg-gradient-to-b from-[#2a0e14]/90 via-[#20090d]/90 to-[#160609]/90 border border-rose-500/40 hover:border-rose-400/70 text-rose-300 hover:text-white flex items-center justify-center shadow-[0_2px_12px_rgba(244,63,94,0.35)] backdrop-blur-xl active:scale-90 transition-all cursor-pointer group"
-          >
-            <Mic className="w-4 h-4 text-rose-400 group-hover:text-rose-200 transition-colors" />
-          </button>
-        )}
-
         {/* Barre façon Instagram (demande du 2 novembre) : Accueil · + lead ·
             Nova · Recherche · Paramètres, icônes seules. */}
         <div className="pointer-events-auto w-full rounded-full bg-gradient-to-b from-[#16262b]/95 via-[#0d181c]/95 to-[#070e11]/95 backdrop-blur-2xl border border-[#F7BC5F]/45 shadow-[0_14px_30px_-6px_rgba(0,0,0,0.95),0_3px_0_0_rgba(247,188,95,0.12),inset_0_2px_3px_rgba(255,255,255,0.22),inset_0_-3px_5px_rgba(0,0,0,0.55),0_0_10px_rgba(247,188,95,0.1)] px-2 py-1.5 flex items-center justify-between">
@@ -144,12 +122,13 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           </button>
 
           <button
-            onClick={onOpenNova}
-            title="Nova"
-            aria-label="Nova"
-            className={`relative flex items-center justify-center h-12 w-14 rounded-full active:scale-90 transition-transform group cursor-pointer ${actifs.nova ? 'bg-[#F7BC5F]/30' : ''}`}
+            type="button"
+            onClick={onOpenDictation}
+            title="Dicter à Nova"
+            aria-label="Dicter à Nova"
+            className={`flex items-center justify-center h-12 w-14 rounded-full border border-rose-400/40 active:scale-90 transition-all cursor-pointer ${actifs.nova ? 'bg-rose-600 text-white' : 'bg-rose-500/15 text-rose-300 hover:bg-rose-500/25'}`}
           >
-            <NovaMascotte taille={42} fixe />
+            <MicOff aria-hidden="true" className="w-6 h-6" strokeWidth={2.2} />
           </button>
 
           <button
