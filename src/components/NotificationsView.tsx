@@ -1,5 +1,6 @@
 import { novaTourFeedbackUrl } from './NovaTourFeedback';
 import MobileNotificationsCenter, { type MobileCenterActions } from './MobileNotificationsCenter';
+import { showInMobileHomeBell } from '@/lib/mobileHomeAlerts';
 import React, {
   useEffect,
   useMemo,
@@ -793,6 +794,12 @@ export const NotificationsView: React.FC<
     ? __BUILD_INFO__.sha
     : bootVersion?.slice(0, 7);
 
+  const handleApplyUpdate = () => {
+    if (!applyUpdateOnNavigation({})) {
+      figerDispositionAvantMiseAJour().catch(() => {}).finally(() => window.location.reload());
+    }
+  };
+
   const handleCheckUpdates = async () => {
     toast.loading('Vérification des mises à jour...', { id: 'manual-update-check-drawer' });
     try {
@@ -877,24 +884,26 @@ export const NotificationsView: React.FC<
       {...mobileCenter}
       loadingNotices={loading}
       updatePending={isUpdatePending}
+      onApplyUpdate={handleApplyUpdate}
       onSettings={() => setMobileSettings(true)}
       onNavigate={onNavigate}
-      notices={allNotifications.filter((item) => !item.id.startsWith('mock-')).map((item) => ({
+      notices={notifications.filter((item) => showInMobileHomeBell(item.rawType)).map((item) => ({
         id: item.id,
         title: item.title,
         description: item.description,
-        isMessage: item.navTarget === 'chat' || /(?:^|_)messages?(?:_|$)/.test(item.rawType) || ['mention', 'reaction'].includes(item.rawType),
         open: () => openNotification(item),
       }))}
     />;
   }
 
   return (
-    <div className={`p-4 sm:p-5 max-w-full space-y-4 text-white ${isMobile && mobileCenter ? 'h-full overflow-y-auto' : ''}`}>
+    <div className={`p-4 sm:p-5 max-w-full space-y-4 ${isMobile && mobileCenter ? 'nv-notice-sheet h-full overflow-y-auto' : 'text-white'}`}>
       {isMobile && mobileCenter && (
-        <div className="flex items-center justify-between gap-3">
-          <button type="button" className="min-h-11 rounded-lg px-2 text-sm font-bold text-white" onClick={() => setMobileSettings(false)}>‹ Retour aux notifications</button>
-          <button type="button" className="grid size-11 shrink-0 place-items-center rounded-lg border border-white/20 text-white" onClick={mobileCenter.onClose} aria-label="Fermer les notifications"><X className="size-5" /></button>
+        <div>
+          <div className="nv-notice-close-row">
+            <button type="button" className="nv-notice-close nv-notice-focus grid place-items-center rounded-xl" onClick={mobileCenter.onClose} aria-label="Fermer les notifications"><X aria-hidden="true" className="size-5" strokeWidth={2.5} /></button>
+          </div>
+          <button type="button" className="nv-notice-focus min-h-11 min-w-0 rounded-lg text-left text-sm font-bold" onClick={() => setMobileSettings(false)}>‹ Retour aux notifications</button>
         </div>
       )}
       {/* État système & version — demandé (31 octobre) : remonté tout en
@@ -913,11 +922,7 @@ export const NotificationsView: React.FC<
             </div>
             <button
               type="button"
-              onClick={() => {
-                if (!applyUpdateOnNavigation({})) {
-                  figerDispositionAvantMiseAJour().catch(() => {}).finally(() => window.location.reload());
-                }
-              }}
+              onClick={handleApplyUpdate}
               className="w-full py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-md"
             >
               Appliquer la mise à jour maintenant

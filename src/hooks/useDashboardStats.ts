@@ -6,6 +6,7 @@ import {
 
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
+import { MOBILE_HOME_OTHER_CHANNELS } from '@/lib/mobileHomeAlerts';
 import { getCachedAccessToken, requestWorkspaceAccessToken, fetchGmailUnreadCount } from '@/lib/workspace';
 
 // Intervalle de rafraîchissement du compteur de mails non lus (5 min)
@@ -209,19 +210,8 @@ export function useDashboardStats() {
 
   // ── Compteur réel de notifications non lues (table `notifications`) ──────
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
-  // Signalé : la pastille de la cloche sur mobile comptait TOUTES les
-  // notifications non lues, mais le panneau mobile n'affiche volontairement
-  // que les messages et réservations caméra (voir NotificationsView.tsx) —
-  // une notification d'un autre type (mention, tâche...) allumait donc la
-  // pastille sans que rien de correspondant n'apparaisse dans la liste.
-  // Ce compteur ne porte que sur les types réellement montrés sur mobile.
+  // Badge de la ligne mobile : mêmes catégories que le panneau, sans Chat ni Agenda.
   const [unreadMobileNotificationsCount, setUnreadMobileNotificationsCount] = useState(0);
-
-  // 'shared_document' et 'shared_chat_message' ajoutés (ticket #55) : sans
-  // eux, la pastille mobile s'allumait pour ces notifications sans que rien
-  // de correspondant n'apparaisse dans la liste — même incohérence déjà
-  // corrigée une fois pour les autres types (voir commentaire plus bas).
-  const MOBILE_VISIBLE_TYPES = ['message', 'mention', 'shared_message', 'reaction', 'announcement', 'daily_summary', 'shared_note', 'shared_document', 'shared_chat_message', 'carte_visite_contact', 'internal_task', 'internal_task_message'];
 
   const refreshUnreadNotifications = async () => {
     if (!currentUser) {
@@ -257,7 +247,7 @@ export function useDashboardStats() {
         .eq('user_id', currentUser.uid)
         .eq('is_read', false)
         .is('dismissed_at', null)
-        .or(`type.in.(${MOBILE_VISIBLE_TYPES.join(',')}),type.like.camera_reservation%`),
+        .not('type', 'in', `(${MOBILE_HOME_OTHER_CHANNELS.join(',')})`),
     ]);
     setUnreadNotificationsCount(count ?? 0);
     setUnreadMobileNotificationsCount(mobileCount ?? 0);

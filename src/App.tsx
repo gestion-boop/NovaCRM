@@ -11,6 +11,7 @@ import { useTasks } from '@/hooks/useTasks';
 import { countTodayAndOverdueTasks } from '@/lib/taskUtils';
 import { reminderStatus } from '@/lib/rappelsNavigation';
 import type { NotificationAgendaFocus } from '@/components/MobileNotificationsCenter';
+import { mobileHomeBrand } from '@/components/MobileHomeControls';
 import { updateCssAccentVars, updateCssCalendarAccentVars } from '@/utils/theme';
 import { cibleDepuisLien } from '@/lib/lienNotification';
 import type { RappelsReturnState } from '@/components/RappelsView';
@@ -679,7 +680,7 @@ function App() {
     {
       selector: '[data-tour="header-bell"]',
       title: 'Notifications',
-      text: 'La clochette centralise tout. Rouge : mise à jour ou tâches en retard. Orange : messages et notifications non lus. Vert : tout est à jour.',
+      text: 'La clochette affiche les alertes du CRM. Sur mobile, Chat, Mails et Agenda ont leurs propres repères. Une mise à jour disponible apparaît en orange.',
     },
     {
       selector: '[data-tour="header-nouveau-lead"]',
@@ -1247,6 +1248,7 @@ function App() {
               {currentNav === 'accueil' && (
                 isMobile ? (
                   <MobileHome
+                    isDarkMode={isDarkMode}
                     onNavigate={(nav) => {
                       if (nav === 'mail-unread') {
                         setMailInitialFolder('UNREAD');
@@ -1260,7 +1262,7 @@ function App() {
                     unreadRemindersCount={unreadRemindersCount}
                     unreadMessagesCount={unreadMessagesCount}
                     unreadMailCount={unreadMailCount}
-                    unreadNotificationsCount={unreadNotificationsCount + unreadRemindersCount}
+                    unreadNotificationsCount={unreadMobileNotificationsCount}
                     onOpenNotifications={() => setNotificationsPanelOpen((open) => !open)}
                     onOpenClientDictation={() => setShowQuickClientDictation(true)}
                   />
@@ -1770,6 +1772,7 @@ function App() {
               />
               <motion.aside
                 key="notifications-drawer"
+                data-notice-brand={mobileHomeBrand(activeAgency?.name, (activeAgency as { slug?: string } | null)?.slug)}
                 initial={isMobile ? { y: '100%' } : { x: '100%', opacity: 0.3 }}
                 animate={isMobile ? { y: 0 } : { x: 0, opacity: 1 }}
                 exit={isMobile ? { y: '100%' } : { x: '100%', opacity: 0.3 }}
@@ -1787,7 +1790,7 @@ function App() {
                   }
                 }}
                 className={isMobile
-                  ? 'fixed inset-x-0 bottom-0 z-[80] flex flex-col overflow-hidden rounded-t-[26px] bg-[#eff7fa] shadow-2xl'
+                  ? 'fixed inset-x-0 bottom-0 z-[80] flex flex-col overflow-hidden rounded-t-[26px] nv-notice-sheet shadow-2xl'
                   : 'fixed right-3 sm:right-4 top-3 sm:top-4 bottom-3 sm:bottom-4 z-[80] w-[calc(100%-1.5rem)] sm:w-[440px] lg:w-[480px] bg-[#071317]/95 backdrop-blur-2xl border border-teal-500/25 rounded-3xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85),0_0_30px_rgba(247,188,95,0.1)] flex flex-col overflow-hidden will-change-transform'}
                 style={isMobile ? { top: 'max(15dvh, calc(1rem + env(safe-area-inset-top, 0px)))' } : {
                   top: 'calc(0.75rem + env(safe-area-inset-top, 0px))',
@@ -1797,7 +1800,18 @@ function App() {
             {!isMobile && <>
             <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#F7BC5F]/60 to-transparent pointer-events-none" />
 
-            <div className="min-h-14 shrink-0 px-4.5 sm:px-5 flex items-center justify-between border-b border-teal-500/15 bg-gradient-to-r from-[#081b1e]/95 via-[#0b2427]/95 to-[#081b1e]/95 pt-[env(safe-area-inset-top,0px)]">
+            <div className="nv-notice-close-row nv-notice-header pt-2">
+              <button
+                type="button"
+                onClick={() => setNotificationsPanelOpen(false)}
+                className="nv-notice-close nv-notice-focus grid place-items-center rounded-xl transition-colors"
+                aria-label="Fermer les notifications"
+                title="Fermer"
+              >
+                <X aria-hidden="true" className="size-5" strokeWidth={2.5} />
+              </button>
+            </div>
+            <div className="min-h-11 shrink-0 px-4.5 sm:px-5 flex items-center justify-between border-b border-teal-500/15 bg-gradient-to-r from-[#081b1e]/95 via-[#0b2427]/95 to-[#081b1e]/95">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#F7BC5F]/25 to-amber-600/30 border border-[#F7BC5F]/40 flex items-center justify-center text-[#FAD592] shadow-[0_0_12px_rgba(247,188,95,0.25)] shrink-0">
                   <Bell className="w-4 h-4" />
@@ -1806,14 +1820,6 @@ function App() {
                   <h2 className="text-sm font-bold text-white tracking-wide truncate">Rappels &amp; Alertes</h2>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setNotificationsPanelOpen(false)}
-                className="w-8 h-8 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center transition-colors shrink-0"
-                title="Fermer"
-              >
-                <X className="w-4.5 h-4.5" />
-              </button>
             </div>
             </>}
             <div className={isMobile ? 'flex-1 min-h-0 overflow-hidden' : 'flex-1 min-h-0 overflow-y-auto custom-scrollbar'}>
@@ -1968,6 +1974,7 @@ function App() {
           chacun a son propre bouton retour intégré pour en ressortir. */}
       {!(isMobile && (selectedClientProfileId || currentNav === 'chat' || novaOpen || novaPopupOpen)) && (
         <MobileBottomNav
+          isDarkMode={isDarkMode}
           currentNav={currentNav}
           onNavigate={(nav) => {
             if (nav === 'assistant-ia') {
