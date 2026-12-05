@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Loader2, Inbox, Menu, Search, X, Star, RefreshCw, Trash2, MailOpen, Mail,
-  FolderOpen, Check,
+  FolderOpen, Check, PencilLine,
 } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { GmailMessageSummary, GmailUserLabel } from '@/lib/workspace';
@@ -45,6 +45,7 @@ interface MailMobileListProps {
   unreadCount: number;
   searchQuery: string;
   onSearchChange: (value: string) => void;
+  onCompose: () => void;
   onSelectFolder: (folderId: string) => void;
   onSelectCustomLabel: (labelId: string) => void;
   onOpenMail: (mail: GmailMessageSummary) => void;
@@ -332,7 +333,7 @@ const MailRow: React.FC<MailRowProps> = ({
 
 export const MailMobileList: React.FC<MailMobileListProps> = ({
   mails, loading, folders, activeFolderId, activeFolderLabel, isTrash, customLabels,
-  activeCustomLabelId, unreadCount, searchQuery, onSearchChange, onSelectFolder,
+  activeCustomLabelId, unreadCount, searchQuery, onSearchChange, onCompose, onSelectFolder,
   onSelectCustomLabel, onOpenMail, onToggleStar, onSetRead, onDelete, onRefresh,
   userEmail,
 }) => {
@@ -466,14 +467,16 @@ export const MailMobileList: React.FC<MailMobileListProps> = ({
         <p className="text-[13px] font-semibold text-slate-400 truncate">
           {activeFolderLabel}
         </p>
-        <button
-          onClick={onRefresh}
-          disabled={loading}
-          title="Actualiser"
-          className="w-8 h-8 -mr-1.5 rounded-full flex items-center justify-center text-slate-400 active:bg-white/10 disabled:opacity-50"
-        >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#F7BC5F]' : ''}`} />
-        </button>
+        <div className="flex shrink-0 items-center gap-1">
+          <button type="button" onClick={onRefresh} disabled={loading} title="Actualiser" aria-label="Actualiser"
+            className="size-11 rounded-full flex items-center justify-center text-slate-400 active:bg-white/10 disabled:opacity-50">
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#F7BC5F]' : ''}`} />
+          </button>
+          <button type="button" onClick={onCompose} aria-label="Écrire un message"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#1c4448] bg-[#0b292b] px-2.5 text-[13px] font-bold text-teal-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-300 active:bg-white/10">
+            <PencilLine className="size-4" aria-hidden="true" />Écrire
+          </button>
+        </div>
       </div>
 
       {/* ── LISTE ──────────────────────────────────────────────────────── */}
@@ -495,7 +498,6 @@ export const MailMobileList: React.FC<MailMobileListProps> = ({
              l'application réserve déjà 5 rem en bas, mais c'est tout juste la
              hauteur de la barre — il ne restait rien pour le doigt. On dégage
              une vraie marge, encoche comprise. */
-          style={{ paddingBottom: 'calc(5.5rem + env(safe-area-inset-bottom, 0px))' }}
         >
           {mails.map((mail) => (
             <MailRow
