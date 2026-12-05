@@ -9,6 +9,8 @@ import { useDashboardStats } from '@/hooks/useDashboardStats';
 import { useContacts } from '@/hooks/useContacts';
 import { useTasks } from '@/hooks/useTasks';
 import { countTodayAndOverdueTasks } from '@/lib/taskUtils';
+import { reminderStatus } from '@/lib/rappelsNavigation';
+import type { NotificationAgendaFocus } from '@/components/MobileNotificationsCenter';
 import { updateCssAccentVars, updateCssCalendarAccentVars } from '@/utils/theme';
 import { cibleDepuisLien } from '@/lib/lienNotification';
 import type { RappelsReturnState } from '@/components/RappelsView';
@@ -111,7 +113,7 @@ function App() {
   }, [currentUser?.uid]);
   const { unreadNotificationsCount, unreadMobileNotificationsCount, unreadMessagesCount, unreadMailCount, openSupportTicketsCount, refreshUnreadNotifications, refreshUnreadMail } = useDashboardStats();
   const { addContact, contacts } = useContacts();
-  const { tasks = [] } = useTasks();
+  const { tasks = [], isLoading: remindersLoading, error: remindersError } = useTasks();
   const isMobile = useIsMobile();
 
   const isCoarsePointer = useIsCoarsePointer();
@@ -896,6 +898,9 @@ function App() {
   const [mailReading, setMailReading] = useState(false);
   // Même mécanisme que la messagerie, pour le « + » de l'écran Agenda.
   const [agendaCreateSignal, setAgendaCreateSignal] = useState(0);
+  const [agendaFocus, setAgendaFocus] = useState<NotificationAgendaFocus | null>(null);
+  const [rappelsFocusKey, setRappelsFocusKey] = useState(0);
+  useEffect(() => { if (currentNav !== 'agenda') setAgendaFocus(null); }, [currentNav]);
   // Ticket "Paramètres/Nova/Utilisateurs/Annonces" (14/16) : brouillon
   // pré-rempli par une automatisation de pipeline (jamais d'envoi silencieux).
   const [mailComposeSubject, setMailComposeSubject] = useState<string | null>(null);
@@ -1255,7 +1260,7 @@ function App() {
                     unreadRemindersCount={unreadRemindersCount}
                     unreadMessagesCount={unreadMessagesCount}
                     unreadMailCount={unreadMailCount}
-                    unreadNotificationsCount={unreadMobileNotificationsCount}
+                    unreadNotificationsCount={unreadNotificationsCount + unreadRemindersCount}
                     onOpenNotifications={() => setNotificationsPanelOpen((open) => !open)}
                     onOpenClientDictation={() => setShowQuickClientDictation(true)}
                   />
@@ -1344,7 +1349,7 @@ function App() {
             />
           )}
 
-          {currentNav === 'agenda' && <AgendaView createSignal={agendaCreateSignal} />}
+          {currentNav === 'agenda' && <AgendaView createSignal={agendaCreateSignal} focusEvent={agendaFocus} onFocusConsumed={() => setAgendaFocus(null)} />}
 
           {/* Cloisonnement (31/08/2026) : « les statistiques ne doivent
               apparaître que dans Immosphera ». La TUILE était déjà filtrée par
@@ -1368,6 +1373,7 @@ function App() {
 
           {currentNav === 'rappels' && (
             <RappelsView
+              key={rappelsFocusKey}
               initialView={rappelsRetour.current?.scope === rappelsScope ? rappelsRetour.current.view : undefined}
               onSelectContact={(id, view, tab) => {
                 rappelsRetour.current = { scope: rappelsScope, top: mainRef.current?.scrollTop ?? 0, view };
@@ -1764,17 +1770,31 @@ function App() {
               />
               <motion.aside
                 key="notifications-drawer"
-                initial={{ x: '100%', opacity: 0.3 }}
-                animate={{ x: 0, opacity: 1 }}
-                exit={{ x: '100%', opacity: 0.3 }}
-                transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
-                className="fixed right-3 sm:right-4 top-3 sm:top-4 bottom-3 sm:bottom-4 z-[80] w-[calc(100%-1.5rem)] sm:w-[440px] lg:w-[480px] bg-[#071317]/95 backdrop-blur-2xl border border-teal-500/25 rounded-3xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85),0_0_30px_rgba(247,188,95,0.1)] flex flex-col overflow-hidden will-change-transform"
-                style={{
+                initial={isMobile ? { y: '100%' } : { x: '100%', opacity: 0.3 }}
+                animate={isMobile ? { y: 0 } : { x: 0, opacity: 1 }}
+                exit={isMobile ? { y: '100%' } : { x: '100%', opacity: 0.3 }}
+                transition={{ duration: isMobile ? 0.28 : 0.38, ease: [0.16, 1, 0.3, 1] }}
+                role={isMobile ? 'dialog' : undefined}
+                aria-modal={isMobile || undefined}
+                aria-label={isMobile ? 'Notifications' : undefined}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') { event.preventDefault(); setNotificationsPanelOpen(false); }
+                  if (isMobile && event.key === 'Tab') {
+                    const nodes = [...event.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')].filter(node => node.tabIndex >= 0 && node.getClientRects().length > 0);
+                    const first = nodes[0], last = nodes[nodes.length - 1];
+                    if (event.shiftKey && document.activeElement === first && last) { event.preventDefault(); last.focus(); }
+                    if (!event.shiftKey && document.activeElement === last && first) { event.preventDefault(); first.focus(); }
+                  }
+                }}
+                className={isMobile
+                  ? 'fixed inset-x-0 bottom-0 z-[80] flex flex-col overflow-hidden rounded-t-[26px] bg-[#eff7fa] shadow-2xl'
+                  : 'fixed right-3 sm:right-4 top-3 sm:top-4 bottom-3 sm:bottom-4 z-[80] w-[calc(100%-1.5rem)] sm:w-[440px] lg:w-[480px] bg-[#071317]/95 backdrop-blur-2xl border border-teal-500/25 rounded-3xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85),0_0_30px_rgba(247,188,95,0.1)] flex flex-col overflow-hidden will-change-transform'}
+                style={isMobile ? { top: 'max(15dvh, calc(1rem + env(safe-area-inset-top, 0px)))' } : {
                   top: 'calc(0.75rem + env(safe-area-inset-top, 0px))',
                   bottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))',
                 }}
               >
-            {/* Liseré supérieur or lumineux */}
+            {!isMobile && <>
             <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#F7BC5F]/60 to-transparent pointer-events-none" />
 
             <div className="min-h-14 shrink-0 px-4.5 sm:px-5 flex items-center justify-between border-b border-teal-500/15 bg-gradient-to-r from-[#081b1e]/95 via-[#0b2427]/95 to-[#081b1e]/95 pt-[env(safe-area-inset-top,0px)]">
@@ -1795,9 +1815,31 @@ function App() {
                 <X className="w-4.5 h-4.5" />
               </button>
             </div>
-            <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+            </>}
+            <div className={isMobile ? 'flex-1 min-h-0 overflow-hidden' : 'flex-1 min-h-0 overflow-y-auto custom-scrollbar'}>
               <NotificationsView
                 ouverte={notificationsPanelOpen}
+                mobileCenter={isMobile ? {
+                  tasks,
+                  tasksLoading: remindersLoading,
+                  tasksError: Boolean(remindersError),
+                  onClose: () => setNotificationsPanelOpen(false),
+                  onOpenTask: (task) => {
+                    rappelsRetour.current = { scope: rappelsScope, top: 0, view: {
+                      status: reminderStatus(task), search: '', priority: 'all', order: 'due', manualIds: [], limit: 5, selectedId: task.id,
+                    } };
+                    setRappelsFocusKey((key) => key + 1);
+                    setNotificationsPanelOpen(false);
+                    openClientProfile(null);
+                    setCurrentNav('rappels');
+                  },
+                  onOpenCalendar: (target) => {
+                    setAgendaFocus(target);
+                    setNotificationsPanelOpen(false);
+                    openClientProfile(null);
+                    setCurrentNav('agenda');
+                  },
+                } : undefined}
                 onNavigate={(nav) => {
                   setNotificationsPanelOpen(false);
                   setCurrentNav(nav);

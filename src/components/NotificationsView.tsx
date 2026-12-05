@@ -1,4 +1,5 @@
 import { novaTourFeedbackUrl } from './NovaTourFeedback';
+import MobileNotificationsCenter, { type MobileCenterActions } from './MobileNotificationsCenter';
 import React, {
   useEffect,
   useMemo,
@@ -69,6 +70,7 @@ interface RealNotificationRow {
 }
 
 interface NotificationsViewProps {
+  mobileCenter?: MobileCenterActions;
   onNavigate: (
     nav: string
   ) => void;
@@ -308,6 +310,7 @@ export const NotificationsView: React.FC<
   onOpenMessage,
   onOpenInternalTask,
   ouverte = false,
+  mobileCenter,
 }) => {
   const {
     currentUser,
@@ -426,6 +429,7 @@ export const NotificationsView: React.FC<
   // s'ouvre qu'au clic (ou reste dépliée automatiquement une seule fois
   // tant que les notifications ne sont pas encore actives sur l'appareil).
   const [pushCardExpanded, setPushCardExpanded] = useState(false);
+  const [mobileSettings, setMobileSettings] = useState(false);
 
   const dejaAnnoncees = useRef<Set<string> | null>(null);
   const nonLuesPrecedentes = useRef<RealNotificationRow[] | null>(null);
@@ -777,7 +781,7 @@ export const NotificationsView: React.FC<
     [mockNotifications, notifications]
   );
   const mobileNotifications = useMemo(
-    () => allNotifications.filter((n) => n.type === 'chat' || n.type === 'camera' || n.rawType === 'share' || n.id.startsWith('mock-')),
+    () => allNotifications.filter((n) => n.type === 'chat' || n.type === 'camera' || n.rawType === 'share' || n.rawType === 'novatour_satisfaction' || n.id.startsWith('mock-')),
     [allNotifications],
   );
   const visibleNotifications = isMobile ? mobileNotifications : allNotifications;
@@ -833,8 +837,66 @@ export const NotificationsView: React.FC<
     return { Icon: CheckSquare, gradient: 'from-[#7C3AED] via-[#5B21B6] to-[#2E1065]' };
   };
 
+  function openNotification(notification: NotificationItem) {
+    if (notification.id.startsWith('mock-')) {
+      if (notification.navTarget) onNavigate(notification.navTarget);
+      return;
+    }
+    if (notification.rawType.startsWith('support_ticket')) {
+      void dismissNotification(notification.id);
+    } else if (notification.rawType === 'camera_reservation_request') {
+      // Ne pas masquer la demande en cours sur simple clic tant qu'elle n'est pas traitée
+    } else {
+      void markNotificationRead(notification.id);
+    }
+    if (notification.feedbackUrl) {
+      window.location.assign(notification.feedbackUrl);
+      return;
+    }
+    if (notification.contactId && onOpenContact) {
+      onOpenContact(notification.contactId, notification.contactTab);
+    } else if (
+      notification.navTarget === 'chat' &&
+      (notification.messageId || notification.conversationId || notification.channelId) &&
+      onOpenMessage
+    ) {
+      onOpenMessage({
+        messageId: notification.messageId,
+        conversationId: notification.conversationId,
+        channelId: notification.channelId,
+      });
+    } else if (notification.navTarget === 'projets-internes' && notification.taskId && onOpenInternalTask) {
+      onOpenInternalTask(notification.taskId, notification.taskMessageId);
+    } else {
+      onNavigate(notification.navTarget);
+    }
+  }
+
+  if (isMobile && mobileCenter && !mobileSettings) {
+    return <MobileNotificationsCenter
+      {...mobileCenter}
+      loadingNotices={loading}
+      updatePending={isUpdatePending}
+      onSettings={() => setMobileSettings(true)}
+      onNavigate={onNavigate}
+      notices={allNotifications.filter((item) => !item.id.startsWith('mock-')).map((item) => ({
+        id: item.id,
+        title: item.title,
+        description: item.description,
+        isMessage: item.navTarget === 'chat' || /(?:^|_)messages?(?:_|$)/.test(item.rawType) || ['mention', 'reaction'].includes(item.rawType),
+        open: () => openNotification(item),
+      }))}
+    />;
+  }
+
   return (
-    <div className="p-4 sm:p-5 max-w-full space-y-4 text-white">
+    <div className={`p-4 sm:p-5 max-w-full space-y-4 text-white ${isMobile && mobileCenter ? 'h-full overflow-y-auto' : ''}`}>
+      {isMobile && mobileCenter && (
+        <div className="flex items-center justify-between gap-3">
+          <button type="button" className="min-h-11 rounded-lg px-2 text-sm font-bold text-white" onClick={() => setMobileSettings(false)}>‹ Retour aux notifications</button>
+          <button type="button" className="grid size-11 shrink-0 place-items-center rounded-lg border border-white/20 text-white" onClick={mobileCenter.onClose} aria-label="Fermer les notifications"><X className="size-5" /></button>
+        </div>
+      )}
       {/* État système & version — demandé (31 octobre) : remonté tout en
           haut du panneau (après être passé par le bas, puis en vedette dans
           le header via UpdateStatusBadge) pour que la mise à jour soit la
@@ -1193,40 +1255,7 @@ export const NotificationsView: React.FC<
         </button>
 
         <div
-          onClick={() => {
-            if (notification.id.startsWith('mock-')) {
-              if (notification.navTarget) onNavigate(notification.navTarget);
-              return;
-            }
-            if (notification.rawType.startsWith('support_ticket')) {
-              void dismissNotification(notification.id);
-            } else if (notification.rawType === 'camera_reservation_request') {
-              // Ne pas masquer la demande en cours sur simple clic tant qu'elle n'est pas traitée
-            } else {
-              void markNotificationRead(notification.id);
-            }
-            if (notification.feedbackUrl) {
-              window.location.assign(notification.feedbackUrl);
-              return;
-            }
-            if (notification.contactId && onOpenContact) {
-              onOpenContact(notification.contactId, notification.contactTab);
-            } else if (
-              notification.navTarget === 'chat' &&
-              (notification.messageId || notification.conversationId || notification.channelId) &&
-              onOpenMessage
-            ) {
-              onOpenMessage({
-                messageId: notification.messageId,
-                conversationId: notification.conversationId,
-                channelId: notification.channelId,
-              });
-            } else if (notification.navTarget === 'projets-internes' && notification.taskId && onOpenInternalTask) {
-              onOpenInternalTask(notification.taskId, notification.taskMessageId);
-            } else {
-              onNavigate(notification.navTarget);
-            }
-          }}
+          onClick={() => openNotification(notification)}
           className="p-3.5 pr-9 flex items-start gap-3 cursor-pointer"
         >
           {isAppUpdate ? (
