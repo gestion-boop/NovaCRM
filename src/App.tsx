@@ -136,6 +136,7 @@ function App() {
     activeAgency?.id === '0cd9362c-316e-4b57-af0b-b6cea092961b';
 
   const unreadRemindersCount = countTodayAndOverdueTasks(tasks);
+  const overdueRemindersCount = isMobile ? tasks.filter((task) => reminderStatus(task) === 'overdue').length : 0;
 
   // Agency & Layout state
   // Ouverture directe sur la messagerie quand l'app est chargée depuis le
@@ -1261,6 +1262,7 @@ function App() {
                     unreadMessagesCount={unreadMessagesCount}
                     unreadMailCount={unreadMailCount}
                     unreadNotificationsCount={unreadNotificationsCount + unreadRemindersCount}
+                    overdueRemindersCount={overdueRemindersCount}
                     onOpenNotifications={() => setNotificationsPanelOpen((open) => !open)}
                     onOpenClientDictation={() => setShowQuickClientDictation(true)}
                   />

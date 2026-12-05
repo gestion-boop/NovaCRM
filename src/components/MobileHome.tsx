@@ -72,6 +72,7 @@ interface MobileHomeProps {
   // La clochette de notifications, remontée ici depuis l'ancienne barre de
   // navigation du bas (simplifiée à Accueil/Nova/Menu) — demande explicite.
   unreadNotificationsCount?: number;
+  overdueRemindersCount?: number;
   onOpenNotifications?: () => void;
   onOpenClientDictation?: () => void;
 }
@@ -197,6 +198,7 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
   unreadMessagesCount,
   unreadMailCount,
   unreadNotificationsCount = 0,
+  overdueRemindersCount = 0,
   onOpenNotifications,
   onOpenClientDictation,
 }) => {
@@ -848,6 +850,10 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
   // vraies tuiles de l'accueil au lieu de simples icônes plates dans des
   // cases grises — mêmes couleurs que les tuiles Rappels/Chat/Mail/Agenda
   // (AccueilGrid) pour rester cohérent entre ordinateur et mobile.
+  const notificationLabel = ['Notifications', overdueRemindersCount > 0
+    ? `${overdueRemindersCount} rappel${overdueRemindersCount > 1 ? 's' : ''} en retard`
+    : unreadNotificationsCount > 0 ? `${unreadNotificationsCount} à consulter` : '',
+  isUpdatePending ? 'mise à jour disponible' : ''].filter(Boolean).join(' · ');
   const dockItems = [
     { id: 'chat', label: 'Chat', count: unreadMessagesCount, icon: MessageSquare, nav: 'chat', gradient: 'from-[#00B4DB] via-[#0083B0] to-[#005C8A]' },
     // Signalé (5 septembre) : « Messagerie » et « Mail » étaient deux tuiles
@@ -859,7 +865,7 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
     // le seul accès à la messagerie depuis cet écran.
     { id: 'mail', label: 'Mails', count: unreadMailCount, icon: Mail, nav: 'mail-unread', gradient: 'from-[#1E3A8A] via-[#1E293B] to-[#0F172A]' },
     { id: 'agenda', label: 'Agenda', count: todaysEvents || 0, icon: Calendar, nav: 'agenda', gradient: 'from-[#059669] via-[#047857] to-[#064E3B]' },
-    { id: 'notifications', label: 'Notifications', count: unreadNotificationsCount, icon: Bell, nav: 'rappels', gradient: 'from-[#0F6475] via-[#124A63] to-[#142F4B]' },
+    { id: 'notifications', label: 'Notifications', count: overdueRemindersCount || unreadNotificationsCount, icon: Bell, nav: 'rappels', gradient: 'from-[#0F6475] via-[#124A63] to-[#142F4B]' },
   ];
   const gesteDuMoment = texteProchainGeste({
     maintenant: now,
@@ -947,8 +953,8 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
               key={item.id}
               type="button"
               onClick={() => item.id === 'notifications' && onOpenNotifications ? onOpenNotifications() : onNavigate(item.nav)}
-              title={item.id === 'notifications' && isUpdatePending ? 'Notifications · mise à jour disponible' : undefined}
-              aria-label={item.id === 'notifications' && isUpdatePending ? 'Notifications · mise à jour disponible' : undefined}
+              title={item.id === 'notifications' ? notificationLabel : undefined}
+              aria-label={item.id === 'notifications' ? notificationLabel : undefined}
               whileTap={{ scale: 0.92 }}
               className="flex min-w-0 flex-col items-center gap-1.5 cursor-pointer group"
             >
@@ -960,7 +966,10 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
                   <item.icon className="w-5 h-5 text-white drop-shadow-sm" />
                 </div>
                 {item.count > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 z-10 bg-rose-500 text-white text-[10px] font-black min-w-5 h-5 px-1 rounded-full flex items-center justify-center ring-2 ring-[#071317] shadow-xs">
+                  <span
+                    aria-hidden={item.id === 'notifications' || undefined}
+                    className={`absolute -top-1.5 -right-1.5 z-10 text-white text-[10px] font-black min-w-5 h-5 px-1 rounded-full flex items-center justify-center ring-2 ring-[#071317] shadow-xs ${item.id !== 'notifications' ? 'bg-rose-500' : overdueRemindersCount > 0 ? 'bg-[#b91c1c]' : 'bg-[#155d80]'}`}
+                  >
                     {item.count > 9 ? '9+' : item.count}
                   </span>
                 )}

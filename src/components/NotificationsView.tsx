@@ -793,6 +793,12 @@ export const NotificationsView: React.FC<
     ? __BUILD_INFO__.sha
     : bootVersion?.slice(0, 7);
 
+  const handleApplyUpdate = () => {
+    if (!applyUpdateOnNavigation({})) {
+      figerDispositionAvantMiseAJour().catch(() => {}).finally(() => window.location.reload());
+    }
+  };
+
   const handleCheckUpdates = async () => {
     toast.loading('Vérification des mises à jour...', { id: 'manual-update-check-drawer' });
     try {
@@ -877,6 +883,7 @@ export const NotificationsView: React.FC<
       {...mobileCenter}
       loadingNotices={loading}
       updatePending={isUpdatePending}
+      onApplyUpdate={handleApplyUpdate}
       onSettings={() => setMobileSettings(true)}
       onNavigate={onNavigate}
       notices={allNotifications.filter((item) => !item.id.startsWith('mock-')).map((item) => ({
@@ -913,11 +920,7 @@ export const NotificationsView: React.FC<
             </div>
             <button
               type="button"
-              onClick={() => {
-                if (!applyUpdateOnNavigation({})) {
-                  figerDispositionAvantMiseAJour().catch(() => {}).finally(() => window.location.reload());
-                }
-              }}
+              onClick={handleApplyUpdate}
               className="w-full py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-md"
             >
               Appliquer la mise à jour maintenant
