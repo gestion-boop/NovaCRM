@@ -873,10 +873,6 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
       : visibiliteBureau.conseilsFinances
         ? 'Conseils Finances'
         : activeAgency?.name || 'NovaCRM';
-  // Salutation d'avant (« Bonsoir Sylvain »), rétablie sous l'entité.
-  const heureSalutation = new Date().getHours();
-  const salutation = heureSalutation < 12 ? 'Bonjour' : heureSalutation < 18 ? 'Bon après-midi' : 'Bonsoir';
-  const prenomSalutation = (userProfile?.displayName || currentUser?.displayName || '').split(' ')[0] || '';
   const agencyLabel = (
     <>
       <img src={agencyLogo} alt="" className="w-4 h-4 rounded-full object-contain shrink-0" />
@@ -920,9 +916,6 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
             <div className="flex items-center gap-1.5">{agencyLabel}</div>
           )}
         </div>
-        <h1 className="text-2xl font-extrabold text-white truncate">
-          {salutation} <span className="text-[#F7BC5F]">{prenomSalutation}</span>
-        </h1>
         <div className="flex min-w-0 items-center gap-2">
           <p className="text-xs text-slate-400 capitalize">{dateLabel}</p>
           {weather && (
