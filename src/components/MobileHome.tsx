@@ -13,6 +13,12 @@ import {
   ExternalLink, Bookmark, Target, Shield, Award, Sparkles, CheckSquare, Image as ImageIcon, MapPin, Settings,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { AGENCIES } from '@/types';
+import { agencesDisponibles, getAgencyLogo } from '@/lib/agency-logos';
+import { MELANIE_UID, SYLVAIN_UID } from '@/lib/pipelinesAcces';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { useAppUpdateStatus } from '@/lib/updateStatus';
 import { estDossierReserveConseilsFinances, estAgenceConseilsFinances } from '@/lib/dossiersConseilsFinances';
 import { estAgenceImmosphera, estBlocNotes, estDossierImmosphera, estDossierPasserelle } from '@/lib/tuilesAccueilVisibles';
@@ -194,19 +200,16 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
   onOpenNotifications,
   onOpenClientDictation,
 }) => {
-  const { currentUser, userProfile, activeAgency } = useAuth();
+  const { currentUser, userProfile, activeAgency, setActiveAgency } = useAuth();
   definirAgenceMasquees(activeAgency?.id);
   const { isUpdatePending } = useAppUpdateStatus();
 
-  // ── Horloge & salutation ──────────────────────────────────────────────
+  // ── Date et heure ─────────────────────────────────────────────────────
   const [now, setNow] = useState(new Date());
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 30000);
     return () => clearInterval(t);
   }, []);
-  const hour = now.getHours();
-  const greeting = hour < 12 ? 'Bonjour' : hour < 18 ? 'Bon après-midi' : 'Bonsoir';
-  const firstName = (userProfile?.displayName || currentUser?.displayName || '').split(' ')[0] || '';
   const dateLabel = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   const timeLabel = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
@@ -866,32 +869,60 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
     rappelsDuJour: unreadRemindersCount || 0,
   });
 
-  // pt-4 simple : le safe-area-inset-top est déjà appliqué une fois par
+  const agencyOptions = currentUser?.uid === SYLVAIN_UID || currentUser?.uid === MELANIE_UID
+    ? agencesDisponibles(AGENCIES, userProfile)
+    : [];
+  const agencyName = visibiliteBureau.novavisio
+    ? 'NovaVisio'
+    : visibiliteBureau.immosphera
+      ? 'ImmoSphera'
+      : visibiliteBureau.conseilsFinances
+        ? 'Conseils Finances'
+        : activeAgency?.name || 'NovaCRM';
+  const agencyLabel = (
+    <>
+      <img src={agencyLogo} alt="" className="w-4 h-4 rounded-full object-contain shrink-0" />
+      <span className="text-[11px] font-black tracking-[0.18em] text-[#F7BC5F] uppercase truncate">{agencyName}</span>
+    </>
+  );
+
+  // Le safe-area-inset-top est déjà appliqué une fois par
   // <main> dans App.tsx. La place de la barre du bas est aussi réservée
   // là-bas ; ici un petit pb-6 suffit maintenant que le bouton flottant
   // « Créer un lead » a rejoint le « + » de cette barre.
   return (
-    <div className="min-h-full p-4 sm:p-6 pb-6 pt-4 flex flex-col gap-4">
+    <div className="min-h-full px-4 sm:px-6 pb-6 pt-3 flex flex-col gap-4">
       {/* En-tête */}
-      <div className="flex items-center justify-between pt-1">
+      <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <img src={agencyLogo} alt={activeAgency?.name || 'NovaCRM'} className="w-4 h-4 rounded-full object-contain shrink-0" />
-            <p className="text-[11px] font-black tracking-[0.22em] text-[#F7BC5F] uppercase truncate">
-              {visibiliteBureau.novavisio
-                ? 'NovaVisio'
-                : visibiliteBureau.immosphera
-                  ? 'ImmoSphera'
-                  : visibiliteBureau.conseilsFinances
-                    ? 'Conseils Finances'
-                    : activeAgency?.name || 'NovaCRM'}
-            </p>
-          </div>
-          <h1 className="text-2xl font-extrabold text-white truncate">
-            {greeting} <span className="text-[#F7BC5F]">{firstName}</span>
-          </h1>
-          <div className="flex items-center gap-2 mt-0.5">
-            <p className="text-xs text-slate-400 capitalize whitespace-nowrap">{dateLabel}</p>
+          {agencyOptions.length > 1 ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button type="button" aria-label={`Changer d’entité : ${agencyName}`}
+                  className="flex min-h-8 max-w-full items-center gap-1.5 rounded-lg pr-1.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F7BC5F]">
+                  {agencyLabel}
+                  <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[#F7BC5F]" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="z-[100] min-w-52">
+                <DropdownMenuRadioGroup value={activeAgency?.id} onValueChange={(id) => {
+                  const agency = agencyOptions.find((option) => option.id === id);
+                  if (agency && agency.id !== activeAgency?.id) setActiveAgency(agency);
+                }}>
+                  {agencyOptions.map((agency) => (
+                    <DropdownMenuRadioItem key={agency.id} value={agency.id} className="min-h-11 gap-2">
+                      <img src={getAgencyLogo(agency.name)} alt="" className="h-6 w-6 shrink-0 rounded object-contain" />
+                      <span>{agency.name}</span>
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <div className="flex items-center gap-1.5">{agencyLabel}</div>
+          )}
+          <div className="flex items-center gap-2">
+            <p className="text-xs text-slate-400 capitalize">{dateLabel}</p>
             {weather && (
               <span
                 title={weatherMeta(weather.code).label}
