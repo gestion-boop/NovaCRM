@@ -61,7 +61,7 @@ const AssistantIAView = lazy(() => import('./components/AssistantIAView'));
 const ReserverCameraView = lazy(() => import('./components/ReserverCameraView'));
 const ClientProfileView = lazy(() => import('./components/ClientProfileView'));
 import NotificationsView from './components/NotificationsView';
-import MobileBottomNav from './components/MobileBottomNav';
+import MobileBottomNav from './components/MobileBottomNavFlottante';
 import MobileHeader from './components/MobileHeader';
 import PublicQuestionnaire from './components/PublicQuestionnaire';
 import PublicConsentement from './components/PublicConsentement';
@@ -1971,11 +1971,9 @@ function App() {
 
       {/* Même navigation sur les écrans principaux ; les vues immersives
           (fiche, chat et Nova) gardent leur retour intégré. */}
-      {isMobile && !selectedClientProfileId && currentNav !== 'chat' && currentNav !== 'clients' && currentNav !== 'pipeline' && currentNav !== 'mail' && !novaOpen && !novaPopupOpen && (
+      {isMobile && currentNav !== 'chat' && !novaOpen && !novaPopupOpen && (
         <MobileBottomNav
-          isDarkMode={isDarkMode}
           currentNav={currentNav}
-          menuOpen={mobileMenuOpen}
           onNavigate={(nav) => {
             if (nav === 'assistant-ia') {
               setNovaOpen((open) => !open);
@@ -1986,7 +1984,15 @@ function App() {
             setSelectedClientProfileId(null);
           }}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
-          onOpenDictation={openNovaMobileWithDictation}
+          onOpenNouveauLead={() => setShowNouveauLead(true)}
+          onOpenSearch={() => window.dispatchEvent(new Event('novasphere:open-search'))}
+          actifs={{ plus: showNouveauLead, nova: novaOpen || novaPopupOpen, search: rechercheOuverte }}
+          onOpenNotifications={() => setNotificationsPanelOpen((open) => !open)}
+          onOpenNova={() => openNovaFullscreen()}
+          onOpenDictation={() => openNovaMobileWithDictation()}
+          unreadMessagesCount={unreadMessagesCount}
+          unreadNotificationsCount={unreadMobileNotificationsCount}
+          unreadRemindersCount={unreadRemindersCount}
         />
       )}
       {/* En-tête mobile unifié pour les sous-vues (titre, retour accueil, action contextuelle) */}
