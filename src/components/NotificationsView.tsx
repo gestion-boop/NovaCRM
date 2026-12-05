@@ -899,9 +899,11 @@ export const NotificationsView: React.FC<
   return (
     <div className={`p-4 sm:p-5 max-w-full space-y-4 ${isMobile && mobileCenter ? 'nv-notice-sheet h-full overflow-y-auto' : 'text-white'}`}>
       {isMobile && mobileCenter && (
-        <div className="flex items-center justify-between gap-2">
+        <div>
+          <div className="nv-notice-close-row">
+            <button type="button" className="nv-notice-close nv-notice-focus grid place-items-center rounded-xl" onClick={mobileCenter.onClose} aria-label="Fermer les notifications"><X aria-hidden="true" className="size-5" strokeWidth={2.5} /></button>
+          </div>
           <button type="button" className="nv-notice-focus min-h-11 min-w-0 rounded-lg text-left text-sm font-bold" onClick={() => setMobileSettings(false)}>‹ Retour aux notifications</button>
-          <button type="button" className="nv-notice-close nv-notice-focus nv-notice-mobile-close-inset grid place-items-center rounded-xl" onClick={mobileCenter.onClose} aria-label="Fermer les notifications"><X aria-hidden="true" className="size-5" strokeWidth={2.5} /></button>
         </div>
       )}
       {/* État système & version — demandé (31 octobre) : remonté tout en

@@ -1800,7 +1800,18 @@ function App() {
             {!isMobile && <>
             <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#F7BC5F]/60 to-transparent pointer-events-none" />
 
-            <div className="min-h-14 shrink-0 px-4.5 sm:px-5 flex items-center justify-between border-b border-teal-500/15 bg-gradient-to-r from-[#081b1e]/95 via-[#0b2427]/95 to-[#081b1e]/95 pt-[env(safe-area-inset-top,0px)]">
+            <div className="nv-notice-close-row nv-notice-header pt-2">
+              <button
+                type="button"
+                onClick={() => setNotificationsPanelOpen(false)}
+                className="nv-notice-close nv-notice-focus grid place-items-center rounded-xl transition-colors"
+                aria-label="Fermer les notifications"
+                title="Fermer"
+              >
+                <X aria-hidden="true" className="size-5" strokeWidth={2.5} />
+              </button>
+            </div>
+            <div className="min-h-11 shrink-0 px-4.5 sm:px-5 flex items-center justify-between border-b border-teal-500/15 bg-gradient-to-r from-[#081b1e]/95 via-[#0b2427]/95 to-[#081b1e]/95">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#F7BC5F]/25 to-amber-600/30 border border-[#F7BC5F]/40 flex items-center justify-center text-[#FAD592] shadow-[0_0_12px_rgba(247,188,95,0.25)] shrink-0">
                   <Bell className="w-4 h-4" />
@@ -1809,15 +1820,6 @@ function App() {
                   <h2 className="text-sm font-bold text-white tracking-wide truncate">Rappels &amp; Alertes</h2>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setNotificationsPanelOpen(false)}
-                className="nv-notice-close nv-notice-focus nv-notice-narrow-close-inset grid place-items-center rounded-xl transition-colors"
-                aria-label="Fermer les notifications"
-                title="Fermer"
-              >
-                <X aria-hidden="true" className="size-5" strokeWidth={2.5} />
-              </button>
             </div>
             </>}
             <div className={isMobile ? 'flex-1 min-h-0 overflow-hidden' : 'flex-1 min-h-0 overflow-y-auto custom-scrollbar'}>

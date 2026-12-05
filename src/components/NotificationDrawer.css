@@ -114,7 +114,4 @@
 }
 .nv-notice-close:hover { border-color: var(--notice-accent); }
 .nv-notice-focus:focus-visible { outline: 2px solid var(--notice-accent); outline-offset: 2px; }
-.nv-notice-mobile-close-inset { margin-inline-end: max(4.25rem, env(safe-area-inset-right, 0px)); }
-@media (max-width: 700px), (pointer: coarse) and (max-width: 1024px) {
-  .nv-notice-narrow-close-inset { margin-inline-end: max(4.25rem, env(safe-area-inset-right, 0px)); }
-}
+.nv-notice-close-row { display: flex; justify-content: center; flex-shrink: 0; }

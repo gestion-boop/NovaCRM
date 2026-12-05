@@ -104,11 +104,10 @@ export default function MobileNotificationsCenter({
 
   return <div className="flex h-full flex-col overflow-hidden nv-notice-sheet">
     <div className="nv-notice-header shrink-0 border-b px-4 pt-2">
-      <span aria-hidden="true" className="mx-auto block h-1 w-10 rounded-full bg-[var(--notice-line)]" />
-      <div className="my-1 flex items-center justify-between gap-2">
-        <h2 id="mobile-notifications-title" className="min-w-0 truncate text-[23px] font-extrabold leading-tight tracking-tight">Notifications</h2>
-        <button ref={closeRef} type="button" aria-label="Fermer les notifications" className={`nv-notice-close nv-notice-mobile-close-inset grid place-items-center rounded-xl ${focus}`} onClick={onClose}><X aria-hidden="true" className="size-5" strokeWidth={2.5} /></button>
+      <div className="nv-notice-close-row">
+        <button ref={closeRef} type="button" aria-label="Fermer les notifications" className={`nv-notice-close grid place-items-center rounded-xl ${focus}`} onClick={onClose}><X aria-hidden="true" className="size-5" strokeWidth={2.5} /></button>
       </div>
+      <h2 id="mobile-notifications-title" className="mb-1 truncate text-[23px] font-extrabold leading-tight tracking-tight">Notifications</h2>
       {updatePending && (
         <button type="button" onClick={onApplyUpdate}
           className={`mb-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#b45a05] bg-[#f7a42a] px-3 text-sm font-extrabold text-[#321600] hover:bg-[#ffb84e] ${focus}`}>
