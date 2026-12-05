@@ -1,21 +1,32 @@
 import * as React from "react";
 
-const MOBILE_BREAKPOINT = 768;
+// Même seuil que la variante md: de Tailwind. La présentation React et la
+// barre mobile doivent lire la même mesure, y compris au retour d'iOS.
+const DESKTOP_QUERY = "(min-width: 768px)";
+
+function readMobileSnapshot() {
+  if (typeof window === "undefined") return false;
+  const desktop = window.matchMedia?.(DESKTOP_QUERY);
+  return desktop ? !desktop.matches : window.innerWidth < 768;
+}
+
+function subscribeToMobileLayout(notify: () => void) {
+  const desktop = window.matchMedia?.(DESKTOP_QUERY);
+  desktop?.addEventListener?.("change", notify);
+  window.addEventListener("resize", notify);
+  window.addEventListener("pageshow", notify);
+  document.addEventListener("visibilitychange", notify);
+  return () => {
+    desktop?.removeEventListener?.("change", notify);
+    window.removeEventListener("resize", notify);
+    window.removeEventListener("pageshow", notify);
+    document.removeEventListener("visibilitychange", notify);
+  };
+}
 
 export function useIsMobile() {
-  const [isMobile, setIsMobile] = React.useState<boolean | undefined>(undefined);
-
-  React.useEffect(() => {
-    const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
-    const onChange = () => {
-      setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
-    };
-    mql.addEventListener("change", onChange);
-    setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
-    return () => mql.removeEventListener("change", onChange);
-  }, []);
-
-  return !!isMobile;
+  // Lit la règle CSS dès le premier rendu, sans rendre d'abord le bureau.
+  return React.useSyncExternalStore(subscribeToMobileLayout, readMobileSnapshot, () => false);
 }
 
 // Signalé (31/08/2026) : sur un Honor Magic V3 déplié, plus rien ne défilait

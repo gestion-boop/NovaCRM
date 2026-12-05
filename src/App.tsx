@@ -1134,9 +1134,13 @@ function App() {
         } ${
           isMobile && (currentNav === 'chat' || currentNav === 'mail')
             ? 'pt-0'
-            : isMobile && currentNav !== 'accueil' && !selectedClientProfileId
-              ? 'pt-[calc(3.5rem+env(safe-area-inset-top,0px))] md:pt-0'
-              : 'pt-[env(safe-area-inset-top,0px)] md:pt-0'
+            : isMobile && currentNav === 'accueil' && !selectedClientProfileId
+              // Garder les marges iOS hors du défilement pour que les cartes
+              // ne remontent jamais derrière les indicateurs système.
+              ? 'mt-[env(safe-area-inset-top,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]'
+              : isMobile && currentNav !== 'accueil' && !selectedClientProfileId
+                ? 'pt-[calc(3.5rem+env(safe-area-inset-top,0px))] md:pt-0'
+                : 'pt-[env(safe-area-inset-top,0px)] md:pt-0'
         } ${
           isMobile && (selectedClientProfileId || currentNav === 'chat' || currentNav === 'mail') ? 'pb-0' : `pb-[calc(5rem+env(safe-area-inset-bottom,0px))] md:pb-0`
         } ${
