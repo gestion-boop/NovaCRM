@@ -891,7 +891,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ createSignal, focusEvent
           {/* Grid */}
           <div className="flex-1 grid grid-cols-7">
             {days.map(day => (
-              <div key={day.toISOString()} className="border-l border-white/10 first:border-l-0 relative">
+              <div key={day.toISOString()} className={`border-l border-white/10 first:border-l-0 relative ${isToday(day) ? 'bg-[#0EA5A5]/[0.07]' : ''}`}>
                 {hours.map(hour => {
                   const hourStr = `${hour.toString().padStart(2, '0')}:00`;
                   return (
@@ -944,7 +944,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ createSignal, focusEvent
                               borderColor: 'rgb(var(--calendar-accent-color-rgb))',
                             }),
                       }}
-                      className={`absolute left-1 right-1 rounded p-1.5 overflow-hidden shadow-md cursor-pointer z-10 border ${ev.busy === false ? 'opacity-60 border-dashed' : ''}`}
+                      className={`absolute left-1 right-1 rounded-xl p-1.5 overflow-hidden shadow-[0_6px_14px_-6px_rgba(0,0,0,0.6)] cursor-pointer z-10 border ${ev.busy === false ? 'opacity-60 border-dashed' : ''}`}
                       title={ev.busy === false ? 'Disponible' : 'Occupé'}
                     >
                       <div className="text-[10px] font-bold leading-tight line-clamp-1 flex items-center gap-1">
@@ -1078,66 +1078,84 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ createSignal, focusEvent
     return () => window.clearTimeout(t);
   }, [viewMode, currentDate]);
 
-  const renderListView = () => (
-    <div className="flex flex-col h-full bg-[#0E1A20] rounded-xl border border-white/10 overflow-hidden">
-      <div ref={listScrollRef} className="flex-1 overflow-y-auto custom-scrollbar px-4 sm:px-6 py-3">
-        {listDays.map((day) => {
-          const dayEvents = getDayEvents(day);
-          const isTdy = isToday(day);
-          return (
-            <div key={day.toISOString()} ref={isTdy ? listTodayRef : undefined} className="scroll-mt-3">
+  const renderListView = () => {
+    // Moins linéaire : seuls les jours qui comptent (aujourd'hui + ceux qui ont
+    // des rendez-vous) s'affichent, chacun dans une carte avec sa pastille de
+    // date et des cartes de rendez-vous, au lieu d'une longue liste de lignes.
+    const joursUtiles = listDays.filter((day) => isToday(day) || getDayEvents(day).length > 0);
+    return (
+      <div className="flex flex-col h-full bg-[#0E1A20] rounded-xl border border-white/10 overflow-hidden">
+        <div ref={listScrollRef} className="flex-1 overflow-y-auto custom-scrollbar px-3 sm:px-5 py-3 space-y-3">
+          {joursUtiles.map((day) => {
+            const dayEvents = getDayEvents(day);
+            const isTdy = isToday(day);
+            return (
               <div
-                onClick={() => handleOpenModal(day)}
-                className={`pt-5 pb-2 text-[15px] font-bold capitalize cursor-pointer ${
-                  isTdy ? 'text-[#FF3B30]' : 'text-white'
+                key={day.toISOString()}
+                ref={isTdy ? listTodayRef : undefined}
+                className={`scroll-mt-3 flex gap-3 rounded-2xl p-3 border ${
+                  isTdy ? 'bg-[#0EA5A5]/10 border-[#0EA5A5]/40 shadow-[0_8px_24px_-12px_rgba(14,165,165,0.5)]' : 'bg-white/[0.04] border-white/10'
                 }`}
               >
-                {format(day, 'EEEE - d MMM', { locale: fr })}
-              </div>
-              {dayEvents.length === 0 ? (
-                <div className="border-b border-white/5" />
-              ) : (
-                dayEvents.map((ev) => (
-                  <div
-                    key={ev.id}
-                    onClick={() => handleOpenEditModal(ev)}
-                    className="flex items-start gap-3 py-2.5 border-b border-white/5 cursor-pointer hover:bg-white/5 -mx-2 px-2 rounded-lg transition-colors"
-                  >
-                    <span
-                      className={`w-1 self-stretch rounded-full shrink-0 ${ev.busy === false ? 'opacity-50' : ''}`}
-                      style={{ backgroundColor: ev.isCameraReservation ? '#9333ea' : 'rgb(var(--calendar-accent-color-rgb))' }}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="text-[15px] font-semibold text-white truncate flex items-center gap-1.5">
-                        {ev.isCameraReservation && <Camera className="w-3.5 h-3.5 text-[#9333ea] shrink-0" />}
-                        {ev.title}
-                      </div>
-                      {ev.location && (
-                        <div className="flex items-center gap-1 text-xs text-gray-400 truncate">
-                          <MapPin className="w-3 h-3 shrink-0" />
-                          {ev.location}
+                <button
+                  type="button"
+                  onClick={() => handleOpenModal(day)}
+                  className={`shrink-0 w-14 h-16 rounded-xl flex flex-col items-center justify-center ${
+                    isTdy ? 'bg-[#0EA5A5] text-white' : 'bg-white/8 text-gray-200'
+                  }`}
+                  aria-label={`Ajouter un rendez-vous le ${format(day, 'd MMMM', { locale: fr })}`}
+                >
+                  <span className="text-[10px] font-bold uppercase tracking-wider opacity-80">{format(day, 'EEE', { locale: fr })}</span>
+                  <span className="text-2xl font-black leading-none">{format(day, 'd')}</span>
+                  <span className="text-[10px] opacity-70 capitalize">{format(day, 'MMM', { locale: fr })}</span>
+                </button>
+                <div className="min-w-0 flex-1 space-y-2">
+                  {dayEvents.length === 0 ? (
+                    <div className="h-16 flex items-center text-sm text-gray-400">Rien de prévu aujourd'hui</div>
+                  ) : (
+                    dayEvents.map((ev) => (
+                      <div
+                        key={ev.id}
+                        onClick={() => handleOpenEditModal(ev)}
+                        className="flex items-stretch gap-2.5 rounded-xl bg-black/25 border border-white/10 px-2.5 py-2 cursor-pointer hover:bg-black/35 transition-colors"
+                      >
+                        <span
+                          className={`w-1 shrink-0 rounded-full ${ev.busy === false ? 'opacity-50' : ''}`}
+                          style={{ backgroundColor: ev.isCameraReservation ? '#9333ea' : 'rgb(var(--calendar-accent-color-rgb))' }}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="text-[14px] font-semibold text-white truncate flex items-center gap-1.5">
+                            {ev.isCameraReservation && <Camera className="w-3.5 h-3.5 text-[#9333ea] shrink-0" />}
+                            {ev.title}
+                          </div>
+                          {ev.location && (
+                            <div className="flex items-center gap-1 text-xs text-gray-400 truncate">
+                              <MapPin className="w-3 h-3 shrink-0" />
+                              {ev.location}
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </div>
-                    <div className="text-right shrink-0 leading-tight">
-                      {ev.allDay ? (
-                        <div className="text-sm text-gray-400">jour entier</div>
-                      ) : (
-                        <>
-                          <div className="text-sm font-semibold text-white tabular-nums">{ev.time}</div>
-                          <div className="text-sm text-gray-500 tabular-nums">{ev.endTime}</div>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          );
-        })}
+                        <div className="text-right shrink-0 leading-tight">
+                          {ev.allDay ? (
+                            <div className="text-xs text-gray-400">jour entier</div>
+                          ) : (
+                            <>
+                              <div className="text-sm font-bold text-white tabular-nums">{ev.time}</div>
+                              {ev.endTime && <div className="text-xs text-gray-500 tabular-nums">{ev.endTime}</div>}
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   // Libellé de la période affichée, commun à l'en-tête d'ordinateur et à
   // celui du téléphone.

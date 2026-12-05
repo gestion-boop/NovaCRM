@@ -991,7 +991,7 @@ function App() {
       {/* Top Header Bar - collée tout en haut de l'écran — masquée tant que
           le bandeau d'annonce défilant ci-dessus est actif (même emplacement,
           AnnouncementTopBanner.tsx le remplace exactement). */}
-      {barreBasBureau && !isMobile && !bannerAnnouncementActive && (
+      {barreBasBureau && !isMobile && !bannerAnnouncementActive && currentNav !== 'agenda' && (
         <DesktopTopStatusBar
           currentNav={currentNav}
           onNavigate={(nav) => { setNovaOpen(false); setCurrentNav(nav); setSelectedClientProfileId(null); }}
