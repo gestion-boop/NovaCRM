@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { AGENCIES, Agency } from '@/types';
 import { useAuth } from '@/context/AuthContext';
+import AgencyLogoSwitcher from './AgencyLogoSwitcher';
 import { getAgencyLogo, agencesDisponibles } from '@/lib/agency-logos';
 import { grouperMenu } from '@/lib/famillesMenu';
 import './Sidebar.css';
@@ -311,33 +312,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="nv-menu-scroll">
             <section className="nv-menu-agency-section" aria-label="Agence active">
               <p className="nv-menu-caption">Agence active</p>
-              {canChangeAgency ? (
-                <button type="button" id="nv-menu-agency-trigger" className="nv-menu-agency" aria-label={`Changer d’agence : ${selectedAgency.name}`}
-                  aria-expanded={showAgencyMenu} aria-controls="nv-menu-agency-list"
-                  onClick={() => setShowAgencyMenu(open => !open)}>
-                  <span className="nv-menu-agency-logo"><img src={getAgencyLogo(selectedAgency.name)} alt="" /></span>
-                  <span className="nv-menu-agency-text"><strong>{selectedAgency.name}</strong><small>Changer d’agence</small></span>
-                  <ChevronDown size={17} className="nv-menu-chevron" aria-hidden="true" />
-                </button>
+              {canChangeAgency && availableAgencies.length >= 2 ? (
+                <AgencyLogoSwitcher
+                  agencies={availableAgencies}
+                  selectedId={selectedAgency.id}
+                  size="lg"
+                  className="justify-center"
+                  onSelect={(agency) => { if (agency.id !== selectedAgency.id) onSelectAgency(agency); }}
+                />
               ) : (
                 <div className="nv-menu-agency">
                   <span className="nv-menu-agency-logo"><img src={getAgencyLogo(selectedAgency.name)} alt="" /></span>
                   <span className="nv-menu-agency-text"><strong>{selectedAgency.name}</strong><small>Société affectée</small></span>
-                </div>
-              )}
-              {canChangeAgency && (
-                <div id="nv-menu-agency-list" className="nv-menu-agency-list" hidden={!showAgencyMenu}>
-                  {availableAgencies.map(agency => (
-                    <button key={agency.id} type="button" aria-pressed={agency.id === selectedAgency.id}
-                      onClick={() => {
-                        if (agency.id !== selectedAgency.id) onSelectAgency(agency);
-                        setShowAgencyMenu(false);
-                        document.getElementById('nv-menu-agency-trigger')?.focus({ preventScroll: true });
-                      }}>
-                      <img src={getAgencyLogo(agency.name)} alt="" /><span>{agency.name}</span>
-                      {agency.id === selectedAgency.id && <small>Active</small>}
-                    </button>
-                  ))}
                 </div>
               )}
             </section>
