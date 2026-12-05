@@ -11,7 +11,7 @@ import { useTasks } from '@/hooks/useTasks';
 import { countTodayAndOverdueTasks } from '@/lib/taskUtils';
 import { reminderStatus } from '@/lib/rappelsNavigation';
 import type { NotificationAgendaFocus } from '@/components/MobileNotificationsCenter';
-import { mobileHomeBrand } from '@/components/MobileHomeControls';
+import { mobileHomeBrand, mobileHomeIris } from '@/components/MobileHomeControls';
 import { updateCssAccentVars, updateCssCalendarAccentVars } from '@/utils/theme';
 import { cibleDepuisLien } from '@/lib/lienNotification';
 import type { RappelsReturnState } from '@/components/RappelsView';
@@ -981,6 +981,8 @@ function App() {
     return <ClientGuestShell />;
   }
 
+  const hasMobileHomeIris = isMobile && currentNav === 'accueil' && !selectedClientProfileId;
+
   return (
     // `h-[100dvh]` et non `h-screen` (100vh) : sur Android, 100vh vaut la
     // hauteur SANS la barre d'outils du navigateur, donc le bas de
@@ -1134,7 +1136,7 @@ function App() {
         } ${
           isMobile && (currentNav === 'chat' || currentNav === 'mail')
             ? 'pt-0'
-            : isMobile && currentNav === 'accueil' && !selectedClientProfileId
+            : hasMobileHomeIris
               // Garder les marges iOS hors du défilement pour que les cartes
               // ne remontent jamais derrière les indicateurs système.
               ? 'mt-[env(safe-area-inset-top,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]'
@@ -1166,8 +1168,10 @@ function App() {
           // <main> seul — sinon, avec le thème NovaVisio (dégradé bleu opaque),
           // le bleu s'arrêtait net sous la barre du haut / au-dessus de la
           // barre du bas et laissait voir la photo en bandes (4 nov.).
-          bgImage ? 'bg-transparent' : 'bg-[#071015]'
-        }`} ref={mainRef}>
+          hasMobileHomeIris ? '' : bgImage ? 'bg-transparent' : 'bg-[#071015]'
+        }`} style={hasMobileHomeIris
+          ? mobileHomeIris(activeAgency?.name, (activeAgency as { slug?: string } | null)?.slug, isDarkMode, Boolean(bgImage))
+          : undefined} ref={mainRef}>
           {/* Ticket #17 : ce fond n'apparaissait pas sur mobile — un ancêtre
               du layout applique une transformation CSS (animations de page,
               barres iOS) qui transforme un `position:fixed` imbriqué en

@@ -35,6 +35,27 @@ export function mobileHomePalette(name?: string, slug?: string, dark = false) {
   return { ...surfaces, icons: HOME_ICON_INK[dark ? 'dark' : 'light'] };
 }
 
+// Déclinaison statique de l'iris NovaVisio Studio : lumière diffuse et
+// trois teintes en diagonale, sans animation ni ressource supplémentaire.
+const HOME_IRIS = {
+  novavisio: { light: ['#f4f9ff', '#dceff5', '#e3f3f1', '#fffefe'], dark: ['#16294c', '#164054', '#0b2e36', '#2a5571'] },
+  novatour: { light: ['#f5f8ff', '#e0edfb', '#e7ebff', '#ffffff'], dark: ['#182345', '#1d3d5f', '#132e48', '#335383'] },
+  immosphera: { light: ['#fffdf3', '#f7ebc7', '#f1eadc', '#fffef9'], dark: ['#2b231a', '#41381f', '#282319', '#55482b'] },
+  conseilsfinances: { light: ['#fffaf0', '#f7ecd5', '#f2e7dc', '#fffefd'], dark: ['#2b211b', '#443321', '#2e2119', '#584129'] },
+} as const;
+
+export function mobileHomeIris(name?: string, slug?: string, dark = false, hasWallpaper = false) {
+  const tones = HOME_IRIS[mobileHomeBrand(name, slug) as keyof typeof HOME_IRIS] ?? HOME_IRIS.conseilsfinances;
+  const [start, middle, end, glow] = tones[dark ? 'dark' : 'light'];
+  // Si une photo est configurée, l'iris la teinte sans la masquer ni
+  // remplacer son réglage d'opacité.
+  const tone = (color: string) => hasWallpaper ? color + '29' : color;
+  return {
+    backgroundColor: hasWallpaper ? 'transparent' : start,
+    backgroundImage: `radial-gradient(ellipse 104% 62% at 46% 0%, ${glow}${hasWallpaper ? '24' : 'dc'} 0%, ${glow}00 80%), linear-gradient(145deg, ${tone(start)} 0%, ${tone(middle)} 55%, ${tone(end)} 100%)`,
+  };
+}
+
 type Props = {
   palette: ReturnType<typeof mobileHomePalette>;
   unreadChat: number;
