@@ -28,7 +28,8 @@ describe('Menu NovaCRM', () => {
   it('donne accès aux quatre raccourcis et conserve la fermeture et la navigation', () => {
     const h = open({ unreadRemindersCount: 14 });
     expect(screen.getByRole('dialog', { name: 'Menu' })).toBeTruthy();
-    expect(button(/Changer d’agence : Conseils Finances/)).toBeTruthy();
+    expect(screen.getByRole('radiogroup', { name: 'Société active' })).toBeTruthy();
+    expect(screen.getAllByRole('radio')).toHaveLength(3);
     expect(button('Accueil').getAttribute('aria-current')).toBe('page');
     expect(button('Rappels 14')).toBeTruthy();
     expect(button('Agenda')).toBeTruthy();
@@ -56,10 +57,8 @@ describe('Menu NovaCRM', () => {
 
   it('garde le changement de compagnie, le thème et le nouvel onglet utilisables', () => {
     const h = open();
-    fireEvent.click(button(/Changer d’agence/));
-    fireEvent.click(button('Immosphera'));
+    fireEvent.click(screen.getByRole('radio', { name: /immosphera/i }));
     expect(h.onSelectAgency).toHaveBeenCalledWith(AGENCIES[2]);
-    expect(button(/Changer d’agence/).getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(screen.getByRole('switch', { name: 'Mode sombre' }));
     expect(h.onToggleTheme).toHaveBeenCalledTimes(1);
     fireEvent.click(button('Ouvrir « Agenda » dans un nouvel onglet'));
