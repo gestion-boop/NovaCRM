@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clientNextAction, normalizeDirectorySearch } from './clientDirectory';
+import { clientNextAction, normalizeDirectorySearch, groupClientPriorities } from './clientDirectory';
 
 const now = new Date(2026, 11, 3, 17);
 describe('Gestion des clients : prochaine action', () => {
@@ -20,4 +20,15 @@ describe('Gestion des clients : prochaine action', () => {
     expect(clientNextAction([{ title: 'Terminée', is_done: true }], now)).toBeNull();
     expect(normalizeDirectorySearch('  ÉLODIE  ')).toBe('elodie');
   });
+});
+
+it('regroupe les dossiers actifs par échéance sans faire remonter les fiches archivées', () => {
+  const clients = [{ id: 'later' }, { id: 'late' }, { id: 'due' }, { id: 'archive', archived_at: '2026-11-30' }, { id: 'none' }];
+  const action = (due_at: string) => clientNextAction([{ title: 'Relance', due_at }], now);
+  const groups = groupClientPriorities(clients, new Map([
+    ['late', action('2026-12-01')], ['due', action('2026-12-03')], ['later', action('2026-12-08')], ['archive', action('2026-12-01')],
+  ]));
+  expect(groups.overdue.map((client) => client.id)).toEqual(['late']);
+  expect(groups.today.map((client) => client.id)).toEqual(['due']);
+  expect(groups.other.map((client) => client.id)).toEqual(['later', 'archive', 'none']);
 });

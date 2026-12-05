@@ -1,5 +1,5 @@
 import { matchesAgency } from "@/hooks/useContacts";
-import { clientNextAction, normalizeDirectorySearch } from '@/lib/clientDirectory';
+import { clientNextAction, normalizeDirectorySearch, groupClientPriorities, CLIENT_PRIORITY_GROUPS } from '@/lib/clientDirectory';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import './ClientsDirectory.css';
 import { clicMailCrm } from '@/lib/composerMail';
@@ -27,7 +27,7 @@ import {
   Sun,
   Snowflake,
   Plus,
-  ArrowUpRight, List, LayoutGrid, MoreHorizontal,
+  ArrowUpRight, List, LayoutGrid, MoreHorizontal, SlidersHorizontal, Flag,
 } from "lucide-react";
 import { LeadDialog } from "@/components/leads/LeadDialog";
 import { toast } from "sonner";
@@ -35,6 +35,7 @@ import { cn } from "@/lib/utils";
 import ConsentStatusBadge from "@/components/consent/ConsentStatusBadge";
 import { latestConsent } from "@/lib/consent";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { mobileHomeBrand } from "@/components/MobileHomeControls";
 
 type DirectoryView = 'list' | 'cards';
 const DIRECTORY_VIEW_KEY = 'novacrm:gestion-clients:vue';
@@ -106,6 +107,9 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
     catch { return 'list'; }
   });
   const [overdueOnly, setOverdueOnly] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [mobileDirectoryView, setMobileDirectoryView] = useState<DirectoryView>('list');
+  const currentView = isMobile ? mobileDirectoryView : directoryView;
   const changeDirectoryView = (view: DirectoryView) => {
     setDirectoryView(view);
     try { localStorage.setItem(DIRECTORY_VIEW_KEY, view); } catch { /* Stockage local indisponible. */ }
@@ -301,9 +305,9 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
         typeof field === 'string' && normalizeDirectorySearch(field).includes(value),
       ) || Boolean(phone && String(l.phone ?? '').replace(/\D/g, '').includes(phone));
     });
-    const overdue = matches.filter((l: any) => nextActions.get(l.id)?.tone === 'overdue');
+    const overdue = matches.filter((l: any) => (!isMobile || !l.archived_at) && nextActions.get(l.id)?.tone === 'overdue');
     return { filtered: overdueOnly ? overdue : matches, overdueCount: overdue.length };
-  }, [leads, filter, typeFilter, search, overdueOnly, nextActions]);
+  }, [leads, filter, typeFilter, search, overdueOnly, nextActions, isMobile]);
 
   /**
    * Extrait le nom de famille pour classer les contacts archivés.
@@ -380,9 +384,11 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
     return () => observer.disconnect();
   }, [visibleCount, displayedLeads.length]);
 
-  const leadsToRender = useMemo(() => {
-    return displayedLeads.slice(0, visibleCount);
-  }, [displayedLeads, visibleCount]);
+  const priorityGroups = useMemo(() => currentView === 'list' && isMobile
+    ? groupClientPriorities(displayedLeads, nextActions)
+    : null, [displayedLeads, nextActions, currentView, isMobile]);
+  const leadsToRender = useMemo(() => displayedLeads.slice(0, visibleCount), [displayedLeads, visibleCount]);
+  let remainingPriorityRows = visibleCount;
 
   const handleDelete = async (id: string) => {
     if (scopeEffectif === "shared") return;
@@ -474,47 +480,147 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
     openContact(id);
   };
 
+  const renderDirectoryRow = (lead: any, compact: boolean) => {
+    const action = nextActions.get(lead.id);
+    const name = lead.full_name || 'Client sans nom';
+    const phone = String(lead.phone ?? '').replace(/[^+\d]/g, '');
+    const temperature = lead.temperature as keyof typeof tempLabel | undefined;
+    return (
+      <li key={lead.id} data-lead-id={lead.id} className={compact ? "cd-client cd-priority-row" : "cd-row cd-client"} data-archived={!!lead.archived_at}
+        onClick={(event) => openContactFromRow(event, lead.id)}>
+        <div className="cd-person">
+          <span className="cd-avatar" aria-hidden="true">{name.trim().split(/\s+/).slice(0, 2).map((part: string) => part[0]).join('').toUpperCase() || 'C'}</span>
+          <div className="min-w-0">
+            <button type="button" className="cd-client-name" onClick={() => openContact(lead.id)}>
+              {name}<ArrowUpRight size={14} aria-hidden="true" />
+            </button>
+            {compact ? <p className="cd-priority-context"><span>{lead.lead_type || 'Type non renseigné'}</span><span aria-hidden="true"> · </span><span>{lead.pipeline_stages?.name || 'Sans étape'}</span></p>
+              : (lead.company?.name || lead.email || lead.phone) &&
+                <p className="cd-secondary" title={lead.company?.name || lead.email || lead.phone}>{lead.company?.name || lead.email || lead.phone}</p>}
+            {shouldShowAssignedBadge(lead) && <p className="cd-secondary">Attribué à {getAssignedName(lead)}</p>}
+          </div>
+        </div>
+        {!compact && <><div className="cd-type">
+          <span className="cd-tag">{lead.lead_type || 'Non renseigné'}</span>
+          {temperature && tempLabel[temperature] && <span className="cd-tag" data-temperature={temperature}>{tempLabel[temperature]}</span>}
+          {lead.archived_at && <span className="cd-tag">Archivé</span>}
+          {lead.agency_id === IMMOSPHERA_ID && <ConsentStatusBadge record={lead.latest_consent} />}
+        </div>
+        <div className="cd-stage">
+          <span className="cd-mobile-label">Pipeline</span>
+          <span className={lead.pipeline_stages?.name ? 'cd-stage-name' : 'cd-muted'}>{lead.pipeline_stages?.name || 'Sans étape'}</span>
+        </div>
+        <div className="cd-next">
+          <span className="cd-mobile-label">Prochaine action</span>
+          {action ? <>
+            <span className="cd-action-title">{action.title}</span>
+            <span className="cd-tag cd-due" data-tone={action.tone}><Clock size={12} aria-hidden="true" />{action.label}</span>
+          </> : <span className="cd-muted">Aucune action pour toi</span>}
+        </div>
+        </>}
+        {compact && <>
+          {(lead.archived_at || lead.agency_id === IMMOSPHERA_ID) && <div className="cd-priority-extra">
+            {lead.archived_at && <span className="cd-tag">Archivé</span>}
+            {lead.agency_id === IMMOSPHERA_ID && <ConsentStatusBadge record={lead.latest_consent} />}
+          </div>}
+          <div className="cd-priority-next" data-tone={lead.archived_at ? 'neutral' : action?.tone}>
+            <Clock size={15} aria-hidden="true" />
+            <span className="cd-priority-action">{action?.title || 'Aucune action prévue'}</span>
+            {action && <span className="cd-priority-due">{action.label}</span>}
+          </div>
+        </>}
+        <DropdownMenu modal={false}>
+          <DropdownMenuTrigger asChild>
+            <button type="button" className="cd-more" aria-label={`Actions : ${name}`}>
+              <MoreHorizontal size={19} aria-hidden="true" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-48">
+            <DropdownMenuItem onSelect={() => openContact(lead.id)}><ChevronRight size={15} className="mr-2" /> Ouvrir la fiche</DropdownMenuItem>
+            {lead.email && <DropdownMenuItem asChild>
+              <a href={`mailto:${lead.email}`} onClick={clicMailCrm(lead.email)}><Mail size={15} className="mr-2" /> Écrire un e-mail</a>
+            </DropdownMenuItem>}
+            {isMobile && phone && <DropdownMenuItem asChild><a href={`tel:${phone}`}><Phone size={15} className="mr-2" /> Appeler</a></DropdownMenuItem>}
+            {scopeEffectif === 'mine' && <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => { setEditing(lead); setOpen(true); }}><Pencil size={15} className="mr-2" /> Modifier les infos</DropdownMenuItem>
+              {lead.archived_at && <DropdownMenuItem onSelect={() => void handleUnarchive(lead.id)}><ArchiveRestore size={15} className="mr-2" /> Désarchiver</DropdownMenuItem>}
+              <DropdownMenuItem onSelect={() => void handleDelete(lead.id)} className="text-red-500"><Trash2 size={15} className="mr-2" /> Mettre à la corbeille</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>Température</DropdownMenuLabel>
+              {TEMP_OPTIONS.map(({value, icon: Icon}) => (
+                <DropdownMenuItem key={value} disabled={temperature === value} onSelect={() => void handleSetTemperature(lead.id, value)}>
+                  <Icon size={15} className="mr-2" /> {tempLabel[value]}{temperature === value ? ' (actuel)' : ''}
+                </DropdownMenuItem>
+              ))}
+            </>}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </li>
+    );
+  };
+
+  const filterActiveCount = Number(filter !== 'all') + Number(typeFilter !== 'all') + Number(scopeEffectif === 'shared');
   return (
-    <div className="space-y-4 md:space-y-6 w-full px-2.5 sm:px-6 pt-1 sm:pt-2 pb-6">
+    <div className={`space-y-4 md:space-y-6 w-full px-2.5 sm:px-6 pt-1 sm:pt-2 pb-6 ${isMobile ? 'cd-mobile-priority' : ''}`}
+      data-client-brand={isMobile ? mobileHomeBrand(rawActiveAgency?.name, (rawActiveAgency as { slug?: string } | null)?.slug) : undefined}>
       <header className="cd-header" aria-labelledby="gestion-clients">
         <div className="cd-top">
           <div className="min-w-0">
-            <h1 id="gestion-clients">Gestion des clients</h1>
-            <p aria-live="polite">
+            <h1 id="gestion-clients">{isMobile ? "Clients" : "Gestion des clients"}</h1>
+            {!isMobile && <p aria-live="polite">
               {filtered.length} client{filtered.length !== 1 ? 's' : ''}
               {search || filter !== 'all' || typeFilter !== 'all' || overdueOnly ? ' après filtrage' : ''}
-            </p>
+            </p>}
           </div>
           <div className="cd-top-actions">
-            <div className="cd-view-switch" role="group" aria-label="Affichage des clients">
+            {!isMobile && <div className="cd-view-switch" role="group" aria-label="Affichage des clients">
               <button type="button" aria-pressed={directoryView === 'list'} onClick={() => changeDirectoryView('list')}>
                 <List size={16} aria-hidden="true" /> Liste
               </button>
               <button type="button" aria-pressed={directoryView === 'cards'} onClick={() => changeDirectoryView('cards')}>
                 <LayoutGrid size={15} aria-hidden="true" /> Cartes
               </button>
-            </div>
+            </div>}
             <button type="button" className="cd-create" onClick={() => { setEditing(null); setOpen(true); }}>
               <Plus size={17} aria-hidden="true" /> Nouveau client
             </button>
           </div>
         </div>
 
-        <div className="cd-control-line">
+        <div className={`cd-control-line ${isMobile ? 'cd-priority-searchline' : ''}`}>
           <label className="cd-search"><Search size={16} aria-hidden="true" />
             <input type="search" aria-label="Rechercher un client" placeholder="Nom, e-mail ou téléphone…"
               value={search} onChange={(e) => setSearch(e.target.value)} />
             {search && <button type="button" aria-label="Effacer la recherche" onClick={() => setSearch('')}><XCircle size={16} /></button>}
           </label>
-          <div className="cd-pills" role="group" aria-label="Périmètre des clients">
+          {isMobile ? <button type="button" className="cd-priority-filter" aria-expanded={mobileFiltersOpen} aria-controls="cd-priority-filters"
+            onClick={() => setMobileFiltersOpen((open) => !open)}><SlidersHorizontal size={17} aria-hidden="true" /> Filtres{filterActiveCount > 0 && <span className="cd-priority-count">{filterActiveCount}</span>}</button>
+            : <div className="cd-pills" role="group" aria-label="Périmètre des clients">
             {scopesDisponibles.map((value) => (
               <button type="button" key={value} aria-pressed={scopeEffectif === value}
                 onClick={() => startTransition(() => setScope(value))}>{scopeLabels[value]}</button>
             ))}
-          </div>
+          </div>}
         </div>
 
-        <div className="cd-control-line cd-filters">
+        {isMobile && <div className="cd-pills cd-priority-scope" role="group" aria-label="Périmètre des clients et priorité">
+          {scopesDisponibles.filter((value) => value !== 'shared' || scopeEffectif === 'shared').map((value) => <button type="button" key={value} aria-pressed={scopeEffectif === value}
+            onClick={() => startTransition(() => setScope(value))}>{value === 'all' ? 'Tous' : value === 'shared' ? 'Partagés' : 'Mes clients'}</button>)}
+          <button type="button" data-tone="overdue" aria-pressed={overdueOnly} onClick={() => setOverdueOnly((value) => !value)}>
+            <Clock size={14} aria-hidden="true" /> En retard <strong>{overdueCount}</strong>
+          </button>
+        </div>}
+        <div id={isMobile ? 'cd-priority-filters' : undefined} hidden={isMobile && !mobileFiltersOpen} className="cd-control-line cd-filters">
+          {isMobile && <>
+            <div className="cd-pills" role="group" aria-label="Affichage des clients">
+              <button type="button" aria-pressed={currentView === 'list'} onClick={() => setMobileDirectoryView('list')}>Par priorité</button>
+              <button type="button" aria-pressed={currentView === 'cards'} onClick={() => setMobileDirectoryView('cards')}>Cartes</button>
+            </div>
+            <div className="cd-pills" role="group" aria-label="Clients partagés">
+              <button type="button" aria-pressed={scopeEffectif === 'shared'} onClick={() => startTransition(() => setScope(scopeEffectif === 'shared' ? 'mine' : 'shared'))}>Partagés avec moi</button>
+            </div>
+          </>}
           <div className="cd-pills" role="group" aria-label="Température">
             {(['all', 'chaud', 'tiede', 'froid'] as const).map((value) => (
               <button type="button" key={value} aria-pressed={filter === value}
@@ -527,11 +633,11 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
                 onClick={() => startTransition(() => setTypeFilter(value))}>{typeLabels[value]}</button>
             ))}
           </div>
-          <div className="cd-pills cd-priority">
+          {!isMobile && <div className="cd-pills cd-priority">
             <button type="button" data-tone="overdue" aria-pressed={overdueOnly} onClick={() => setOverdueOnly((value) => !value)}>
               <Clock size={14} aria-hidden="true" /> En retard <strong>{overdueCount}</strong>
             </button>
-          </div>
+          </div>}
           {(filter !== 'all' || typeFilter !== 'all' || overdueOnly) && (
             <button type="button" className="cd-reset" onClick={() => { setFilter('all'); setTypeFilter('all'); setOverdueOnly(false); }}>
               Réinitialiser les filtres
@@ -540,84 +646,35 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
         </div>
       </header>
 
-      {directoryView === 'list' && leadsToRender.length > 0 && (
+      {isMobile && <div className="cd-priority-meta">
+        <span aria-live="polite">{filtered.length} client{filtered.length !== 1 ? 's' : ''}</span>
+        <span>{currentView === 'list' ? <Flag size={14} aria-hidden="true" /> : <LayoutGrid size={14} aria-hidden="true" />}{currentView === 'list' ? 'Par priorité' : 'Cartes'}</span>
+      </div>}
+      {priorityGroups && CLIENT_PRIORITY_GROUPS.map(({ id, label }) => {
+        const batch = priorityGroups[id].slice(0, Math.max(0, remainingPriorityRows));
+        remainingPriorityRows -= batch.length;
+        return batch.length > 0 && <section key={id} className="cd-priority-group" data-priority={id} aria-label={label}>
+          <div className="cd-priority-group-title">
+            {id === 'other' ? <Users size={16} aria-hidden="true" /> : <Clock size={16} aria-hidden="true" />}
+            <h2>{label}</h2><span className="cd-priority-count">{priorityGroups[id].length}</span>
+          </div>
+          <ul>{batch.map((lead) => renderDirectoryRow(lead, true))}</ul>
+        </section>;
+      })}
+
+      {!isMobile && currentView === 'list' && leadsToRender.length > 0 && (
         <section className="cd-directory" aria-label="Liste des clients">
           <div className="cd-row cd-column-head" aria-hidden="true">
             <span>Client</span><span>Type</span><span>Étape du pipeline</span><span>Prochaine action</span><span />
           </div>
           <ul className="cd-rows">
-            {leadsToRender.map((lead: any) => {
-              const action = nextActions.get(lead.id);
-              const name = lead.full_name || 'Client sans nom';
-              const phone = String(lead.phone ?? '').replace(/[^+\d]/g, '');
-              const temperature = lead.temperature as keyof typeof tempLabel | undefined;
-              return (
-                <li key={lead.id} data-lead-id={lead.id} className="cd-row cd-client" data-archived={!!lead.archived_at}
-                  onClick={(event) => openContactFromRow(event, lead.id)}>
-                  <div className="cd-person">
-                    <span className="cd-avatar" aria-hidden="true">{name.trim().split(/\s+/).slice(0, 2).map((part: string) => part[0]).join('').toUpperCase() || 'C'}</span>
-                    <div className="min-w-0">
-                      <button type="button" className="cd-client-name" onClick={() => openContact(lead.id)}>
-                        {name}<ArrowUpRight size={14} aria-hidden="true" />
-                      </button>
-                      {(lead.company?.name || lead.email || lead.phone) &&
-                        <p className="cd-secondary" title={lead.company?.name || lead.email || lead.phone}>{lead.company?.name || lead.email || lead.phone}</p>}
-                      {shouldShowAssignedBadge(lead) && <p className="cd-secondary">Attribué à {getAssignedName(lead)}</p>}
-                    </div>
-                  </div>
-                  <div className="cd-type">
-                    <span className="cd-tag">{lead.lead_type || 'Non renseigné'}</span>
-                    {temperature && tempLabel[temperature] && <span className="cd-tag" data-temperature={temperature}>{tempLabel[temperature]}</span>}
-                    {lead.archived_at && <span className="cd-tag">Archivé</span>}
-                    {lead.agency_id === IMMOSPHERA_ID && <ConsentStatusBadge record={lead.latest_consent} />}
-                  </div>
-                  <div className="cd-stage">
-                    <span className="cd-mobile-label">Pipeline</span>
-                    <span className={lead.pipeline_stages?.name ? 'cd-stage-name' : 'cd-muted'}>{lead.pipeline_stages?.name || 'Sans étape'}</span>
-                  </div>
-                  <div className="cd-next">
-                    <span className="cd-mobile-label">Prochaine action</span>
-                    {action ? <>
-                      <span className="cd-action-title">{action.title}</span>
-                      <span className="cd-tag cd-due" data-tone={action.tone}><Clock size={12} aria-hidden="true" />{action.label}</span>
-                    </> : <span className="cd-muted">Aucune action pour toi</span>}
-                  </div>
-                  <DropdownMenu modal={false}>
-                    <DropdownMenuTrigger asChild>
-                      <button type="button" className="cd-more" aria-label={`Actions : ${name}`}>
-                        <MoreHorizontal size={19} aria-hidden="true" />
-                      </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="min-w-48">
-                      <DropdownMenuItem onSelect={() => openContact(lead.id)}><ChevronRight size={15} className="mr-2" /> Ouvrir la fiche</DropdownMenuItem>
-                      {lead.email && <DropdownMenuItem asChild>
-                        <a href={`mailto:${lead.email}`} onClick={clicMailCrm(lead.email)}><Mail size={15} className="mr-2" /> Écrire un e-mail</a>
-                      </DropdownMenuItem>}
-                      {isMobile && phone && <DropdownMenuItem asChild><a href={`tel:${phone}`}><Phone size={15} className="mr-2" /> Appeler</a></DropdownMenuItem>}
-                      {scopeEffectif === 'mine' && <>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem onSelect={() => { setEditing(lead); setOpen(true); }}><Pencil size={15} className="mr-2" /> Modifier les infos</DropdownMenuItem>
-                        {lead.archived_at && <DropdownMenuItem onSelect={() => void handleUnarchive(lead.id)}><ArchiveRestore size={15} className="mr-2" /> Désarchiver</DropdownMenuItem>}
-                        <DropdownMenuItem onSelect={() => void handleDelete(lead.id)} className="text-red-500"><Trash2 size={15} className="mr-2" /> Mettre à la corbeille</DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuLabel>Température</DropdownMenuLabel>
-                        {TEMP_OPTIONS.map(({value, icon: Icon}) => (
-                          <DropdownMenuItem key={value} disabled={temperature === value} onSelect={() => void handleSetTemperature(lead.id, value)}>
-                            <Icon size={15} className="mr-2" /> {tempLabel[value]}{temperature === value ? ' (actuel)' : ''}
-                          </DropdownMenuItem>
-                        ))}
-                      </>}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </li>
-              );
-            })}
+            {leadsToRender.map((lead) => renderDirectoryRow(lead, false))}
           </ul>
         </section>
       )}
 
       {/* ── Grille de cartes ── */}
-      {directoryView === 'cards' && <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5" aria-label="Cartes des clients">
+      {currentView === 'cards' && <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5" aria-label="Cartes des clients">
         {leadsToRender.map((l: any) => {
           const reminderStatus = getReminderStatus(l.reminders ?? []);
           const statusCfg = reminderStatus ? STATUS_CONFIG[reminderStatus] : null;
