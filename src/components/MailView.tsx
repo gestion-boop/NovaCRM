@@ -1030,6 +1030,7 @@ export const MailView: React.FC<MailViewProps> = ({ fullScreen = false, onToggle
             unreadCount={unreadCount}
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
+            onCompose={openNewMessage}
             onSelectFolder={(id) => {
               setActiveFolder(id as MailFolder);
               setActiveCustomLabelId(null);

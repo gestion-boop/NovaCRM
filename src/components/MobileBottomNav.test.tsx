@@ -1,52 +1,32 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MobileBottomNav, MobileTopPlus } from './MobileBottomNav';
+import { MobileBottomNav } from './MobileBottomNav';
 
-afterEach(() => cleanup());
+vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ activeAgency: { name: 'NovaVisio' } }) }));
+vi.mock('@/hooks/useModaleOuverte', () => ({ useModaleOuverte: () => false }));
 
-describe('barre du bas mobile', () => {
-  it('contient Accueil, +, Nova, Recherche et Paramètres', () => {
-    render(
-      <MobileBottomNav
-        currentNav="accueil"
-        onNavigate={vi.fn()}
-        onOpenMobileMenu={vi.fn()}
-        onOpenNotifications={vi.fn()}
-        onOpenNova={vi.fn()}
-      />,
-    );
-    expect(screen.getByRole('button', { name: 'Accueil' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Nova' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Créer un lead' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Rechercher' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Paramètres' })).toBeTruthy();
-    expect(screen.getAllByRole('button')).toHaveLength(5);
+afterEach(cleanup);
+
+describe('barre de navigation mobile unifiée', () => {
+  it.each(['accueil', 'clients', 'pipeline', 'mail', 'agenda', 'parametres'])('garde les cinq mêmes raccourcis dans %s', (currentNav) => {
+    render(<MobileBottomNav currentNav={currentNav} onNavigate={vi.fn()} onOpenDictation={vi.fn()} onOpenMobileMenu={vi.fn()} />);
+    const buttons = screen.getAllByRole('button');
+    expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual(['Accueil', 'Clients', 'Dicter à Nova', 'Pipeline', 'Menu']);
+    expect(buttons.filter((button) => button.getAttribute('aria-current') === 'page').map((button) => button.textContent))
+      .toEqual(({ accueil: ['Accueil'], clients: ['Clients'], pipeline: ['Pipeline'] } as Record<string, string[]>)[currentNav] || []);
   });
 
-  it('affiche le bouton micro de dictée vocale au-dessus de Nova quand fourni', () => {
-    const onOpenDictation = vi.fn();
-    render(
-      <MobileBottomNav
-        currentNav="accueil"
-        onNavigate={vi.fn()}
-        onOpenMobileMenu={vi.fn()}
-        onOpenNotifications={vi.fn()}
-        onOpenNova={vi.fn()}
-        onOpenDictation={onOpenDictation}
-      />,
-    );
-    const micBtn = screen.getByRole('button', { name: /Dictée vocale/i });
-    expect(micBtn).toBeTruthy();
-    fireEvent.click(micBtn);
+  it('garde les actions de navigation, de dictée et de menu', () => {
+    const onNavigate = vi.fn(), onOpenDictation = vi.fn(), onOpenMobileMenu = vi.fn();
+    render(<MobileBottomNav currentNav="mail" menuOpen onNavigate={onNavigate} onOpenDictation={onOpenDictation} onOpenMobileMenu={onOpenMobileMenu} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Clients' }));
+    expect(onNavigate).toHaveBeenCalledWith('clients');
+    fireEvent.click(screen.getByRole('button', { name: 'Dicter à Nova' }));
     expect(onOpenDictation).toHaveBeenCalledTimes(1);
-    expect(screen.getAllByRole('button')).toHaveLength(6);
-  });
-
-  it('ouvre la création d’un lead depuis le plus en haut', () => {
-    const onClick = vi.fn();
-    render(<MobileTopPlus onClick={onClick} label="Créer un lead" />);
-    fireEvent.click(screen.getByRole('button', { name: 'Créer un lead' }));
-    expect(onClick).toHaveBeenCalled();
+    const menu = screen.getByRole('button', { name: 'Menu' });
+    expect(menu.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(menu);
+    expect(onOpenMobileMenu).toHaveBeenCalledTimes(1);
   });
 });

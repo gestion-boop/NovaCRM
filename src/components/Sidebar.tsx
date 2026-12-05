@@ -7,7 +7,7 @@ import {
   LifeBuoy, Settings, ChevronDown, ChevronRight, LogOut, Menu, UserRound,
   Building2, Calculator,
   GraduationCap, Sparkles, Camera as CameraIcon, X, Map as MapIcon, Sun, Moon,
-  ExternalLink,
+  ExternalLink, Search,
 } from 'lucide-react';
 import { AGENCIES, Agency } from '@/types';
 import { useAuth } from '@/context/AuthContext';
@@ -30,6 +30,8 @@ export interface SidebarProps {
   unreadMailCount?: number;
   mobileOpen?: boolean;
   onCloseMobile?: () => void;
+  onSearchMobile?: () => void;
+  onNewClientMobile?: () => void;
   isDarkMode?: boolean;
   onToggleTheme?: () => void;
   // Onglets (7 octobre, web et app installée, pas mobile — voir App.tsx,
@@ -87,6 +89,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   unreadMailCount = 0,
   mobileOpen = false,
   onCloseMobile,
+  onSearchMobile,
+  onNewClientMobile,
   isDarkMode,
   onToggleTheme,
   onOpenInNewTab,
@@ -97,6 +101,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [expanded, setExpanded] = useState({ echanges: false, agence: false });
   const closeRef = useRef<HTMLButtonElement>(null);
   const launchRef = useRef<HTMLElement | null>(null);
+  const mobileActionRef = useRef<(() => void) | null>(null);
+  const launchMobileAction = (action: () => void) => {
+    mobileActionRef.current = action;
+    onCloseMobile?.();
+  };
 
   // Demande explicite (28/08/2026) : "supprime carte pour immosphera dans
   // paramètre et pour conseils finances aussi" — l'onglet "Carte" (carte de
@@ -284,7 +293,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           }}
           onCloseAutoFocus={event => {
             event.preventDefault();
-            if (!tourOpen && launchRef.current?.isConnected) launchRef.current.focus({ preventScroll: true });
+            const action = mobileActionRef.current;
+            mobileActionRef.current = null;
+            if (action) action();
+            else if (!tourOpen && launchRef.current?.isConnected) launchRef.current.focus({ preventScroll: true });
           }}>
           <div className="nv-menu-handle" aria-hidden="true" />
           <header className="nv-menu-heading">
@@ -335,6 +347,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <div className="nv-menu-quick">{quickItems.map(item => renderItem(item, true))}</div>
               <p className="nv-menu-caption nv-menu-nav-caption">Navigation</p>
               <div className="nv-menu-list">
+                {onSearchMobile && <button type="button" className="nv-menu-destination" onClick={() => launchMobileAction(onSearchMobile)}>
+                  <span className="nv-menu-icon"><Search size={17} aria-hidden="true" /></span>
+                  <span className="nv-menu-item-label">Rechercher dans le CRM</span>
+                </button>}
+                {onNewClientMobile && <button type="button" className="nv-menu-destination" onClick={() => launchMobileAction(onNewClientMobile)}>
+                  <span className="nv-menu-icon"><UserPlus size={17} aria-hidden="true" /></span>
+                  <span className="nv-menu-item-label">Nouveau client</span>
+                </button>}
                 {accueil && renderItem(accueil)}
                 {familles.find(groupe => groupe.id === 'activite')?.items.map(item => renderItem(item))}
                 {familles.map(groupe => {

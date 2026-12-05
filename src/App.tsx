@@ -61,7 +61,7 @@ const AssistantIAView = lazy(() => import('./components/AssistantIAView'));
 const ReserverCameraView = lazy(() => import('./components/ReserverCameraView'));
 const ClientProfileView = lazy(() => import('./components/ClientProfileView'));
 import NotificationsView from './components/NotificationsView';
-import MobileBottomNav, { MobileTopPlus } from './components/MobileBottomNav';
+import MobileBottomNav from './components/MobileBottomNav';
 import MobileHeader from './components/MobileHeader';
 import PublicQuestionnaire from './components/PublicQuestionnaire';
 import PublicConsentement from './components/PublicConsentement';
@@ -889,14 +889,6 @@ function App() {
     window.addEventListener(EVENEMENT_COMPOSER_MAIL, ouvrir);
     return () => window.removeEventListener(EVENEMENT_COMPOSER_MAIL, ouvrir);
   }, []);
-  // Incrémenté par le « + » de la barre du bas (mobile) : ouvre un nouveau
-  // message vide dans MailView. Un compteur plutôt qu'un booléen, pour que
-  // deux demandes successives se distinguent l'une de l'autre.
-  const [mailComposeSignal, setMailComposeSignal] = useState(0);
-  // Vrai quand un message est ouvert en lecture sur téléphone : la barre du
-  // bas retire alors son « + Écrire », l'écran de lecture ayant ses propres
-  // boutons Répondre / Transférer.
-  const [mailReading, setMailReading] = useState(false);
   // Même mécanisme que la messagerie, pour le « + » de l'écran Agenda.
   const [agendaCreateSignal, setAgendaCreateSignal] = useState(0);
   const [agendaFocus, setAgendaFocus] = useState<NotificationAgendaFocus | null>(null);
@@ -1091,6 +1083,8 @@ function App() {
           unreadMailCount={unreadMailCount}
           mobileOpen={mobileMenuOpen}
           onCloseMobile={() => setMobileMenuOpen(false)}
+          onSearchMobile={isMobile ? () => window.dispatchEvent(new Event('novasphere:open-search')) : undefined}
+          onNewClientMobile={isMobile ? () => setShowNouveauLead(true) : undefined}
           onOpenInNewTab={canUseTabs ? (nav) => openInNewTab(nav) : undefined}
         />}
 
@@ -1144,7 +1138,9 @@ function App() {
                 ? 'pt-[calc(3.5rem+env(safe-area-inset-top,0px))] md:pt-0'
                 : 'pt-[env(safe-area-inset-top,0px)] md:pt-0'
         } ${
-          isMobile && (selectedClientProfileId || currentNav === 'chat' || currentNav === 'mail') ? 'pb-0' : `pb-[calc(5rem+env(safe-area-inset-bottom,0px))] md:pb-0`
+          isMobile && (selectedClientProfileId || currentNav === 'chat') ? 'pb-0'
+            : isMobile && currentNav === 'mail' ? 'pb-[calc(4rem+env(safe-area-inset-bottom,0px))]'
+            : 'pb-[calc(5rem+env(safe-area-inset-bottom,0px))] md:pb-0'
         } ${
           // Signalé (30/08/2026, plusieurs captures) : "en haut ce n'est pas
           // top" — la photo de fond restait visible en bande dans tous les
@@ -1406,8 +1402,6 @@ function App() {
               onInitialComposeConsumed={() => { setMailComposeTo(null); setMailComposeSubject(null); setMailComposeBody(null); }}
               initialFolder={mailInitialFolder ?? undefined}
               onInitialFolderConsumed={() => setMailInitialFolder(null)}
-              composeSignal={mailComposeSignal}
-              onReadingChange={setMailReading}
             />
           )}
 
@@ -1977,13 +1971,13 @@ function App() {
         />
       )}
 
-      {/* Mobile Bottom Navigation Bar — masquée sur mobile pendant le chat et
-          pendant Nova IA (demande explicite) pour leur laisser tout l'écran ;
-          chacun a son propre bouton retour intégré pour en ressortir. */}
-      {!(isMobile && (selectedClientProfileId || currentNav === 'chat' || novaOpen || novaPopupOpen)) && (
+      {/* Même navigation sur les écrans principaux ; les vues immersives
+          (fiche, chat et Nova) gardent leur retour intégré. */}
+      {isMobile && !selectedClientProfileId && currentNav !== 'chat' && !novaOpen && !novaPopupOpen && (
         <MobileBottomNav
           isDarkMode={isDarkMode}
           currentNav={currentNav}
+          menuOpen={mobileMenuOpen}
           onNavigate={(nav) => {
             if (nav === 'assistant-ia') {
               setNovaOpen((open) => !open);
@@ -1994,14 +1988,7 @@ function App() {
             setSelectedClientProfileId(null);
           }}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
-          onOpenNouveauLead={() => setShowNouveauLead(true)}
-          onOpenSearch={() => window.dispatchEvent(new Event('novasphere:open-search'))}
-          actifs={{ plus: showNouveauLead, nova: novaOpen || novaPopupOpen, search: rechercheOuverte }}
-          onOpenNotifications={() => setNotificationsPanelOpen((open) => !open)}
           onOpenDictation={openNovaMobileWithDictation}
-          unreadMessagesCount={unreadMessagesCount}
-          unreadNotificationsCount={unreadMobileNotificationsCount}
-          unreadRemindersCount={unreadRemindersCount}
         />
       )}
       {/* En-tête mobile unifié pour les sous-vues (titre, retour accueil, action contextuelle) */}
@@ -2027,10 +2014,6 @@ function App() {
           activeAgency={activeAgency}
           unreadRemindersCount={unreadRemindersCount}
         />
-      )}
-      {/* Bouton « + » pour composer un e-mail sur mobile */}
-      {isMobile && currentNav === 'mail' && !mailReading && !selectedClientProfileId && !(novaOpen) && (
-        <MobileTopPlus onClick={() => setMailComposeSignal((n) => n + 1)} label="Écrire un message" />
       )}
     </div>
   );
