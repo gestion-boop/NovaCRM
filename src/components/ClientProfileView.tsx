@@ -1,3 +1,4 @@
+import { NovaTourClientPreferences, NOVATOUR_FEEDBACK_AGENCY, NOVATOUR_FEEDBACK_OWNER } from './NovaTourFeedback';
 import { compactChatLineSpacing, pasteCompactChatText } from '@/lib/chatLineSpacing';
 import { CoordonneesSupp } from '@/components/CoordonneesSupp';
 import { AutresContacts } from '@/components/AutresContacts';
@@ -3819,6 +3820,7 @@ export default function ClientProfileView({
 
             {activeTab === 'notes' && (
               <div className="space-y-6 animate-fade-in">
+                {currentUser?.uid === NOVATOUR_FEEDBACK_OWNER && client.agencyId === NOVATOUR_FEEDBACK_AGENCY && <NovaTourClientPreferences key={client.id} leadId={client.id} />}
                 {/* Ticket #109 : "Note générale & Remarques du client" retirée
                     d'ici — remplacée par le champ "Commentaire" directement
                     sur la fiche (carte de gauche), voir plus haut. */}

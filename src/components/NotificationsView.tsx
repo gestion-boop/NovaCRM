@@ -1,3 +1,4 @@
+import { novaTourFeedbackUrl } from './NovaTourFeedback';
 import React, {
   useEffect,
   useMemo,
@@ -135,6 +136,7 @@ interface InternalProjectRow {
 }
 
 type NotificationItem = {
+  feedbackUrl?: string;
   id: string;
   type:
     | 'chat'
@@ -700,6 +702,7 @@ export const NotificationsView: React.FC<
         description: n.body || '',
         date: n.created_at,
         navTarget: navTargetFor(n),
+        feedbackUrl: n.entity_type === 'novatour_feedback' ? novaTourFeedbackUrl(n.entity_id) : undefined,
         contactId: n.link?.match(/\/clients\/([0-9a-f-]{36})/)?.[1],
         contactTab: n.type === 'client_message' ? 'espace-client' : (n.link || '').includes('tab=questionnaire') ? 'questionnaire' : undefined,
         // Le lien réel est tantôt `?highlight=`, tantôt `?conversation=&message=`,
@@ -1201,6 +1204,10 @@ export const NotificationsView: React.FC<
               // Ne pas masquer la demande en cours sur simple clic tant qu'elle n'est pas traitée
             } else {
               void markNotificationRead(notification.id);
+            }
+            if (notification.feedbackUrl) {
+              window.location.assign(notification.feedbackUrl);
+              return;
             }
             if (notification.contactId && onOpenContact) {
               onOpenContact(notification.contactId, notification.contactTab);

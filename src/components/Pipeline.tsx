@@ -31,6 +31,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { toast } from 'sonner';
 import { supabase } from '@/lib/supabase';
+import { NovaTourFeedback, NOVATOUR_FEEDBACK_PIPELINE, NOVATOUR_FEEDBACK_AGENCY, NOVATOUR_FEEDBACK_OWNER } from './NovaTourFeedback';
 import { formatCurrency, htDepuisTtc, ttcDepuisHt } from '@/lib/utils';
 import { toValidUuidOrNull } from '@/data/teamMembers';
 import {
@@ -625,7 +626,20 @@ export const Pipeline: React.FC<PipelineProps> = ({ onSelectContact, initialStag
     currentUser,
     userProfile,
     activeAgency,
+    setActiveAgency,
   } = useAuth();
+  const [feedbackTarget] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('pipeline') === NOVATOUR_FEEDBACK_PIPELINE ? params.get('feedback') || '' : null;
+  });
+  const feedbackAgencyHandled = useRef(false);
+  useEffect(() => {
+    if (feedbackTarget === null || currentUser?.uid !== NOVATOUR_FEEDBACK_OWNER || feedbackAgencyHandled.current) return;
+    feedbackAgencyHandled.current = true;
+    if (activeAgency.id === NOVATOUR_FEEDBACK_AGENCY) return;
+    const agency = AGENCIES.find(item => item.id === NOVATOUR_FEEDBACK_AGENCY);
+    if (agency) setActiveAgency(agency);
+  }, [feedbackTarget, currentUser?.uid, activeAgency.id, setActiveAgency]);
 
   const {
     deals,
@@ -797,7 +811,7 @@ export const Pipeline: React.FC<PipelineProps> = ({ onSelectContact, initialStag
   const peutRenommerOuSupprimerPipeline = (pipeline?: StoredPipeline | null) =>
     peutRenommerPipeline(versDroit(pipeline), utilisateurAcces, canManageStructure);
   const peutSupprimerCePipeline = (pipeline?: StoredPipeline | null) =>
-    peutSupprimerPipeline(versDroit(pipeline), utilisateurAcces, canManageStructure);
+    pipeline?.id !== NOVATOUR_FEEDBACK_PIPELINE && peutSupprimerPipeline(versDroit(pipeline), utilisateurAcces, canManageStructure);
   const peutGererLesColonnes = (pipeline?: StoredPipeline | null) =>
     peutGererColonnes(versDroit(pipeline), utilisateurAcces, canManageStructure);
 
@@ -1173,7 +1187,8 @@ export const Pipeline: React.FC<PipelineProps> = ({ onSelectContact, initialStag
             }
 
             setActivePipelineId((prev) =>
-              loadedPipelines.some((lp) => lp.id === prev) ? prev : preferredId
+              feedbackTarget !== null && loadedPipelines.some(lp => lp.id === NOVATOUR_FEEDBACK_PIPELINE)
+                ? NOVATOUR_FEEDBACK_PIPELINE : loadedPipelines.some((lp) => lp.id === prev) ? prev : preferredId
             );
           }
         }
@@ -1190,7 +1205,7 @@ export const Pipeline: React.FC<PipelineProps> = ({ onSelectContact, initialStag
     return () => {
       isMounted = false;
     };
-  }, [currentUser?.uid, currentAgencyId, canManageStructure]);
+  }, [currentUser?.uid, currentAgencyId, canManageStructure, feedbackTarget]);
 
   const updatePipelineConfig = async (
     pipelineId: string,
@@ -2349,6 +2364,8 @@ export const Pipeline: React.FC<PipelineProps> = ({ onSelectContact, initialStag
         <div className="p-10 text-center text-gray-500 border border-dashed border-white/10 rounded-2xl">
           Aucun pipeline disponible pour cette société.
         </div>
+      ) : activePipeline.id === NOVATOUR_FEEDBACK_PIPELINE ? (
+        <NovaTourFeedback key={currentUser?.uid} focusedId={feedbackTarget || undefined} onOpenLead={onSelectContact} canRead={currentUser?.uid === NOVATOUR_FEEDBACK_OWNER && currentAgencyId === NOVATOUR_FEEDBACK_AGENCY} />
       ) : (
         <DndContext
           sensors={sensors}
