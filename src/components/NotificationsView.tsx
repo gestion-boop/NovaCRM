@@ -777,7 +777,7 @@ export const NotificationsView: React.FC<
     [mockNotifications, notifications]
   );
   const mobileNotifications = useMemo(
-    () => allNotifications.filter((n) => n.type === 'chat' || n.type === 'camera' || n.rawType === 'share' || n.id.startsWith('mock-')),
+    () => allNotifications.filter((n) => n.type === 'chat' || n.type === 'camera' || n.rawType === 'share' || n.rawType === 'novatour_satisfaction' || n.id.startsWith('mock-')),
     [allNotifications],
   );
   const visibleNotifications = isMobile ? mobileNotifications : allNotifications;
