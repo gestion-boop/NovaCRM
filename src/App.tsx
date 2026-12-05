@@ -136,7 +136,6 @@ function App() {
     activeAgency?.id === '0cd9362c-316e-4b57-af0b-b6cea092961b';
 
   const unreadRemindersCount = countTodayAndOverdueTasks(tasks);
-  const overdueRemindersCount = isMobile ? tasks.filter((task) => reminderStatus(task) === 'overdue').length : 0;
 
   // Agency & Layout state
   // Ouverture directe sur la messagerie quand l'app est chargée depuis le
@@ -680,7 +679,7 @@ function App() {
     {
       selector: '[data-tour="header-bell"]',
       title: 'Notifications',
-      text: 'La clochette centralise tout. Rouge : mise à jour ou tâches en retard. Orange : messages et notifications non lus. Vert : tout est à jour.',
+      text: 'La clochette affiche les alertes du CRM. Sur mobile, Chat, Mails et Agenda ont leurs propres repères. Une mise à jour disponible apparaît en orange.',
     },
     {
       selector: '[data-tour="header-nouveau-lead"]',
@@ -1261,8 +1260,7 @@ function App() {
                     unreadRemindersCount={unreadRemindersCount}
                     unreadMessagesCount={unreadMessagesCount}
                     unreadMailCount={unreadMailCount}
-                    unreadNotificationsCount={unreadNotificationsCount + unreadRemindersCount}
-                    overdueRemindersCount={overdueRemindersCount}
+                    unreadNotificationsCount={unreadMobileNotificationsCount}
                     onOpenNotifications={() => setNotificationsPanelOpen((open) => !open)}
                     onOpenClientDictation={() => setShowQuickClientDictation(true)}
                   />

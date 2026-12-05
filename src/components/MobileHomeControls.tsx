@@ -1,0 +1,53 @@
+import { Bell, Calendar, Mail, MessageSquare } from 'lucide-react';
+
+type Palette = { ink: string; accent: string; wash: string; active: string; border: string; surface: string };
+const GOLD: Palette = { ink: '#6b4309', accent: '#a16b20', wash: '#fffaf0', active: '#f9e9c2', border: '#e8d1a2', surface: '#fffdf8' };
+const THEMES: Record<string, Palette> = {
+  novavisio: { ink: '#174d6c', accent: '#168aad', wash: '#f2fbff', active: '#ddf1f8', border: '#b8dce9', surface: '#f9fdff' },
+  novatour: { ink: '#244c8a', accent: '#315fbd', wash: '#f2f6ff', active: '#e4edff', border: '#c4d5f3', surface: '#fbfdff' },
+  immosphera: { ink: '#684d0b', accent: '#99720d', wash: '#fffbe8', active: '#faedb5', border: '#e8d695', surface: '#fffdf6' },
+  conseilsfinances: { ...GOLD, accent: '#a27424', border: '#e6cea0' },
+};
+
+export function mobileHomePalette(name?: string, slug?: string): Palette {
+  const match = [name, slug].map((value) => (value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, ''));
+  const id = Object.keys(THEMES).find((key) => match.some((value) => value === key || value.startsWith(key)));
+  return id ? THEMES[id] : GOLD;
+}
+
+type Props = {
+  palette: Palette;
+  unreadChat: number;
+  unreadMail: number;
+  agendaSignal: string;
+  unreadAlerts: number;
+  updatePending: boolean;
+  onNavigate: (nav: string) => void;
+  onOpenNotifications?: () => void;
+};
+
+export function MobileHomeShortcutBar({ palette, unreadChat, unreadMail, agendaSignal, unreadAlerts, updatePending, onNavigate, onOpenNotifications }: Props) {
+  const items = [
+    { id: 'chat', label: 'Chat', Icon: MessageSquare, count: unreadChat, detail: unreadChat ? `${unreadChat} non lu(s)` : '' },
+    { id: 'mail-unread', label: 'Mails', Icon: Mail, count: unreadMail, detail: unreadMail ? `${unreadMail} non lu(s)` : '' },
+    { id: 'agenda', label: 'Agenda', Icon: Calendar, count: 0, detail: agendaSignal },
+    { id: 'notifications', label: 'Notifications', Icon: Bell, count: unreadAlerts, detail: [unreadAlerts > 0 ? `${unreadAlerts} alerte(s) non lue(s)` : '', updatePending ? 'Mise à jour disponible' : ''].filter(Boolean).join(' · ') },
+  ];
+  return <div role="group" aria-label="Raccourcis de l’accueil" className="grid grid-cols-4 gap-1.5 min-[360px]:gap-2">
+    {items.map(({ id, label, Icon, count, detail }) => {
+      const bell = id === 'notifications';
+      const accessibleLabel = [label, detail].filter(Boolean).join(' · ');
+      return <button key={id} type="button" aria-label={accessibleLabel} title={accessibleLabel}
+        onClick={() => bell ? (onOpenNotifications ? onOpenNotifications() : onNavigate('rappels')) : onNavigate(id)}
+        className="relative grid h-14 min-w-0 place-items-center rounded-2xl border transition active:scale-[.96] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+        style={{ color: palette.ink, backgroundColor: bell ? palette.active : palette.surface, borderColor: palette.border, outlineColor: palette.accent }}>
+        <span className="relative grid size-8 place-items-center"><Icon aria-hidden="true" className="size-[23px]" strokeWidth={2} />
+          {count > 0 && <span aria-hidden="true" className="absolute -right-2 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full px-0.5 text-[10px] font-black text-white"
+            style={{ backgroundColor: bell ? palette.ink : '#b91c3c', boxShadow: `0 0 0 2px ${bell ? palette.active : palette.surface}` }}>{count > 9 ? '9+' : count}</span>}
+          {id === 'agenda' && agendaSignal && <span aria-hidden="true" className="absolute -right-1 -top-0.5 size-2.5 rounded-full bg-[#b91c3c]" style={{ boxShadow: `0 0 0 2px ${palette.surface}` }} />}
+          {bell && updatePending && <span aria-hidden="true" className="absolute -left-2 -top-1 size-2.5 rounded-full bg-[#c96609]" style={{ boxShadow: `0 0 0 2px ${palette.active}` }} />}
+        </span>
+      </button>;
+    })}
+  </div>;
+}

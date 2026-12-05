@@ -1,5 +1,6 @@
 import { novaTourFeedbackUrl } from './NovaTourFeedback';
 import MobileNotificationsCenter, { type MobileCenterActions } from './MobileNotificationsCenter';
+import { showInMobileHomeBell } from '@/lib/mobileHomeAlerts';
 import React, {
   useEffect,
   useMemo,
@@ -886,11 +887,10 @@ export const NotificationsView: React.FC<
       onApplyUpdate={handleApplyUpdate}
       onSettings={() => setMobileSettings(true)}
       onNavigate={onNavigate}
-      notices={allNotifications.filter((item) => !item.id.startsWith('mock-')).map((item) => ({
+      notices={notifications.filter((item) => showInMobileHomeBell(item.rawType)).map((item) => ({
         id: item.id,
         title: item.title,
         description: item.description,
-        isMessage: item.navTarget === 'chat' || /(?:^|_)messages?(?:_|$)/.test(item.rawType) || ['mention', 'reaction'].includes(item.rawType),
         open: () => openNotification(item),
       }))}
     />;

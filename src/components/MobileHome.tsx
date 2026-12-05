@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
 import {
   DndContext, DragOverEvent, DragStartEvent, PointerSensor, TouchSensor, useSensor, useSensors, closestCenter,
 } from '@dnd-kit/core';
@@ -22,8 +21,9 @@ import {
 import { useAppUpdateStatus } from '@/lib/updateStatus';
 import { estDossierReserveConseilsFinances, estAgenceConseilsFinances } from '@/lib/dossiersConseilsFinances';
 import { estAgenceImmosphera, estBlocNotes, estDossierImmosphera, estDossierPasserelle } from '@/lib/tuilesAccueilVisibles';
-import { getCachedAccessToken, requestWorkspaceAccessToken, fetchGoogleCalendarEvents } from '@/lib/workspace';
-import { prochainRendezVous, texteProchainGeste, type RendezVousProchain } from '@/lib/prochainGeste';
+import { getCachedAccessToken, requestWorkspaceAccessToken, fetchGoogleCalendarEvents, type GoogleCalendarEvent } from '@/lib/workspace';
+import { mobileAgendaSignal } from '@/lib/mobileHomeAlerts';
+import { MobileHomeShortcutBar, mobileHomePalette } from './MobileHomeControls';
 import { lireDispositionAgence, lireHorodatageLocal } from '@/lib/dispositionAccueil';
 import {
   choisirVersion,
@@ -72,7 +72,6 @@ interface MobileHomeProps {
   // La clochette de notifications, remontée ici depuis l'ancienne barre de
   // navigation du bas (simplifiée à Accueil/Nova/Menu) — demande explicite.
   unreadNotificationsCount?: number;
-  overdueRemindersCount?: number;
   onOpenNotifications?: () => void;
   onOpenClientDictation?: () => void;
 }
@@ -198,7 +197,6 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
   unreadMessagesCount,
   unreadMailCount,
   unreadNotificationsCount = 0,
-  overdueRemindersCount = 0,
   onOpenNotifications,
   onOpenClientDictation,
 }) => {
@@ -245,35 +243,52 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
   }, []);
   const { Icon: WeatherIcon } = weather ? weatherMeta(weather.code) : { Icon: Sun };
 
-  // ── Rendez-vous du jour (Google Calendar) ────────────────────────────
-  const [todaysEvents, setTodaysEvents] = useState<number | null>(null);
-  const [prochainRdv, setProchainRdv] = useState<RendezVousProchain | null>(null);
+  // L’agenda signale une échéance proche ou une nouveauté, pas tous les rendez-vous de la journée.
+  const [agendaEvents, setAgendaEvents] = useState<GoogleCalendarEvent[]>([]);
+  const [agendaSeenAt, setAgendaSeenAt] = useState(() => Date.now());
+  const agendaSeenKey = currentUser?.uid ? `novacrm:mobile-agenda-seen:${currentUser.uid}` : null;
   useEffect(() => {
     let cancelled = false;
-    (async () => {
+    let loading = false;
+    const baseline = Date.now();
+    let seen = baseline;
+    if (agendaSeenKey) {
       try {
-        let token = getCachedAccessToken();
-        if (!token) token = await requestWorkspaceAccessToken().catch(() => null);
-        if (!token) return;
-        const events = await fetchGoogleCalendarEvents(token);
-        const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0);
-        const endOfDay = new Date(startOfDay); endOfDay.setDate(endOfDay.getDate() + 1);
-        const count = events.filter((e) => {
-          const raw = e.start?.dateTime || e.start?.date;
-          if (!raw) return false;
-          const d = new Date(raw);
-          return d >= startOfDay && d < endOfDay;
-        }).length;
-        if (!cancelled) {
-          setTodaysEvents(count);
-          setProchainRdv(prochainRendezVous(events, new Date()));
-        }
-      } catch {
-        // Pas grave : compte simplement masqué si Workspace n'est pas connecté.
-      }
-    })();
-    return () => { cancelled = true; };
-  }, []);
+        const previous = Number(localStorage.getItem(agendaSeenKey));
+        if (previous > 0 && previous <= baseline) seen = previous;
+        else localStorage.setItem(agendaSeenKey, String(baseline));
+      } catch { /* Stockage optionnel. */ }
+    }
+    setAgendaSeenAt(seen);
+    setAgendaEvents([]);
+    const load = async () => {
+      if (loading || document.visibilityState === 'hidden') return;
+      loading = true;
+      try {
+        const token = getCachedAccessToken() || await requestWorkspaceAccessToken().catch(() => null);
+        const events = token ? await fetchGoogleCalendarEvents(token) : [];
+        if (!cancelled) setAgendaEvents(events);
+      } catch { /* Garder le dernier état connu sur une erreur temporaire. */ }
+      finally { loading = false; }
+    };
+    void load();
+    const interval = window.setInterval(() => { void load(); }, 120_000);
+    document.addEventListener('visibilitychange', load);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', load);
+    };
+  }, [agendaSeenKey]);
+
+  const openHomeShortcut = (nav: string) => {
+    if (nav === 'agenda' && agendaSeenKey) {
+      const seen = Date.now();
+      setAgendaSeenAt(seen);
+      try { localStorage.setItem(agendaSeenKey, String(seen)); } catch { /* Stockage optionnel. */ }
+    }
+    onNavigate(nav);
+  };
 
   // ── Agence ────────────────────────────────────────────────────────────
   const normalizeAgencyName = (v?: string) => (v || '').trim().toLowerCase();
@@ -843,37 +858,8 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
     setActiveDragId(null);
   };
 
-  // Dock façon accueil desktop (fond gris/transparent + icônes), demandé
-  // explicitement pour remplacer le rectangle "Agenda du jour" + le
-  // rectangle jaune "Priorités" sur mobile.
-  // Signalé : demande de reprendre le style "tuile" colorée (dégradé) des
-  // vraies tuiles de l'accueil au lieu de simples icônes plates dans des
-  // cases grises — mêmes couleurs que les tuiles Rappels/Chat/Mail/Agenda
-  // (AccueilGrid) pour rester cohérent entre ordinateur et mobile.
-  const notificationLabel = ['Notifications', overdueRemindersCount > 0
-    ? `${overdueRemindersCount} rappel${overdueRemindersCount > 1 ? 's' : ''} en retard`
-    : unreadNotificationsCount > 0 ? `${unreadNotificationsCount} à consulter` : '',
-  isUpdatePending ? 'mise à jour disponible' : ''].filter(Boolean).join(' · ');
-  const dockItems = [
-    { id: 'chat', label: 'Chat', count: unreadMessagesCount, icon: MessageSquare, nav: 'chat', gradient: 'from-[#00B4DB] via-[#0083B0] to-[#005C8A]' },
-    // Signalé (5 septembre) : « Messagerie » et « Mail » étaient deux tuiles
-    // distinctes (celle-ci, et une seconde dans ALL_SPACES ci-dessus) menant
-    // pourtant au même endroit — renommées « Mails » les deux, puis, sur
-    // remarque suivante (« comme les deux tuiles font la même chose, il ne
-    // doit en rester qu'une seule »), la seconde a été retirée d'ALL_SPACES.
-    // Celle-ci, toujours visible en haut de l'accueil mobile, est désormais
-    // le seul accès à la messagerie depuis cet écran.
-    { id: 'mail', label: 'Mails', count: unreadMailCount, icon: Mail, nav: 'mail-unread', gradient: 'from-[#1E3A8A] via-[#1E293B] to-[#0F172A]' },
-    { id: 'agenda', label: 'Agenda', count: todaysEvents || 0, icon: Calendar, nav: 'agenda', gradient: 'from-[#059669] via-[#047857] to-[#064E3B]' },
-    { id: 'notifications', label: 'Notifications', count: overdueRemindersCount || unreadNotificationsCount, icon: Bell, nav: 'rappels', gradient: 'from-[#0F6475] via-[#124A63] to-[#142F4B]' },
-  ];
-  const gesteDuMoment = texteProchainGeste({
-    maintenant: now,
-    rendezVous: prochainRdv,
-    messagesNonLus: unreadMessagesCount || 0,
-    mailsNonLus: unreadMailCount || 0,
-    rappelsDuJour: unreadRemindersCount || 0,
-  });
+  const palette = mobileHomePalette(activeAgency?.name, (activeAgency as { slug?: string } | null)?.slug);
+  const agendaSignal = mobileAgendaSignal(agendaEvents, now.getTime(), agendaSeenAt);
 
   const agencyOptions = currentUser?.uid === SYLVAIN_UID || currentUser?.uid === MELANIE_UID
     ? agencesDisponibles(AGENCIES, userProfile)
@@ -942,48 +928,9 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
         </div>
       </div>
 
-      {/* Dock façon accueil desktop */}
-      <div className="relative rounded-3xl bg-gradient-to-b from-[#081e22]/95 via-[#061719]/95 to-[#041214]/98 backdrop-blur-2xl border border-teal-500/25 p-3.5 sm:p-4 shadow-[0_15px_35px_-10px_rgba(0,0,0,0.8),0_0_25px_rgba(247,188,95,0.06)] overflow-hidden">
-        {/* Liseré supérieur doré */}
-        <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#F7BC5F]/70 to-transparent pointer-events-none" />
-
-        <div className="grid grid-cols-4 gap-1.5 min-[360px]:gap-2">
-          {dockItems.map((item) => (
-            <motion.button
-              key={item.id}
-              type="button"
-              onClick={() => item.id === 'notifications' && onOpenNotifications ? onOpenNotifications() : onNavigate(item.nav)}
-              title={item.id === 'notifications' ? notificationLabel : undefined}
-              aria-label={item.id === 'notifications' ? notificationLabel : undefined}
-              whileTap={{ scale: 0.92 }}
-              className="flex min-w-0 flex-col items-center gap-1.5 cursor-pointer group"
-            >
-              {/* La pastille est posée HORS de la boîte de l'icône : celle-ci
-                  a un overflow-hidden (reflet) qui coupait le chiffre. */}
-              <div className="relative">
-                <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${item.gradient} flex items-center justify-center relative shadow-[0_6px_16px_-4px_rgba(0,0,0,0.5)] border border-white/10 group-hover:border-white/20 transition-all overflow-hidden`}>
-                  <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/20 to-transparent pointer-events-none" />
-                  <item.icon className="w-5 h-5 text-white drop-shadow-sm" />
-                </div>
-                {item.count > 0 && (
-                  <span
-                    aria-hidden={item.id === 'notifications' || undefined}
-                    className={`absolute -top-1.5 -right-1.5 z-10 text-white text-[10px] font-black min-w-5 h-5 px-1 rounded-full flex items-center justify-center ring-2 ring-[#071317] shadow-xs ${item.id !== 'notifications' ? 'bg-rose-500' : overdueRemindersCount > 0 ? 'bg-[#b91c1c]' : 'bg-[#155d80]'}`}
-                  >
-                    {item.count > 9 ? '9+' : item.count}
-                  </span>
-                )}
-                {item.id === 'notifications' && isUpdatePending && (
-                  <span aria-hidden="true" className="pointer-events-none absolute -inset-1 rounded-2xl border-2 border-orange-400" />
-                )}
-              </div>
-              <span className="nv-texte-icone w-full whitespace-nowrap text-center text-[9.5px] font-bold tracking-tight text-slate-200 transition-colors group-hover:text-white min-[360px]:text-[11px]">{item.label}</span>
-            </motion.button>
-          ))}
-        </div>
-        {/* Bandeau « 3 mails non lus · Ouvrir » retiré (demande explicite) :
-            il doublait les pastilles du dock et son texte était coupé. */}
-      </div>
+      <MobileHomeShortcutBar palette={palette} unreadChat={unreadMessagesCount} unreadMail={unreadMailCount}
+        agendaSignal={agendaSignal} unreadAlerts={unreadNotificationsCount} updatePending={isUpdatePending}
+        onNavigate={openHomeShortcut} onOpenNotifications={onOpenNotifications} />
 
       {/* Mes espaces */}
       <div className="space-y-2.5">

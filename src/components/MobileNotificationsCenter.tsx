@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Bell, Calendar, ChevronRight, ClipboardList, Download, MessageSquare, Settings, X } from 'lucide-react';
+import { Bell, ChevronRight, ClipboardList, Download, Settings, X } from 'lucide-react';
 import type { Task } from '@/types';
 import { localReminderDay, reminderDate, reminderStatus } from '@/lib/rappelsNavigation';
-import { fetchGoogleCalendarEvents, getCachedAccessToken, hydrateAccessTokenFromSession, type GoogleCalendarEvent } from '@/lib/workspace';
+import type { GoogleCalendarEvent } from '@/lib/workspace';
 
 export type NotificationAgendaFocus = { id?: string; date: string };
-export type CenterNotice = { id: string; title: string; description: string; isMessage: boolean; open: () => void };
-type Tab = 'actions' | 'messages' | 'agenda';
+export type CenterNotice = { id: string; title: string; description: string; open: () => void };
+type Tab = 'alerts' | 'actions';
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'actions', label: 'À traiter' }, { id: 'messages', label: 'Messages' }, { id: 'agenda', label: 'Agenda' },
+  { id: 'alerts', label: 'Alertes CRM' }, { id: 'actions', label: 'Rappels' },
 ];
 const dateLabel = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
 const hourLabel = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
@@ -66,41 +66,20 @@ const LinkButton = ({ children, onClick }: { children: ReactNode; onClick: () =>
 );
 
 export default function MobileNotificationsCenter({
-  tasks, tasksLoading, tasksError, notices, loadingNotices, onClose, onOpenTask, onOpenCalendar, onNavigate, onSettings, updatePending, onApplyUpdate,
+  tasks, tasksLoading, tasksError, notices, loadingNotices, onClose, onOpenTask, onNavigate, onSettings, updatePending, onApplyUpdate,
 }: MobileCenterActions & {
   notices: CenterNotice[]; loadingNotices: boolean; onNavigate: (nav: string) => void; onSettings: () => void; updatePending: boolean; onApplyUpdate: () => void;
 }) {
-  const [tab, setTab] = useState<Tab>('actions');
-  const [calendar, setCalendar] = useState<{ status: 'loading' | 'offline' | 'error' | 'ready'; events: GoogleCalendarEvent[] }>({ status: 'loading', events: [] });
+  const [tab, setTab] = useState<Tab>('alerts');
   const closeRef = useRef<HTMLButtonElement>(null);
   const tabsRef = useRef<Array<HTMLButtonElement | null>>([]);
   const groups = useMemo(() => groupCenterTasks(tasks), [tasks]);
-  const agenda = useMemo(() => upcomingNotificationEvents(calendar.events, new Date()), [calendar.events]);
-  const messages = notices.filter((n) => n.isMessage);
-  const other = notices.filter((n) => !n.isMessage);
 
   useEffect(() => {
     const before = document.activeElement;
     closeRef.current?.focus({ preventScroll: true });
     return () => { if (before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true }); };
   }, []);
-
-  useEffect(() => {
-    if (tab !== 'agenda') return;
-    let cancelled = false;
-    setCalendar({ status: 'loading', events: [] });
-    (async () => {
-      try {
-        const token = getCachedAccessToken() || await hydrateAccessTokenFromSession();
-        if (!token) { if (!cancelled) setCalendar({ status: 'offline', events: [] }); return; }
-        const events = await fetchGoogleCalendarEvents(token);
-        if (!cancelled) setCalendar({ status: 'ready', events });
-      } catch {
-        if (!cancelled) setCalendar({ status: 'error', events: [] });
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [tab]);
 
   const onTabKeys = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let next: number;
@@ -120,7 +99,7 @@ export default function MobileNotificationsCenter({
       : time && Number.isFinite(time.getTime()) ? 'Aujourd’hui à ' + hourLabel.format(time) : 'Aujourd’hui';
     return <Row key={task.id} title={task.title || 'Rappel'} subtitle={subtitle} overdue={late} icon={<ClipboardList className="size-[18px]" />} onClick={() => onOpenTask(task)} />;
   };
-  const noticeRow = (notice: CenterNotice) => <Row key={notice.id} title={notice.title} subtitle={notice.description} icon={notice.isMessage ? <MessageSquare className="size-[18px]" /> : <Bell className="size-[18px]" />} onClick={notice.open} />;
+  const noticeRow = (notice: CenterNotice) => <Row key={notice.id} title={notice.title} subtitle={notice.description} icon={<Bell className="size-[18px]" />} onClick={notice.open} />;
 
   return <div className="flex h-full flex-col overflow-hidden bg-[#eff7fa] text-[#122a3a]">
     <header className="shrink-0 border-b border-[#d1dee4] bg-[#f7fbfd] px-4 pt-2">
@@ -136,7 +115,7 @@ export default function MobileNotificationsCenter({
           Appliquer la mise à jour
         </button>
       )}
-      <div role="tablist" aria-label="Catégories de notifications" className="grid grid-cols-3 gap-1">
+      <div role="tablist" aria-label="Catégories de notifications" className="grid grid-cols-2 gap-1">
         {TABS.map(({ id, label }, i) => <button key={id} ref={(el) => { tabsRef.current[i] = el; }} type="button" id={`mobile-notice-tab-${id}`} role="tab" aria-selected={tab === id} aria-controls={`mobile-notice-panel-${id}`} tabIndex={tab === id ? 0 : -1}
           onClick={() => setTab(id)} onKeyDown={(e) => onTabKeys(e, i)}
           className={`min-h-11 rounded-t-xl border-b-[3px] px-1 text-[14px] font-bold ${tab === id ? 'border-[#087468] bg-[#d6eeee] text-[#104e52]' : 'border-transparent text-[#334f60] hover:bg-[#e6f0f3]'} ${focus}`}>{label}</button>)}
@@ -154,24 +133,12 @@ export default function MobileNotificationsCenter({
           <h3 className="text-base font-extrabold">Aujourd’hui</h3>{groups.today.slice(0, 12).map((task) => taskRow(task, false))}
         </section>}
         <LinkButton onClick={() => onNavigate('rappels')}>Voir tous les rappels</LinkButton>
-        {other.length > 0 && <section className="space-y-2" aria-label="Autres alertes">
-          <h3 className="text-base font-extrabold">Autres alertes</h3>{other.map(noticeRow)}
-        </section>}
       </>}
-      {tab === 'messages' && <>
-        {loadingNotices ? <Empty>Chargement des messages…</Empty> : messages.length ? <div className="space-y-2">{messages.map(noticeRow)}</div> : <Empty>Aucune alerte de message non lue.</Empty>}
-        <LinkButton onClick={() => onNavigate('chat')}>Ouvrir la messagerie</LinkButton>
-      </>}
-      {tab === 'agenda' && <>
-        {calendar.status === 'loading' && <Empty>Chargement des rendez-vous…</Empty>}
-        {calendar.status === 'offline' && <Empty>Ouvre l’agenda pour connecter ton calendrier Google.</Empty>}
-        {calendar.status === 'error' && <Empty>Le calendrier Google n’est pas disponible pour l’instant.</Empty>}
-        {calendar.status === 'ready' && !agenda.length && <Empty>Aucun prochain rendez-vous dans Google Agenda.</Empty>}
-        {agenda.length > 0 && <section className="space-y-2" aria-label="Prochains rendez-vous"><h3 className="text-base font-extrabold">À venir</h3>
-          {agenda.map(({ event, start, date, allDay }, index) => <Row key={event.id ?? date + ':' + index} title={event.summary || 'Rendez-vous'} subtitle={dateLabel.format(start) + (allDay ? ' · Toute la journée' : ' · ' + hourLabel.format(start))} icon={<Calendar className="size-[18px]" />} onClick={() => onOpenCalendar({ id: event.id, date })} />)}
-        </section>}
-        <LinkButton onClick={() => onNavigate('agenda')}>Ouvrir l’agenda complet</LinkButton>
-      </>}
+      {tab === 'alerts' && (
+        loadingNotices ? <Empty>Chargement des alertes…</Empty> : notices.length
+          ? <section className="space-y-2" aria-label="Alertes du CRM">{notices.map(noticeRow)}</section>
+          : <Empty>Aucune alerte CRM non lue.</Empty>
+      )}
       <button type="button" className={`flex min-h-10 items-center gap-2 rounded-lg text-sm font-semibold text-[#425a68] ${focus}`} onClick={onSettings}><Settings aria-hidden="true" className="size-4" />Réglages et liste complète</button>
     </div>
   </div>;
