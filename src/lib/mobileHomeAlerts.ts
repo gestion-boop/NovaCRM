@@ -1,6 +1,6 @@
-/** Notifications déjà représentées par un raccourci ou une action dédiée. */
+/** Alertes déjà représentées ailleurs. Les vrais messages du chat restent visibles dans la cloche. */
 export const MOBILE_HOME_OTHER_CHANNELS = [
-  'app_update', 'message', 'chat_message', 'mention', 'shared_message', 'reaction', 'shared_chat_message',
+  'app_update', 'mention', 'reaction',
   'task_assigned', 'shared_task', 'task_message', 'email_received', 'mail_received',
   'calendar_event', 'calendar_event_updated', 'agenda_event',
 ] as const;
