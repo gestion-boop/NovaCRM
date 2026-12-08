@@ -1250,7 +1250,40 @@ export const fetchGmailSignature = async (token: string): Promise<string> => {
   }
 };
 
-export const fetchGmailMessages = async (
+class ErreurLectureGmail extends Error {
+  constructor(public readonly status: number, message: string) {
+    super(message);
+  }
+}
+
+const lireGmailAvecRelance = async (url: string, init: RequestInit): Promise<Response> => {
+  for (let tentative = 0; ; tentative++) {
+    const reponse = await fetch(url, init);
+    if (reponse.ok || tentative >= 2) return reponse;
+    let temporaire = reponse.status === 429 || reponse.status >= 500;
+    if (reponse.status === 403) {
+      const info = await reponse.clone().json().catch(() => null);
+      temporaire = (info?.error?.errors ?? []).some(
+        (e: { reason?: string }) => e.reason === 'rateLimitExceeded' || e.reason === 'userRateLimitExceeded'
+      );
+    }
+    if (!temporaire) return reponse;
+    const retryAfter = reponse.headers.get('Retry-After');
+    const secondes = retryAfter && /^\d+$/.test(retryAfter) ? Number(retryAfter) : null;
+    const minimum = secondes === null ? 0 : secondes * 1000;
+    // Un long délai demandé par Google doit être respecté sans immobiliser cet écran.
+    if (minimum > 4000) return reponse;
+    await new Promise(resolve => setTimeout(resolve, Math.max(minimum, 1000 * (2 ** tentative) + Math.random() * 250)));
+  }
+};
+
+const erreurLectureGmail = async (reponse: Response): Promise<ErreurLectureGmail> => {
+  const info = await reponse.json().catch(() => null);
+  const detail = typeof info?.error?.message === 'string' ? info.error.message : '';
+  return new ErreurLectureGmail(reponse.status, `Gmail (${reponse.status}) : ${detail || "impossible de charger les messages."}`);
+};
+
+const chargerMessagesGmail = async (
   token: string,
   options?: {
     maxResults?: number;
@@ -1277,7 +1310,7 @@ export const fetchGmailMessages = async (
     params.set('includeSpamTrash', 'true');
   }
 
-  const listRes = await fetch(
+  const listRes = await lireGmailAvecRelance(
     `https://gmail.googleapis.com/gmail/v1/users/me/messages?${params.toString()}`,
     {
       headers: {
@@ -1287,10 +1320,7 @@ export const fetchGmailMessages = async (
   );
 
   if (!listRes.ok) {
-    const err = await listRes.json().catch(() => ({}));
-    throw new Error(
-      err.error?.message || 'Erreur lors du chargement de Gmail.'
-    );
+    throw await erreurLectureGmail(listRes);
   }
 
   const listData = await listRes.json();
@@ -1300,9 +1330,8 @@ export const fetchGmailMessages = async (
     threadId: string;
   }[] = listData.messages || [];
 
-  const messages = await Promise.all(
-    refs.map(async (ref) => {
-      const response = await fetch(
+  const lireMessage = async (ref: (typeof refs)[number]): Promise<GmailMessageSummary | null> => {
+      const response = await lireGmailAvecRelance(
         `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(ref.id)}?format=full`,
         {
           headers: {
@@ -1311,9 +1340,9 @@ export const fetchGmailMessages = async (
         }
       );
 
-      if (!response.ok) {
-        return null;
-      }
+      // Un message a pu disparaître entre la liste et sa lecture.
+      if (response.status === 404) return null;
+      if (!response.ok) throw await erreurLectureGmail(response);
 
       const message = (await response.json()) as GmailApiMessage;
       const headers = message.payload?.headers;
@@ -1336,11 +1365,32 @@ export const fetchGmailMessages = async (
         isRead: !(message.labelIds || []).includes('UNREAD'),
         messageIdHeader: getHeader(headers, 'Message-ID') || getHeader(headers, 'Message-Id') || undefined,
       } satisfies GmailMessageSummary;
-    })
-  );
+  };
 
-  return messages.filter((m): m is GmailMessageSummary => m !== null);
+  const largeurLot = 5;
+  const messages: GmailMessageSummary[] = [];
+  for (let i = 0; i < refs.length; i += largeurLot) {
+    const lot = await Promise.all(refs.slice(i, i + largeurLot).map(lireMessage));
+    messages.push(...lot.filter((m): m is GmailMessageSummary => m !== null));
+  }
+
+  return messages;
 };
+
+export const fetchGmailMessages = async (
+  token: string,
+  options?: Parameters<typeof chargerMessagesGmail>[1],
+): Promise<GmailMessageSummary[]> => {
+  try {
+    return await chargerMessagesGmail(token, options);
+  } catch (error) {
+    if (!(error instanceof ErreurLectureGmail) || error.status !== 401) throw error;
+    const freshToken = await renewWorkspaceAccessToken(token);
+    if (!freshToken) throw error;
+    return chargerMessagesGmail(freshToken, options);
+  }
+};
+
 
 /**
  * Demande explicite : "des utilisateurs ont créé des dossiers [dans Gmail],
