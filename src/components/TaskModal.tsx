@@ -111,9 +111,11 @@ const TaskModal: React.FC<TaskModalProps> = ({
 
   const [contactId, setContactId] = useState(initialTask?.contactId || defaultContactId || '');
   const sourceAgencyId = nextActionAgencyId || contacts.find(c => c.id === contactId)?.agencyId;
-  const plannerAgencyId = activeAgency?.id === 'all'
-    ? AGENCIES.find(agency => agency.id === sourceAgencyId && agency.id !== 'all')?.id || CONSEILS_FINANCES_AGENCY_ID
-    : activeAgency?.id || CONSEILS_FINANCES_AGENCY_ID;
+  // Les libellés suivent la société du CLIENT (un dossier de courtage garde
+  // « Att offre de prêt… » même si l'on travaille depuis ImmoSphera) ;
+  // à défaut, la société active.
+  const plannerAgencyId = AGENCIES.find(agency => agency.id === sourceAgencyId && agency.id !== 'all')?.id
+    || (activeAgency?.id && activeAgency.id !== 'all' ? activeAgency.id : CONSEILS_FINANCES_AGENCY_ID);
   const plannerAgencyName = AGENCIES.find(agency => agency.id === plannerAgencyId)?.name
     ?? activeAgency?.name ?? '';
   const userId = currentUser?.uid;
