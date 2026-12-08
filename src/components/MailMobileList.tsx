@@ -459,23 +459,35 @@ export const MailMobileList: React.FC<MailMobileListProps> = ({
             )}
           </div>
         )}
-      </div>
 
-      {/* Dossier ouvert + rafraîchissement (Gmail affiche « Toutes les boîtes
-          de réception » au même endroit). */}
-      <div className="flex items-center justify-between px-5 pt-1 pb-2">
-        <p className="text-[13px] font-semibold text-slate-400 truncate">
-          {activeFolderLabel}
-        </p>
-        <div className="flex shrink-0 items-center gap-1">
-          <button type="button" onClick={onRefresh} disabled={loading} title="Actualiser" aria-label="Actualiser"
-            className="size-11 rounded-full flex items-center justify-center text-slate-400 active:bg-white/10 disabled:opacity-50">
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#F7BC5F]' : ''}`} />
-          </button>
-          <button type="button" onClick={onCompose} aria-label="Écrire un message"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#1c4448] bg-[#0b292b] px-2.5 text-[13px] font-bold text-teal-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-300 active:bg-white/10">
-            <PencilLine className="size-4" aria-hidden="true" />Écrire
-          </button>
+        {/* Dossier ouvert + rafraîchissement (Gmail affiche « Toutes les boîtes
+            de réception » au même endroit). */}
+        <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-1 pt-1">
+          <div className="flex min-w-0 flex-1 items-center gap-1">
+            <button type="button" onClick={() => setDrawerOpen(true)}
+              aria-label={`Changer de dossier, dossier actuel : ${activeFolderLabel}`} aria-expanded={drawerOpen}
+              className="inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-lg px-1.5 text-[13px] font-semibold text-slate-200 active:bg-white/10">
+              <FolderOpen className="size-4 shrink-0" aria-hidden="true" />
+              <span className="truncate">{activeFolderLabel}</span>
+              <span className="shrink-0 text-[10px]" aria-hidden="true">▼</span>
+            </button>
+            {(activeFolderId !== 'INBOX' || activeCustomLabelId) && (
+              <button type="button" onClick={() => { onSearchChange(''); onSelectFolder('INBOX'); }}
+                className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-1.5 text-[12px] font-bold text-[#F9C977] active:bg-white/10">
+                Réception
+              </button>
+            )}
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            <button type="button" onClick={onRefresh} disabled={loading} title="Actualiser" aria-label="Actualiser"
+              className="size-11 rounded-full flex items-center justify-center text-slate-400 active:bg-white/10 disabled:opacity-50">
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#F7BC5F]' : ''}`} />
+            </button>
+            <button type="button" onClick={onCompose} aria-label="Écrire un message"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#1c4448] bg-[#0b292b] px-2.5 text-[13px] font-bold text-teal-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-300 active:bg-white/10">
+              <PencilLine className="size-4" aria-hidden="true" />Écrire
+            </button>
+          </div>
         </div>
       </div>
 
