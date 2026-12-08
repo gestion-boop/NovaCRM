@@ -341,6 +341,7 @@ export const isGoogleWorkspaceConnected = async (): Promise<boolean> => {
 // ==========================================
 
 export interface GoogleCalendarEvent {
+  status?: string;
   id?: string;
   summary: string;
   description?: string;
@@ -396,24 +397,34 @@ const parseAttendees = (raw?: string): { email: string }[] | undefined => {
   return emails.length ? emails.map((email) => ({ email })) : undefined;
 };
 
-export const fetchGoogleCalendarEvents = async (token: string): Promise<GoogleCalendarEvent[]> => {
-  const timeMin = new Date().toISOString();
-  const res = await fetch(
-    `https://www.googleapis.com/calendar/v3/calendars/primary/events?timeMin=${encodeURIComponent(timeMin)}&singleEvents=true&orderBy=startTime&maxResults=25`,
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+export const fetchGoogleCalendarEvents = async (
+  token: string,
+  range?: { timeMin: string; timeMax: string },
+): Promise<GoogleCalendarEvent[]> => {
+  const params = new URLSearchParams({
+    timeMin: range?.timeMin ?? new Date().toISOString(),
+    singleEvents: 'true',
+    orderBy: 'startTime',
+    maxResults: range ? '250' : '25',
+  });
+  if (range) params.set('timeMax', range.timeMax);
+  const items: GoogleCalendarEvent[] = [];
+  let pageToken: string | undefined;
+  do {
+    if (pageToken) params.set('pageToken', pageToken);
+    const res = await fetch(
+      `https://www.googleapis.com/calendar/v3/calendars/primary/events?${params}`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(`Google Agenda (${res.status}) : ${err.error?.message || 'chargement impossible'}`);
     }
-  );
-
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.error?.message || 'Erreur lors du chargement des événements Google Calendar');
-  }
-
-  const data = await res.json();
-  return data.items || [];
+    const data = await res.json();
+    items.push(...(data.items || []));
+    pageToken = range ? data.nextPageToken : undefined;
+  } while (pageToken);
+  return items.filter((event) => event.status !== 'cancelled');
 };
 
 export const createGoogleCalendarEvent = async (

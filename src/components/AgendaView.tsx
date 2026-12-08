@@ -19,6 +19,8 @@ import {
   getCachedAccessToken,
   requestWorkspaceAccessToken,
   hydrateAccessTokenFromSession,
+  isGoogleAuthError,
+  renewWorkspaceAccessToken,
   GoogleCalendarEvent,
 } from '@/lib/workspace';
 
@@ -108,9 +110,10 @@ interface AgendaViewProps {
   createSignal?: number;
   focusEvent?: NotificationAgendaFocus | null;
   onFocusConsumed?: () => void;
+  onBack?: () => void;
 }
 
-export const AgendaView: React.FC<AgendaViewProps> = ({ createSignal, focusEvent, onFocusConsumed }) => {
+export const AgendaView: React.FC<AgendaViewProps> = ({ createSignal, focusEvent, onFocusConsumed, onBack }) => {
   // L'agenda n'avait aucune adaptation mobile : vue Semaine par défaut (sept
   // colonnes sur un téléphone), hauteur figée à 90 % de l'écran, et un en-tête
   // de trois lignes avant le premier rendez-vous. Voir plus bas.
@@ -186,7 +189,11 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ createSignal, focusEvent
 
   // Google Workspace Integration State
   const [isGoogleConnected, setIsGoogleConnected] = useState(false);
-  const [syncing, setSyncing] = useState(false);
+  const [syncing, setSyncing] = useState(true);
+  const googleLoadId = useRef(0);
+  const monthStart = startOfMonth(currentDate);
+  const rangeStart = startOfWeek(monthStart, { weekStartsOn: 1 }).toISOString();
+  const rangeEnd = startOfWeek(addDays(endOfWeek(endOfMonth(addMonths(monthStart, 2)), { weekStartsOn: 1 }), 1), { weekStartsOn: 1 }).toISOString();
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   // Deletion confirmation modal
@@ -199,48 +206,19 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ createSignal, focusEvent
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
 
   useEffect(() => {
-    // Ticket #23 (nouvelle base) : au premier chargement, le jeton en
-    // mémoire est toujours vide (reset à chaque reload) — on essaie donc de
-    // le retrouver depuis la session Supabase déjà persistée avant de
-    // conclure qu'il faut se reconnecter à Google.
-    (async () => {
-      const token = getCachedAccessToken() || (await hydrateAccessTokenFromSession());
-      if (token) {
-        setIsGoogleConnected(true);
-        loadGoogleEvents(token);
-      }
-    })();
-  }, []);
-
-  /*
-   * Synchro bidirectionnelle automatique : tant que la connexion Google est
-   * active, on retire régulièrement les changements faits côté Google
-   * Calendar (ajout/modif/suppression depuis Gmail, mobile, etc.), sans
-   * attendre que l'utilisateur clique sur "Sync". On resynchronise aussi
-   * quand l'onglet redevient visible/actif.
-   */
-  useEffect(() => {
-    if (!isGoogleConnected) return;
-
-    const syncFromGoogle = () => {
-      const token = getCachedAccessToken();
-      if (token) loadGoogleEvents(token);
-    };
-
-    const interval = setInterval(syncFromGoogle, AUTO_SYNC_INTERVAL_MS);
-
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') syncFromGoogle();
-    };
+    void loadGoogleEvents();
+    const resync = () => { void loadGoogleEvents(); };
+    const onVisibility = () => { if (document.visibilityState === 'visible') resync(); };
+    const interval = window.setInterval(resync, AUTO_SYNC_INTERVAL_MS);
     document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener('focus', syncFromGoogle);
-
+    window.addEventListener('focus', resync);
     return () => {
-      clearInterval(interval);
+      googleLoadId.current++;
+      window.clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisibility);
-      window.removeEventListener('focus', syncFromGoogle);
+      window.removeEventListener('focus', resync);
     };
-  }, [isGoogleConnected]);
+  }, [rangeStart, rangeEnd, currentUser?.uid]);
 
   /*
    * Réservations caméra (table Supabase `camera_reservations`, réelle et
@@ -342,26 +320,31 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ createSignal, focusEvent
     return () => unsubscribe();
   }, [currentUser?.uid, activeAgency.id]);
 
-  const handleConnectGoogle = async () => {
+  const handleConnectGoogle = () => { void loadGoogleEvents(true); };
+
+  const loadGoogleEvents = async (interactive = false) => {
+    const loadId = ++googleLoadId.current;
     setSyncing(true);
     setStatusMessage(null);
     try {
-      const token = await requestWorkspaceAccessToken();
-      setIsGoogleConnected(true);
-      await loadGoogleEvents(token);
-      setStatusMessage('Connecté à Google Calendar avec succès !');
-    } catch (err: unknown) {
-      setStatusMessage((err as Error).message || 'Échec de la connexion Google Workspace');
-    } finally {
-      setSyncing(false);
-    }
-  };
+      const token = getCachedAccessToken() || (interactive
+        ? await requestWorkspaceAccessToken()
+        : await hydrateAccessTokenFromSession());
+      if (loadId !== googleLoadId.current) return;
+      setIsGoogleConnected(!!token);
+      if (!token) return;
+      const range = { timeMin: rangeStart, timeMax: rangeEnd };
+      let gItems: GoogleCalendarEvent[];
+      try {
+        gItems = await fetchGoogleCalendarEvents(token, range);
+      } catch (error) {
+        if (!isGoogleAuthError(error) || loadId !== googleLoadId.current) throw error;
+        const renewed = await renewWorkspaceAccessToken(token);
+        if (!renewed) throw error;
+        gItems = await fetchGoogleCalendarEvents(renewed, range);
+      }
+      if (loadId !== googleLoadId.current) return;
 
-  const loadGoogleEvents = async (token: string) => {
-    setSyncing(true);
-    try {
-      const gItems = await fetchGoogleCalendarEvents(token);
-      
       const mapped: EventItem[] = gItems.map((g) => {
         let dateStr = '2026-08-05';
         let timeStr = '12:00';
@@ -386,7 +369,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ createSignal, focusEvent
           // Google renseigne une borne de fin EXCLUSIVE pour les événements
           // "Toute la journée" (le lendemain du dernier jour réel) — on
           // retranche un jour pour retrouver la date affichée à l'utilisateur.
-          const d = new Date(g.end.date);
+          const d = parseISO(g.end.date);
           d.setDate(d.getDate() - 1);
           endDateStr = format(d, 'yyyy-MM-dd');
           endTimeStr = '23:59';
@@ -420,10 +403,13 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ createSignal, focusEvent
         return [...mapped, ...local];
       });
     } catch (err: unknown) {
+      if (loadId !== googleLoadId.current) return;
       console.error(err);
-      setStatusMessage('Impossible de charger les événements depuis Google Calendar');
+      setStatusMessage(isGoogleAuthError(err)
+        ? 'Connexion Google expirée. Reconnectez Google Workspace depuis les paramètres.'
+        : 'Impossible de charger les rendez-vous Google. Réessayez avec « Sync ».');
     } finally {
-      setSyncing(false);
+      if (loadId === googleLoadId.current) setSyncing(false);
     }
   };
 
@@ -1111,7 +1097,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ createSignal, focusEvent
                 </button>
                 <div className="min-w-0 flex-1 space-y-2">
                   {dayEvents.length === 0 ? (
-                    <div className="h-16 flex items-center text-sm text-gray-400">Rien de prévu aujourd'hui</div>
+                    <div className="h-16 flex items-center text-sm text-gray-400">{syncing ? 'Chargement des rendez-vous…' : statusMessage ? 'Rendez-vous indisponibles pour le moment' : !isGoogleConnected ? 'Google Agenda non connecté' : "Rien de prévu aujourd’hui"}</div>
                   ) : (
                     dayEvents.map((ev) => (
                       <div
@@ -1177,6 +1163,13 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ createSignal, focusEvent
       {isMobile && (
         <div className="shrink-0 flex flex-col gap-2 mb-2">
           <div className="flex items-center gap-1">
+            {onBack && (
+            <button type="button" onClick={onBack} aria-label="Retour à l’accueil" title="Retour à l’accueil"
+              className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/5 px-2.5 text-sm font-semibold text-white hover:bg-white/15 active:bg-white/20 focus-visible:outline focus-visible:outline-2">
+              <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+              <span className="hidden sm:inline">Retour</span>
+            </button>
+          )}
             <button
               onClick={navigatePrevious}
               aria-label="Période précédente"
@@ -1239,12 +1232,19 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ createSignal, focusEvent
           (même correctif que Notes/Documents/Caméra/Support). */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4 shrink-0 bg-[#0a1e20]/95 border border-white/10 rounded-2xl p-4">
         <div className="flex items-center gap-3">
+          {onBack && (
+            <button type="button" onClick={onBack} aria-label="Retour à l’accueil" title="Retour à l’accueil"
+              className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/5 px-2.5 text-sm font-semibold text-white hover:bg-white/15 active:bg-white/20 focus-visible:outline focus-visible:outline-2">
+              <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+              <span className="hidden sm:inline">Retour</span>
+            </button>
+          )}
           <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 flex items-center justify-center font-bold">
             <CalendarIcon className="w-5 h-5" />
           </div>
           <div>
             <h1 className="text-xl font-bold text-white">Mon Agenda</h1>
-            <p className="text-xs text-gray-400">Connecté avec Google Workspace</p>
+            <p className="text-xs text-gray-400">{isGoogleConnected ? 'Connecté avec Google Workspace' : 'Google Workspace non connecté'}</p>
           </div>
         </div>
 
