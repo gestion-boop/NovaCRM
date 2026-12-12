@@ -10,6 +10,7 @@ import {
   Briefcase,
   Building2,
   Calendar,
+  Camera,
   ExternalLink,
   GraduationCap,
   IdCard,
@@ -49,6 +50,7 @@ import { TEAM_MEMBERS } from '@/data/teamMembers';
 
 import { useAuth } from '@/context/AuthContext';
 import { toast } from 'sonner';
+import { prepareTeamAvatar } from '@/lib/teamAvatar';
 
 interface EquipeViewProps {
   onNavigate?: (nav: string) => void;
@@ -82,15 +84,7 @@ interface DirectoryMember {
   rcProInsurance: string | null;
   businessCards: { url: string; label: string }[];
   isActive: boolean;
-  // Signalé : "je ne sais pas comment on invite les membres de mon équipe,
-  // j'ai voulu faire pour Philippe mais cela ne marche pas" — un membre
-  // codé en dur dans TEAM_MEMBERS (photo/nom/agence de référence) s'affiche
-  // toujours, MÊME si aucun compte réel (ligne `profiles`) n'existe encore
-  // pour lui, avec les mêmes boutons "Renvoyer le lien"/"Désactiver l'accès"
-  // qu'un membre déjà invité — qui échouent alors avec "Utilisateur non
-  // trouvé" (aucune ligne `profiles` à cet id). Ce champ distingue les deux
-  // cas pour adapter la fiche membre en conséquence.
-  hasAccount: boolean;
+
 }
 
 // Ticket "Rôle Stagiaire" (phase 2, section 3/11) : durée de stage + statut
@@ -245,6 +239,8 @@ export const EquipeView: React.FC<EquipeViewProps> = ({ onNavigate, onComposeMai
   const [rolesById, setRolesById] = useState<Record<string, string>>({});
   const [agenciesById, setAgenciesById] = useState<Record<string, string[]>>({});
   const [loading, setLoading] = useState(true);
+  const [directoryError, setDirectoryError] = useState(false);
+  const [avatarSaving, setAvatarSaving] = useState(false);
 
   // Signalé (9 septembre, Sylvain — Natacha ne reçoit pas ses notifications
   // sur son téléphone) : « peut-être mettre des trackers pour voir si cette
@@ -269,11 +265,6 @@ export const EquipeView: React.FC<EquipeViewProps> = ({ onNavigate, onComposeMai
   const [saveError, setSaveError] = useState<string | null>(null);
   const [directoryReloadKey, setDirectoryReloadKey] = useState(0);
   const [showInviteCollabModal, setShowInviteCollabModal] = useState(false);
-  // Signalé : membre de TEAM_MEMBERS sans compte réel (voir `hasAccount`
-  // sur DirectoryMember) — "Inviter ce collaborateur" depuis sa fiche
-  // pré-remplit ce même formulaire avec ses infos déjà connues (nom,
-  // e-mail, téléphone, agence), pour ne pas les retaper.
-  const [inviteFromMember, setInviteFromMember] = useState<DirectoryMember | null>(null);
   // Ticket "Paramètres/Nova/Utilisateurs/Annonces" (11/16) : suppression
   // DÉFINITIVE d'un stagiaire, distincte de la désactivation.
   const [deleteInternModal, setDeleteInternModal] = useState<{ userId: string; name: string } | null>(null);
@@ -282,17 +273,14 @@ export const EquipeView: React.FC<EquipeViewProps> = ({ onNavigate, onComposeMai
   const [deleteInternOwnedCount, setDeleteInternOwnedCount] = useState<number | null>(null);
   const [deleteInternBusy, setDeleteInternBusy] = useState(false);
 
-  // Charge le vrai annuaire depuis Supabase (profils + rôles + agences).
-  // TEAM_MEMBERS reste la liste de référence des comptes connus (nom, id,
-  // agence, photo) — toujours disponible même si un champ Supabase manque —
-  // ce chargement vient enrichir chaque fiche avec les vraies données
-  // (téléphone, poste, RSAC, assurance RC Pro, cartes de visite).
+  // Les profils et leurs rattachements en base font foi pour l’annuaire.
   useEffect(() => {
     let cancelled = false;
     (async () => {
       setLoading(true);
+      setDirectoryError(false);
       try {
-        const [{ data: profiles }, { data: roleRows }, { data: memberRows }] = await Promise.all([
+        const [{ data: profiles, error: profileError }, { data: roleRows, error: roleError }, { data: memberRows, error: membershipError }] = await Promise.all([
           supabase
             .from('profiles')
             .select('id, full_name, email, avatar_url, phone, job_title, business_cards, rsac_number, rc_pro_insurance, is_active'),
@@ -300,6 +288,7 @@ export const EquipeView: React.FC<EquipeViewProps> = ({ onNavigate, onComposeMai
           supabase.from('agency_members').select('user_id, agency_id'),
         ]);
         if (cancelled) return;
+        if (profileError || roleError || membershipError) throw profileError || roleError || membershipError;
 
         const profileMap: Record<string, ProfileRow> = {};
         (profiles || []).forEach((p: any) => { profileMap[p.id] = p; });
@@ -313,6 +302,7 @@ export const EquipeView: React.FC<EquipeViewProps> = ({ onNavigate, onComposeMai
         (memberRows || []).forEach((m: any) => { (agencyMap[m.user_id] ||= []).push(m.agency_id); });
         setAgenciesById(agencyMap);
       } catch (err) {
+        if (!cancelled) setDirectoryError(true);
         console.warn('Erreur chargement annuaire équipe :', err);
       } finally {
         if (!cancelled) setLoading(false);
@@ -347,73 +337,36 @@ export const EquipeView: React.FC<EquipeViewProps> = ({ onNavigate, onComposeMai
   const isMobileUserAgent = (ua: string) => /Mobi|Android|iPhone|iPad|iPod/i.test(ua);
 
   const members: DirectoryMember[] = useMemo(() => {
-    // Signalé : un membre de TEAM_MEMBERS invité APRÈS coup obtient un id
-    // Supabase Auth généré par le serveur, jamais l'id codé en dur dans
-    // TEAM_MEMBERS (l'API admin ne permet pas de choisir l'id à la
-    // création) — sans ce rapprochement par e-mail, sa vraie ligne
-    // `profiles` restait invisible pour cette fiche (toujours "aucun
-    // compte"), tout en créant un second doublon plus bas via `extra`.
-    const profilesByEmail: Record<string, ProfileRow> = {};
-    Object.values(profilesById).forEach((p: any) => {
-      if (p?.email) profilesByEmail[String(p.email).toLowerCase()] = p;
-    });
-    const usedProfileIds = new Set<string>();
-
-    const fromTeamMembers = TEAM_MEMBERS.map((m) => {
-      const byId = profilesById[m.id];
-      const byEmail = !byId && m.email ? profilesByEmail[m.email.toLowerCase()] : undefined;
-      const p = byId || byEmail;
-      const realId = p?.id || m.id;
-      if (p?.id) usedProfileIds.add(p.id);
-      const agencyIds = agenciesById[realId]?.length ? agenciesById[realId] : [m.agencyId];
-      return {
-        id: realId,
-        name: p?.full_name?.trim() || m.name,
-        email: p?.email || m.email,
-        jobTitle: p?.job_title?.trim() || m.role,
-        dbRole: rolesById[realId] || 'commercial',
+    if (loading || directoryError) return [];
+    // Les fiches historiques peuvent enrichir un vrai profil, jamais créer un membre.
+    const referenceByEmail = new Map(TEAM_MEMBERS.map((member, index) => [member.email.trim().toLowerCase(), { member, index }]));
+    return Object.values(profilesById).flatMap((profile) => {
+      const email = profile.email?.trim() || '';
+      const normalizedEmail = email.toLowerCase();
+      const role = rolesById[profile.id];
+      const agencyIds = agenciesById[profile.id] || [];
+      // La suppression enlève le rôle et les agences. Une simple désactivation
+      // les conserve et doit rester visible pour permettre une réactivation.
+      if ((normalizedEmail.startsWith('deleted-') && normalizedEmail.endsWith('@removed.local')) ||
+          role === 'client_guest' || (!role && !agencyIds.length)) return [];
+      const reference = referenceByEmail.get(normalizedEmail);
+      return [{
+        id: profile.id,
+        name: profile.full_name?.trim() || reference?.member.name || email || 'Nouveau collaborateur',
+        email,
+        jobTitle: profile.job_title?.trim() || reference?.member.role || '',
+        dbRole: role || 'commercial',
         agencyIds,
-        avatarUrl: p?.avatar_url || m.avatarUrl || '',
-        phone: p?.phone || m.phone || null,
-        rsacNumber: p?.rsac_number || null,
-        rcProInsurance: p?.rc_pro_insurance || null,
-        businessCards: Array.isArray(p?.business_cards) ? p!.business_cards! : [],
-        isActive: p?.is_active !== false,
-        hasAccount: !!p,
-      };
-    });
-
-    // Ticket "Inviter un collaborateur" (#166) : l'annuaire ne listait QUE
-    // TEAM_MEMBERS (liste codée en dur) — un collaborateur fraîchement
-    // invité (existant en base : profil + rôle) restait donc invisible ici
-    // tant que personne n'éditait le code pour l'y ajouter. On complète
-    // avec tout profil connu en base qui n'est pas déjà dans TEAM_MEMBERS,
-    // sans toucher à la liste elle-même (le remplacement complet par un
-    // annuaire 100% base de données est le chantier #150-165).
-    const knownIds = new Set(TEAM_MEMBERS.map((m) => m.id));
-    const extra: DirectoryMember[] = Object.keys(rolesById)
-      .filter((id) => !knownIds.has(id) && !usedProfileIds.has(id) && rolesById[id] !== 'client_guest')
-      .map((id) => {
-        const p = profilesById[id];
-        return {
-          id,
-          name: p?.full_name?.trim() || p?.email || 'Nouveau collaborateur',
-          email: p?.email || '',
-          jobTitle: p?.job_title?.trim() || '',
-          dbRole: rolesById[id] || 'commercial',
-          agencyIds: agenciesById[id] || [],
-          avatarUrl: p?.avatar_url || '',
-          phone: p?.phone || null,
-          rsacNumber: p?.rsac_number || null,
-          rcProInsurance: p?.rc_pro_insurance || null,
-          businessCards: Array.isArray(p?.business_cards) ? p!.business_cards! : [],
-          isActive: p?.is_active !== false,
-          hasAccount: true,
-        };
-      });
-
-    return [...fromTeamMembers, ...extra];
-  }, [profilesById, rolesById, agenciesById]);
+        avatarUrl: profile.avatar_url ?? reference?.member.avatarUrl ?? '',
+        phone: profile.phone || reference?.member.phone || null,
+        rsacNumber: profile.rsac_number || null,
+        rcProInsurance: profile.rc_pro_insurance || null,
+        businessCards: Array.isArray(profile.business_cards) ? profile.business_cards : [],
+        isActive: profile.is_active !== false,
+        order: reference?.index ?? Number.MAX_SAFE_INTEGER,
+      }];
+    }).sort((a, b) => a.order - b.order);
+  }, [loading, directoryError, profilesById, rolesById, agenciesById]);
 
   const filtered = members.filter((m) => {
     if (agencyFilter !== 'all' && !m.agencyIds.includes(agencyFilter)) return false;
@@ -429,6 +382,25 @@ export const EquipeView: React.FC<EquipeViewProps> = ({ onNavigate, onComposeMai
 
   const selected = members.find((m) => m.id === selectedId) || null;
   const canEdit = !!selected && (isSuperAdmin || selected.id === currentUser?.uid);
+
+  const updateMemberAvatar = async (memberId: string, file: File | null) => {
+    if (!isSuperAdmin || avatarSaving) return;
+    setAvatarSaving(true);
+    try {
+      // Stockage sur la fiche protégée par les droits existants, sans URL publique.
+      const avatar = file ? await prepareTeamAvatar(file) : '';
+      const { data, error } = await supabase.from('profiles')
+        .update({ avatar_url: avatar, updated_at: new Date().toISOString() })
+        .eq('id', memberId).select('id').maybeSingle();
+      if (error || !data) throw error || new Error("Ce profil n’est plus disponible.");
+      setProfilesById(current => current[memberId]
+        ? { ...current, [memberId]: { ...current[memberId], avatar_url: avatar } }
+        : current);
+      toast.success(avatar ? 'Photo mise à jour.' : 'Photo retirée.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Impossible d’enregistrer la photo.');
+    } finally { setAvatarSaving(false); }
+  };
 
   // Demande explicite : depuis la fiche membre, pouvoir renvoyer le lien de
   // connexion et activer/désactiver l'accès — mêmes routes déjà utilisées
@@ -568,11 +540,7 @@ export const EquipeView: React.FC<EquipeViewProps> = ({ onNavigate, onComposeMai
       };
       const { data: updatedRows, error } = await supabase.from('profiles').update(payload).eq('id', selected.id).select('id');
       if (error) throw error;
-      // Signalé : pour un membre codé en dur dans TEAM_MEMBERS mais jamais
-      // réellement invité (aucune ligne `profiles`), cette mise à jour
-      // touchait silencieusement 0 ligne — la fiche affichait quand même
-      // "enregistré" alors que rien n'avait été persisté nulle part.
-      if (!updatedRows || updatedRows.length === 0) throw new Error("Ce membre n'a pas encore de compte réel — invitez-le d'abord (bouton \"Inviter ce collaborateur\") avant de modifier sa fiche.");
+      if (!updatedRows?.length) throw new Error("Ce profil n’est plus disponible.");
       setProfilesById((cur) => ({
         ...cur,
         [selected.id]: { ...cur[selected.id], id: selected.id, ...payload },
@@ -770,7 +738,8 @@ export const EquipeView: React.FC<EquipeViewProps> = ({ onNavigate, onComposeMai
             revenus à la taille "illisible" du passage à 6 colonnes, dont le
             vrai problème était le contenu en trop, déjà réglé au-dessus). */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 pb-6">
-          {filtered.length === 0 && (
+          {directoryError && <p role="alert" className="col-span-full text-center text-sm text-rose-300 py-10">Impossible de charger les membres. <button className="underline" onClick={() => setDirectoryReloadKey(k => k + 1)}>Réessayer</button></p>}
+          {!loading && !directoryError && filtered.length === 0 && (
             <p className="col-span-full text-center text-sm text-slate-500 py-10">Aucun membre ne correspond à cette recherche.</p>
           )}
           {filtered.map((m) => (
@@ -836,6 +805,25 @@ export const EquipeView: React.FC<EquipeViewProps> = ({ onNavigate, onComposeMai
               <div className="min-w-0">
                 <p className="text-xl font-bold text-white truncate">{selected.name}</p>
                 <p className="text-sm text-slate-400 truncate">{selected.jobTitle}</p>
+                {isSuperAdmin && (
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                    <label className="relative flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#1b484d] px-2.5 py-1.5 font-semibold text-slate-100 focus-within:ring-2 focus-within:ring-[#F7BC5F]">
+                      <Camera className="h-4 w-4" aria-hidden="true" />
+                      {avatarSaving ? 'Enregistrement…' : selected.avatarUrl ? 'Changer la photo' : 'Ajouter une photo'}
+                      <input type="file" accept="image/jpeg,image/png,image/webp" disabled={avatarSaving}
+                        aria-label="Choisir la photo du membre" className="absolute inset-0 w-full cursor-pointer opacity-0"
+                        onChange={(event) => {
+                          const file = event.currentTarget.files?.[0];
+                          event.currentTarget.value = '';
+                          if (file) void updateMemberAvatar(selected.id, file);
+                        }} />
+                    </label>
+                    {selected.avatarUrl && <button type="button" disabled={avatarSaving}
+                      className="rounded-lg px-2 py-1.5 text-slate-300 hover:bg-white/10"
+                      onClick={() => void updateMemberAvatar(selected.id, null)}>Retirer la photo</button>}
+                  </div>
+                )}
+
               </div>
             </div>
 
@@ -1151,34 +1139,13 @@ export const EquipeView: React.FC<EquipeViewProps> = ({ onNavigate, onComposeMai
                     <MessageSquare className="w-4 h-4" /> Envoyer un message
                   </button>
 
-                  {/* Signalé : "je ne sais pas comment on invite les
-                      membres de mon équipe, j'ai voulu faire pour Philippe
-                      mais cela ne marche pas" — un membre de TEAM_MEMBERS
-                      sans compte réel affichait "Renvoyer le lien de
-                      connexion"/"Désactiver l'accès" comme s'il en avait
-                      déjà un, ce qui échouait avec "Utilisateur non
-                      trouvé". Chemin clair vers l'invitation à la place. */}
-                  {isSuperAdmin && !selected.hasAccount && (
-                    <div className="pt-3 mt-1 border-t border-[#144447]/60 space-y-2.5">
-                      <p className="text-xs text-slate-400">
-                        Ce collaborateur n'a pas encore de compte de connexion — invitez-le pour lui donner accès au CRM.
-                      </p>
-                      <button
-                        onClick={() => { setInviteFromMember(selected); closeModal(); }}
-                        className="w-full px-4 py-3 rounded-xl bg-[#F7BC5F] hover:bg-[#F9C977] text-slate-950 font-black text-sm flex items-center justify-center gap-2"
-                      >
-                        <UserPlus className="w-4 h-4" /> Inviter ce collaborateur
-                      </button>
-                    </div>
-                  )}
-
                   {/* Demande explicite : pouvoir choisir aussi le rôle et
                       l'agence du membre directement depuis sa fiche — le
                       sélecteur d'agences reste disponible quel que soit le
                       rôle choisi (un super admin peut aussi être rattaché à
                       une seule agence par défaut, comme "Gestion des
                       utilisateurs" le permet déjà). */}
-                  {isSuperAdmin && selected.hasAccount && accessForm && (
+                  {isSuperAdmin && accessForm && (
                     <div className="pt-2 pb-1 space-y-2.5 border-t border-[#144447]/60 mt-1">
                       <p className="text-[10px] font-bold uppercase text-slate-500 tracking-wider pt-3">
                         Rôle & agences
@@ -1243,7 +1210,7 @@ export const EquipeView: React.FC<EquipeViewProps> = ({ onNavigate, onComposeMai
                       activer/désactiver l'accès directement depuis la fiche
                       membre — réservé aux super admins, même règle que les
                       routes serveur appelées. */}
-                  {isSuperAdmin && selected.hasAccount && (
+                  {isSuperAdmin && (
                     <>
                       <button
                         disabled={memberActionBusy !== null}
@@ -1285,24 +1252,12 @@ export const EquipeView: React.FC<EquipeViewProps> = ({ onNavigate, onComposeMai
         </div>
       )}
 
-      {(showInviteCollabModal || inviteFromMember) && (
+      {showInviteCollabModal && (
         <InviteCollaboratorModal
           members={members}
-          initial={
-            inviteFromMember
-              ? {
-                  name: inviteFromMember.name,
-                  email: inviteFromMember.email,
-                  phone: inviteFromMember.phone || '',
-                  role: inviteFromMember.dbRole,
-                  agencyId: inviteFromMember.agencyIds[0] || '',
-                }
-              : pendingInviteRole
-                ? { name: '', email: '', phone: '', role: pendingInviteRole, agencyId: '' }
-                : undefined
-          }
-          onClose={() => { setShowInviteCollabModal(false); setInviteFromMember(null); setPendingInviteRole(null); }}
-          onInvited={() => { setShowInviteCollabModal(false); setInviteFromMember(null); setPendingInviteRole(null); setDirectoryReloadKey((k) => k + 1); }}
+          initial={pendingInviteRole ? { name: '', email: '', phone: '', role: pendingInviteRole, agencyId: '' } : undefined}
+          onClose={() => { setShowInviteCollabModal(false); setPendingInviteRole(null); }}
+          onInvited={() => { setShowInviteCollabModal(false); setPendingInviteRole(null); setDirectoryReloadKey((k) => k + 1); }}
         />
       )}
 
