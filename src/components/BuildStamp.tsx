@@ -37,7 +37,7 @@ export const BuildStamp: React.FC = () => {
         );
       }}
       title="Version installée — appuyer pour copier"
-      className="mx-auto my-2 block rounded-full border border-teal-300/50 bg-teal-400/15 px-4 py-2 text-xs font-bold text-teal-200 text-center truncate active:text-teal-100"
+      className="mx-auto my-2 block rounded-full border border-[#F7BC5F]/50 bg-[#F7BC5F]/15 px-4 py-2 text-xs font-bold text-[#F9C977] text-center truncate active:text-[#FAD592]"
     >
       {copie ? 'Version copiée' : `Version installée · ${info.ref} ${info.sha}${quand ? ` · ${quand}` : ''}`}
     </button>

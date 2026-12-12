@@ -440,11 +440,11 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
   };
 
   return (
-    <div className="nv-screen space-y-4 md:space-y-6 w-full px-2.5 sm:px-6 pt-1 sm:pt-2 pb-6">
+    <div className="nv-flat space-y-4 md:space-y-6 w-full px-2.5 sm:px-6 pt-1 sm:pt-2 pb-6">
       {/* ── En-tête mobile compact ── */}
       <div className="md:hidden space-y-2.5">
         {/* Scopes tabs compacts */}
-        <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-[#0e2231]/95 border border-[#1e3d55] backdrop-blur-md">
+        <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-[#0a1e20]/95 border border-[#144447] backdrop-blur-md">
           {scopesDisponibles.map((s) => (
             <button
               key={s}
@@ -452,7 +452,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
               className={cn(
                 "flex-1 py-1.5 px-2 rounded-xl text-xs font-bold text-center transition-all cursor-pointer",
                 scopeEffectif === s
-                  ? "bg-gradient-to-r from-[#5eead4] via-[#2dd4bf] to-[#0d9488] text-[#1a1230] shadow-sm font-extrabold"
+                  ? "bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] text-[#1a1230] shadow-sm font-extrabold"
                   : "text-slate-400 hover:text-slate-200"
               )}
             >
@@ -470,7 +470,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Rechercher nom, e-mail, téléphone..."
-              className="w-full bg-[#0e2231]/95 border border-[#1e3d55] focus:border-[#2dd4bf] rounded-2xl pl-10 pr-9 py-2.5 text-xs text-white placeholder-slate-400 outline-none shadow-sm"
+              className="w-full bg-[#0a1e20]/95 border border-[#144447] focus:border-[#F7BC5F] rounded-2xl pl-10 pr-9 py-2.5 text-xs text-white placeholder-slate-400 outline-none shadow-sm"
             />
             {search && (
               <button
@@ -485,7 +485,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
           <button
             type="button"
             onClick={() => { setEditing(null); setOpen(true); }}
-            className="h-9 px-3 rounded-2xl bg-gradient-to-r from-[#5eead4] via-[#2dd4bf] to-[#0d9488] text-[#1a1230] text-xs font-black flex items-center gap-1.5 shrink-0 shadow-md active:scale-95"
+            className="h-9 px-3 rounded-2xl bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] text-[#1a1230] text-xs font-black flex items-center gap-1.5 shrink-0 shadow-md active:scale-95"
             title="Nouveau client / lead"
           >
             <Plus className="w-4 h-4 stroke-[3]" />
@@ -502,7 +502,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
               className={cn(
                 "px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 border transition-all",
                 filter === f
-                  ? "bg-[#2dd4bf]/20 text-[#5eead4] border-[#2dd4bf]/50 shadow-xs"
+                  ? "bg-[#F7BC5F]/20 text-[#FAD592] border-[#F7BC5F]/50 shadow-xs"
                   : "bg-white/5 border-white/10 text-slate-400"
               )}
             >
@@ -516,7 +516,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
               className={cn(
                 "px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 border transition-all",
                 typeFilter === t
-                  ? "bg-[#2dd4bf]/20 text-[#5eead4] border-[#2dd4bf]/50 shadow-xs"
+                  ? "bg-[#F7BC5F]/20 text-[#FAD592] border-[#F7BC5F]/50 shadow-xs"
                   : "bg-white/5 border-white/10 text-slate-400"
               )}
             >
@@ -554,7 +554,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Rechercher un client (nom, e-mail, téléphone)…"
               aria-label="Rechercher un client"
-              className="w-full bg-[#0e2231]/90 border border-white/15 focus:border-[#2dd4bf] rounded-xl pl-10 pr-9 py-2.5 text-sm text-white placeholder-slate-400 outline-none transition-colors"
+              className="w-full bg-[#0a1e20]/90 border border-white/15 focus:border-[#F7BC5F] rounded-xl pl-10 pr-9 py-2.5 text-sm text-white placeholder-slate-400 outline-none transition-colors"
             />
             {search && (
               <button
@@ -572,7 +572,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
             <button
               type="button"
               onClick={() => { setEditing(null); setOpen(true); }}
-              className="h-10 w-10 rounded-xl bg-gradient-to-r from-[#5eead4] via-[#2dd4bf] to-[#0d9488] text-[#1a1230] flex items-center justify-center shadow-md hover:brightness-110 active:scale-95 transition"
+              className="h-10 w-10 rounded-xl bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] text-[#1a1230] flex items-center justify-center shadow-md hover:brightness-110 active:scale-95 transition"
               title="Nouveau client / lead"
               aria-label="Nouveau client / lead"
             >
@@ -595,7 +595,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
                 // bordure (quasi invisible sur le fond sombre). Remplacé par
                 // le même dégradé doré déjà utilisé ailleurs dans ce fichier.
                 scopeEffectif === s
-                  ? "bg-gradient-to-r from-[#5eead4] via-[#2dd4bf] to-[#0d9488] text-[#1a1230] border-transparent shadow-lg shadow-[#2dd4bf]/30"
+                  ? "bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] text-[#1a1230] border-transparent shadow-lg shadow-[#F7BC5F]/30"
                   : "bg-background/70 border-border hover:bg-accent",
               )}
             >
@@ -631,7 +631,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
                 // fond ni bordure. Signalé le 7 octobre (« celui sélectionné
                 // n'est pas avec un fond jaune »).
                 filter === f
-                  ? "bg-gradient-to-r from-[#5eead4] via-[#2dd4bf] to-[#0d9488] text-[#1a1230] border-transparent shadow-lg shadow-[#2dd4bf]/30"
+                  ? "bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] text-[#1a1230] border-transparent shadow-lg shadow-[#F7BC5F]/30"
                   : "border-border hover:bg-accent",
               )}
             >
@@ -650,7 +650,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
               className={cn(
                 "px-4 py-1.5 rounded-full text-sm font-semibold border transition-all duration-150 cursor-pointer",
                 typeFilter === t
-                  ? "bg-gradient-to-r from-[#5eead4] via-[#2dd4bf] to-[#0d9488] text-[#1a1230] border-transparent shadow-lg shadow-[#2dd4bf]/30"
+                  ? "bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] text-[#1a1230] border-transparent shadow-lg shadow-[#F7BC5F]/30"
                   : "border-border hover:bg-accent",
               )}
             >
@@ -661,7 +661,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
       </div>
 
       {/* ── Grille de cartes ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
         {leadsToRender.map((l: any) => {
           const reminderStatus = getReminderStatus(l.reminders ?? []);
           const statusCfg = reminderStatus ? STATUS_CONFIG[reminderStatus] : null;
@@ -673,12 +673,12 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
                 data-lead-id={l.id}
                 onClick={() => openContact(l.id)}
                 className={cn(
-                  "group relative flex flex-col overflow-hidden rounded-2xl border border-[#1e3d55] bg-[#0e2231]/95 shadow-md cursor-pointer p-3.5 pl-4 transition-all duration-150 active:scale-[0.99] [content-visibility:auto] [contain-intrinsic-size:0_140px]",
+                  "group relative flex flex-col overflow-hidden rounded-2xl border border-[#144447] bg-[#0a1e20]/95 shadow-md cursor-pointer p-3.5 pl-4 transition-all duration-150 active:scale-[0.99] [content-visibility:auto] [contain-intrinsic-size:0_140px]",
                   l.archived_at && "opacity-40 grayscale border-dashed"
                 )}
               >
                 {/* Liseré vertical doré */}
-                <div className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-[#5eead4] via-[#2dd4bf] to-[#0d9488]" />
+                <div className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-[#FAD592] via-[#F9C977] to-[#D9A34E]" />
 
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
@@ -717,7 +717,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
                 {/* Badges lead type / ville / consentement */}
                 <div className="flex items-center gap-1.5 flex-wrap text-xs text-slate-400 mt-1">
                   {l.lead_type && (
-                    <span className="px-2 py-0.5 rounded-md bg-[#2dd4bf]/15 border border-[#2dd4bf]/30 text-[#5eead4] text-[10px] font-bold">
+                    <span className="px-2 py-0.5 rounded-md bg-[#F7BC5F]/15 border border-[#F7BC5F]/30 text-[#FAD592] text-[10px] font-bold">
                       {l.lead_type}
                     </span>
                   )}
@@ -741,7 +741,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
                       <button
                         type="button"
                         onClick={clicMailCrm(l.email)}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#2dd4bf]/15 border border-[#2dd4bf]/30 text-[#5eead4] text-xs font-semibold active:scale-90 transition-all"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#F7BC5F]/15 border border-[#F7BC5F]/30 text-[#FAD592] text-xs font-semibold active:scale-90 transition-all"
                         title="Écrire un e-mail"
                       >
                         <Mail className="w-3.5 h-3.5" />
@@ -750,9 +750,9 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
                     )}
                   </div>
 
-                  <div className="flex items-center gap-1 text-xs text-[#5eead4] font-bold">
+                  <div className="flex items-center gap-1 text-xs text-[#FAD592] font-bold">
                     <span>Fiche</span>
-                    <ChevronRight className="w-4 h-4 text-[#5eead4]" />
+                    <ChevronRight className="w-4 h-4 text-[#FAD592]" />
                   </div>
                 </div>
               </div>
@@ -773,7 +773,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
               )}
             >
               {/* Barre or gauche */}
-              <div className="absolute inset-y-0 left-0 w-[3px] bg-gradient-to-b from-[#5eead4] via-[#2dd4bf] to-[#0d9488] opacity-90 shadow-[0_0_14px_rgba(251,191,36,0.30)] transition-opacity group-hover:opacity-100 pointer-events-none" />
+              <div className="absolute inset-y-0 left-0 w-[3px] bg-gradient-to-b from-[#FAD592] via-[#F9C977] to-[#D9A34E] opacity-90 shadow-[0_0_14px_rgba(251,191,36,0.30)] transition-opacity group-hover:opacity-100 pointer-events-none" />
 
               <div className="flex-1 pl-5 pr-4 pt-4 pb-3.5">
                 {/* ── Ligne 1 : nom + actions ── */}

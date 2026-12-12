@@ -2604,144 +2604,28 @@ h4 { font-size: 14px !important; line-height: 1.3 !important; }
 [class*="text-[13px]"] { font-size: 12.5px !important; }
 input, textarea, select { font-size: 14px; }
 
-/* ── Interface harmonisée complète (prototype validé, branche test) ──
-   Couche visuelle unique pour les écrans intérieurs : Clients, Pipeline,
-   Agenda, Rappels, Messages, Documents, Équipe, Paramètres, fiche client.
-   Aucun handler, aucune destination de clic, aucune logique modifiés.
-   Accueil d'origine préservé : les tuiles en dégradé ne sont pas touchées. */
-:root{
-  --nvh-fond:#0f2c34; --nvh-carte:#12323b; --nvh-carte2:#163a44;
-  --nvh-bordure:rgba(240,205,114,.22); --nvh-or:#f0cd72; --nvh-or2:#e8c87a;
-  --nvh-texte:#e7f0f2; --nvh-doux:#a9c2cb; --nvh-menthe:#7fd8c3;
+/* ── Refonte à plat (2026-12-12, correction Sylvain) ──
+   Les couleurs du CRM sont déjà positionnées : cette couche ne déclare
+   AUCUNE couleur. Elle ne fait qu'aplatir la disposition des écrans
+   intérieurs (périmètre .nv-flat posé par App.tsx hors accueil) :
+   ombres retirées, coins resserrés, filets fins, espacements réguliers,
+   hiérarchie typographique, cibles tactiles préservées.
+   Accueil, clics, destinations et fonctionnalités inchangés. */
+.nv-flat{width:100%}
+.nv-flat [class*="rounded-3xl"]{border-radius:16px!important}
+.nv-flat [class*="rounded-2xl"]{border-radius:14px!important}
+.nv-flat [class*="rounded-xl"]{border-radius:12px!important}
+.nv-flat [class*="shadow"]{box-shadow:none!important}
+.nv-flat [class*="backdrop-blur"]{backdrop-filter:none!important}
+.nv-flat h1{letter-spacing:-.02em}
+.nv-flat h2,.nv-flat h3{letter-spacing:-.01em}
+.nv-flat button{min-height:40px}
+.nv-flat button[class*="h-8"],.nv-flat button[class*="h-9"]{min-height:40px}
+.nv-flat input:not([type="checkbox"]):not([type="radio"]),.nv-flat select{min-height:42px}
+.nv-flat table{border-collapse:collapse}
+.nv-flat th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding-top:10px;padding-bottom:10px}
+.nv-flat td{padding-top:10px;padding-bottom:10px}
+.nv-flat li{line-height:1.45}
+@media (min-width:1024px){
+  .nv-flat [class*="max-w-7xl"]{max-width:88rem}
 }
-/* Surfaces sombres anciennes -> pétrole harmonisé */
-main [class*="bg-[#071015]"], main [class*="bg-[#0b1e22]"], main [class*="bg-[#071317]"],
-main [class*="bg-[#051113]"], main [class*="bg-slate-900"], main [class*="bg-gray-900"],
-main [class*="bg-zinc-900"], main [class*="bg-neutral-900"]{
-  background-color:var(--nvh-fond)!important;
-}
-main [class*="bg-[#0e2229]"], main [class*="bg-[#10262e]"], main [class*="bg-[#122b33]"],
-main [class*="bg-slate-800"], main [class*="bg-gray-800"], main [class*="bg-white/5"],
-main [class*="bg-white/[0.03]"], main [class*="bg-white/[0.04]"]{
-  background-color:var(--nvh-carte)!important;
-}
-/* Cartes : coins, bordure dorée fine, ombre douce (hors dégradés accueil) */
-main [class*="rounded-2xl"]:not([class*="bg-gradient"]),
-main [class*="rounded-3xl"]:not([class*="bg-gradient"]),
-main [class*="rounded-xl"]:not([class*="bg-gradient"]){
-  border:1px solid var(--nvh-bordure);
-  box-shadow:0 10px 28px rgba(4,34,43,.35);
-}
-main [class*="rounded-2xl"]:not([class*="bg-gradient"]){border-radius:20px}
-main [class*="rounded-3xl"]:not([class*="bg-gradient"]){border-radius:24px}
-/* Titres et texte */
-main h1, main h2{color:var(--nvh-texte);letter-spacing:-.01em}
-main h3, main h4{color:#dbe7ea}
-main [class*="text-slate-400"], main [class*="text-gray-400"]{color:var(--nvh-doux)!important}
-main [class*="text-slate-500"], main [class*="text-gray-500"]{color:#8fb3ba!important}
-/* Champs pilule */
-main input:not([type="checkbox"]):not([type="radio"]), main select, main textarea{
-  background-color:rgba(231,240,242,.06)!important;
-  border:1px solid rgba(200,216,220,.25)!important;
-  border-radius:999px!important;color:var(--nvh-texte)!important;
-}
-main textarea{border-radius:18px!important}
-main input:focus, main select:focus, main textarea:focus{
-  border-color:var(--nvh-or)!important;outline:2px solid rgba(240,205,114,.35);outline-offset:1px;
-}
-/* Boutons : pilule, survol doré doux, pressé net (destinations inchangées) */
-main button{border-radius:999px;transition:background-color .15s,box-shadow .15s,transform .15s}
-main button:not(:disabled):hover{box-shadow:0 0 0 2px rgba(240,205,114,.45)}
-main button:not(:disabled):active{transform:scale(.98)}
-main [class*="bg-[#F7BC5F]"]{background-color:var(--nvh-or)!important;color:#241a04!important}
-/* Badges et pastilles d'état */
-main [class*="rounded-full"][class*="text-"]{letter-spacing:.01em}
-/* Tableaux et listes */
-main table{border-collapse:separate;border-spacing:0}
-main th{color:var(--nvh-or2);font-weight:600;text-align:left}
-main tr{border-color:rgba(200,216,220,.14)}
-/* Modales plein écran : même pétrole, coins harmonisés */
-[role="dialog"] [class*="rounded-2xl"], [role="dialog"] [class*="rounded-3xl"]{
-  border:1px solid var(--nvh-bordure);box-shadow:0 24px 60px rgba(4,34,43,.55);
-}
-/* Barre de défilement discrète */
-main ::-webkit-scrollbar{width:8px;height:8px}
-main ::-webkit-scrollbar-thumb{background:rgba(240,205,114,.35);border-radius:999px}
-
-/* ── Refonte VISIBLE v2 (2026-12-12) : prototype validé bleu nuit/turquoise ──
-   La couche précédente reprenait le pétrole/doré déjà présent : invisible.
-   Ici les écrans intérieurs passent au bleu nuit du prototype
-   (--bg #08131c, panneaux #0e2231/#122a3d, lignes #1e3d55, turquoise #2dd4bf).
-   Accueil : tuiles en dégradé non touchées. Clics/fonctions inchangés. */
-:root{--nv2-bg:#08131c;--nv2-panel:#0e2231;--nv2-panel2:#122a3d;--nv2-panel3:#16334a;
---nv2-line:#1e3d55;--nv2-line2:#2a4f6e;--nv2-txt:#eef6fb;--nv2-mut:#a9c2d4;--nv2-teal:#2dd4bf}
-/* Fonds pétrole anciens -> bleu nuit prototype */
-main [class*="bg-[#030d0f]"],main [class*="bg-[#050f11]"],main [class*="bg-[#07191b]"],
-main [class*="bg-[#0a1e20]"],main [class*="bg-[#0E1A20]"],main [class*="bg-[#071015]"],
-main [class*="bg-[#0b1e22]"],main [class*="bg-[#071317]"],main [class*="bg-[#051113]"]{
-  background:linear-gradient(180deg,var(--nv2-panel2),var(--nv2-panel))!important;
-  border-color:var(--nv2-line)!important;}
-main [class*="bg-[#143c3f]"],main [class*="bg-[#153c3f]"],main [class*="bg-[#0e2229]"],
-main [class*="bg-[#10262e]"],main [class*="bg-[#122b33]"]{
-  background-color:var(--nv2-panel3)!important;}
-/* Bordures pétrole/dorées -> lignes bleues prototype */
-main [class*="border-[#153c3f]"],main [class*="border-[#143c3f]"],main [class*="border-[#144447]"],
-main [class*="border-[#256064]"],main [class*="border-[#1e5d61]"],main [class*="border-[#F7BC5F]"],
-main [class*="border-[#F9C977]"]{border-color:var(--nv2-line2)!important;}
-/* Doré -> turquoise prototype (boutons primaires, filtres actifs, badges) */
-main [class*="bg-[#F7BC5F]"],main [class*="bg-[#F9C977]"],main [class*="bg-[#d9ab38]"]{
-  background:linear-gradient(135deg,#2dd4bf,#0d9488)!important;color:#04222b!important;}
-main [class*="text-[#F9C977]"],main [class*="text-[#F7BC5F]"],main [class*="text-[#FAD592]"]{
-  color:#5eead4!important;}
-/* Cartes intérieures : rayon prototype, ombre, survol visible */
-main [class*="rounded-2xl"]:not([class*="bg-gradient"]),
-main [class*="rounded-3xl"]:not([class*="bg-gradient"]){
-  border-radius:18px!important;border:1px solid var(--nv2-line)!important;
-  box-shadow:0 14px 34px rgba(2,12,20,.45)!important;}
-main [class*="rounded-2xl"]:not([class*="bg-gradient"]):hover{
-  border-color:var(--nv2-line2)!important;}
-/* Titres d'écran : barre turquoise à gauche, bien visible */
-main h1{border-left:5px solid var(--nv2-teal);padding-left:14px;color:var(--nv2-txt)!important}
-main h2{color:var(--nv2-txt)!important}
-/* Champs : panneau bleu, focus turquoise */
-main input:not([type="checkbox"]):not([type="radio"]),main select,main textarea{
-  background-color:var(--nv2-panel)!important;border:1px solid var(--nv2-line2)!important;
-  color:var(--nv2-txt)!important;}
-main input:focus,main select:focus,main textarea:focus{
-  border-color:var(--nv2-teal)!important;outline:2px solid rgba(45,212,191,.35)!important;}
-/* Boutons pilule prototype */
-main button{border-radius:999px!important}
-main button:not(:disabled):hover{box-shadow:0 0 0 2px rgba(45,212,191,.5)!important}
-/* Écrans marqués nv-screen : fond bleu nuit franc */
-.nv-screen{background:linear-gradient(180deg,#0b1b27,#08131c);border-radius:22px;padding-top:18px}
-
-/* ── Refonte v3 (2026-12-12) : correction à la source ──
-   Cause de l'échec v2, vérifiée dans le navigateur de Sylvain (pilule
-   d48157e présente, écran Clients inchangé) :
-   1. L'écran /clients est src/components/leads/Clients.tsx, pas
-      Contacts.tsx (marqué nv-screen par erreur).
-   2. Ses cartes utilisent bg-card/border-border, pilotés par les tokens
-      pétrole de :root (--card 184 50% 11%), jamais redéfinis par la v2.
-   3. Ses boutons actifs sont un dégradé doré from/via/to
-      (#FAD592/#F9C977/#D9A34E), non ciblé par la v2 (bg-[#F7BC5F] seul).
-   Correctif : classes dorées/pétrole remplacées dans leads/Clients.tsx et
-   DocumentsView.tsx, et tokens redéfinis dans le périmètre .nv-screen
-   (écrans intérieurs uniquement, accueil intact). */
-html body main .nv-screen{
-  --background:207 62% 7%; --card:207 55% 12%; --card-foreground:204 60% 95%;
-  --popover:207 55% 12%; --popover-foreground:204 60% 95%;
-  --primary:174 72% 56%; --primary-foreground:197 77% 9%;
-  --secondary:207 45% 18%; --secondary-foreground:204 60% 95%;
-  --muted:207 45% 16%; --muted-foreground:205 32% 72%;
-  --accent:207 48% 20%; --accent-foreground:204 60% 95%;
-  --border:207 46% 23%; --input:207 46% 20%; --ring:174 72% 56%;
-  --accent-color:#2dd4bf; --accent-color-rgb:45,212,191; --accent-text-color:#04222b;
-  background:linear-gradient(180deg,#0b1b27,#08131c)!important;
-  border-radius:22px;
-}
-html body main .nv-screen [class*="bg-card"]{background-color:#0e2231!important;}
-html body main .nv-screen [class*="border-border"]{border-color:#1e3d55!important;}
-html body main .nv-screen [class*="from-[#FAD592]"],
-html body main .nv-screen [class*="from-[#F7BC5F]"]{
-  background-image:linear-gradient(135deg,#5eead4,#2dd4bf 55%,#0d9488)!important;
-  color:#04222b!important;}

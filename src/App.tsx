@@ -1218,7 +1218,7 @@ function App() {
           <EcranErrorBoundary resetKey={selectedClientProfileId ? `fiche:${selectedClientProfileId}` : currentNav}>
           <div
             key={selectedClientProfileId ? 'client-profile' : currentNav}
-            className={`relative z-10 ${selectedClientProfileId ? '' : (currentNav === 'mail' || currentNav === 'carte-novavisio' ? 'h-full' : 'min-h-full')}`}
+            className={`relative z-10 ${selectedClientProfileId || currentNav !== 'accueil' ? 'nv-flat' : ''} ${selectedClientProfileId ? '' : (currentNav === 'mail' || currentNav === 'carte-novavisio' ? 'h-full' : 'min-h-full')}`}
           >
           {selectedClientProfileId ? (
             <ClientProfileView
@@ -1512,7 +1512,7 @@ function App() {
               présent dans le DOM. `absolute inset-0` superpose maintenant ce
               bloc au conteneur vide au lieu de s'empiler après lui. */}
           {hasOpenedChat && (
-            <div className={currentNav === 'chat' ? 'absolute inset-0 z-10 h-full' : 'hidden'}>
+            <div className={currentNav === 'chat' ? 'nv-flat absolute inset-0 z-10 h-full' : 'hidden'}>
               <ChatView
                 initialHighlightMessageId={highlightMessageId}
                 initialConversationId={targetConversationId}
