@@ -64,7 +64,7 @@ export const NAV_ITEMS = [
   // (filtrée juste en dessous, comme la carte Novavisio). Elle figure dans le
   // menu ET dans les tuiles : une entrée de menu se trouve toujours, une
   // tuile dépend de la grille enregistrée de chacun.
-  { id: 'academy', label: 'Académy', icon: GraduationCap },
+  { id: 'academy', label: 'Académie', icon: GraduationCap },
   // Carte de prospection Novavisio (accès aussi filtré côté composant, voir
   // CarteProspectionView.tsx) — même principe que Immosphera360 ci-dessus.
   { id: 'carte-novavisio', label: 'Carte', icon: MapIcon },

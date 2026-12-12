@@ -1347,12 +1347,7 @@ export default function Dashboard({
                   <span className="text-amber-400/90">
                     {parPipelinePrincipal
                       ? "Aucun pipeline principal pour cette agence"
-                      : 'Aucun pipeline dont le nom contient « transaction » et « v2 »'}
-                    {chiffreAffairesAgence.nomsConnus.length > 0 && (
-                      <span className="text-slate-500 font-normal block mt-0.5">
-                        Trouvés : {chiffreAffairesAgence.nomsConnus.join(', ')}
-                      </span>
-                    )}
+                      : "Le pipeline de transactions n'est pas encore configuré pour cette agence"}
                   </span>
                 ) : estConseilsFinances ? (
                   <>
