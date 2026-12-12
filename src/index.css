@@ -2714,3 +2714,34 @@ main button{border-radius:999px!important}
 main button:not(:disabled):hover{box-shadow:0 0 0 2px rgba(45,212,191,.5)!important}
 /* Écrans marqués nv-screen : fond bleu nuit franc */
 .nv-screen{background:linear-gradient(180deg,#0b1b27,#08131c);border-radius:22px;padding-top:18px}
+
+/* ── Refonte v3 (2026-12-12) : correction à la source ──
+   Cause de l'échec v2, vérifiée dans le navigateur de Sylvain (pilule
+   d48157e présente, écran Clients inchangé) :
+   1. L'écran /clients est src/components/leads/Clients.tsx, pas
+      Contacts.tsx (marqué nv-screen par erreur).
+   2. Ses cartes utilisent bg-card/border-border, pilotés par les tokens
+      pétrole de :root (--card 184 50% 11%), jamais redéfinis par la v2.
+   3. Ses boutons actifs sont un dégradé doré from/via/to
+      (#FAD592/#F9C977/#D9A34E), non ciblé par la v2 (bg-[#F7BC5F] seul).
+   Correctif : classes dorées/pétrole remplacées dans leads/Clients.tsx et
+   DocumentsView.tsx, et tokens redéfinis dans le périmètre .nv-screen
+   (écrans intérieurs uniquement, accueil intact). */
+html body main .nv-screen{
+  --background:207 62% 7%; --card:207 55% 12%; --card-foreground:204 60% 95%;
+  --popover:207 55% 12%; --popover-foreground:204 60% 95%;
+  --primary:174 72% 56%; --primary-foreground:197 77% 9%;
+  --secondary:207 45% 18%; --secondary-foreground:204 60% 95%;
+  --muted:207 45% 16%; --muted-foreground:205 32% 72%;
+  --accent:207 48% 20%; --accent-foreground:204 60% 95%;
+  --border:207 46% 23%; --input:207 46% 20%; --ring:174 72% 56%;
+  --accent-color:#2dd4bf; --accent-color-rgb:45,212,191; --accent-text-color:#04222b;
+  background:linear-gradient(180deg,#0b1b27,#08131c)!important;
+  border-radius:22px;
+}
+html body main .nv-screen [class*="bg-card"]{background-color:#0e2231!important;}
+html body main .nv-screen [class*="border-border"]{border-color:#1e3d55!important;}
+html body main .nv-screen [class*="from-[#FAD592]"],
+html body main .nv-screen [class*="from-[#F7BC5F]"]{
+  background-image:linear-gradient(135deg,#5eead4,#2dd4bf 55%,#0d9488)!important;
+  color:#04222b!important;}

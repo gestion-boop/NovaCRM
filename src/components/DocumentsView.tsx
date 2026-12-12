@@ -296,10 +296,10 @@ export const DocumentsView: React.FC = () => {
         setPreviewIsAudio(!!documentItem.mimeType?.startsWith('audio/'));
         setPreviewUrl(documentItem.url);
       }}
-      className="p-3 sm:p-4 nv-panel border border-white/10 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 hover:border-[#F7BC5F]/40 active:border-[#F7BC5F]/60 transition-all cursor-pointer"
+      className="p-3 sm:p-4 nv-panel border border-white/10 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 hover:border-[#2dd4bf]/40 active:border-[#2dd4bf]/60 transition-all cursor-pointer"
     >
       <div className="flex items-center gap-3 min-w-0">
-        <div className="p-2.5 rounded-xl bg-[#F7BC5F]/20 text-[#F9C977] shrink-0">
+        <div className="p-2.5 rounded-xl bg-[#2dd4bf]/20 text-[#5eead4] shrink-0">
           <File className="w-5 h-5" />
         </div>
         <div className="min-w-0">
@@ -362,7 +362,7 @@ export const DocumentsView: React.FC = () => {
       {/* Mobile Top Navigation & Controls */}
       <div className="md:hidden space-y-2">
         {currentLeadId ? (
-          <div className="flex items-center justify-between bg-[#0a1e20]/95 border border-white/10 rounded-xl px-3 py-2">
+          <div className="flex items-center justify-between bg-[#0e2231]/95 border border-white/10 rounded-xl px-3 py-2">
             <button
               onClick={() => setCurrentLeadId(null)}
               className="flex items-center gap-1 text-xs font-bold text-emerald-400 active:scale-95 transition-transform"
@@ -376,7 +376,7 @@ export const DocumentsView: React.FC = () => {
             <button
               onClick={() => startUpload(currentLeadId)}
               disabled={uploading}
-              className="px-2.5 py-1.5 rounded-lg bg-[#F7BC5F] active:scale-95 text-slate-950 text-xs font-bold flex items-center gap-1 shrink-0"
+              className="px-2.5 py-1.5 rounded-lg bg-[#2dd4bf] active:scale-95 text-slate-950 text-xs font-bold flex items-center gap-1 shrink-0"
             >
               <Upload className="w-3.5 h-3.5" />
               <span>{uploading ? 'Envoi...' : 'Déposer'}</span>
@@ -387,7 +387,7 @@ export const DocumentsView: React.FC = () => {
             <button
               onClick={() => startUpload(null)}
               disabled={uploading}
-              className="flex-1 bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] active:scale-95 text-[#1a1230] font-black text-xs py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 shadow-md"
+              className="flex-1 bg-gradient-to-r from-[#5eead4] via-[#2dd4bf] to-[#0d9488] active:scale-95 text-[#1a1230] font-black text-xs py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 shadow-md"
             >
               <Upload className="w-3.5 h-3.5 stroke-[2.5]" />
               <span>{uploading ? 'Envoi...' : 'Déposer un document'}</span>
@@ -406,7 +406,7 @@ export const DocumentsView: React.FC = () => {
       </div>
 
       {/* HEADER DESKTOP — carte opaque dédiée (pas toute la page, voir RappelsView.tsx) */}
-      <div className="hidden md:flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-[#050f11] rounded-2xl p-4">
+      <div className="hidden md:flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-[#0e2231] rounded-2xl p-4">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 flex items-center justify-center font-bold shrink-0">
             <FileText className="w-5 h-5" />
@@ -440,7 +440,7 @@ export const DocumentsView: React.FC = () => {
           <button
             onClick={() => startUpload(currentLeadId)}
             disabled={uploading || exporting}
-            className="bg-[#F7BC5F] hover:bg-[#d9ab38] text-black font-semibold text-xs px-4 py-2 rounded-xl flex items-center gap-2 disabled:opacity-50"
+            className="bg-[#2dd4bf] hover:bg-[#0d9488] text-black font-semibold text-xs px-4 py-2 rounded-xl flex items-center gap-2 disabled:opacity-50"
           >
             {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
             <span>{uploading ? 'Envoi...' : currentLeadId ? `Déposer pour ${currentClientName}` : 'Déposer un document'}</span>
@@ -488,7 +488,7 @@ export const DocumentsView: React.FC = () => {
             {/* Demande explicite (30/08/2026) : "mets des fonds car on ne
                 voit pas les textes" — ces libellés de section n'avaient
                 aucun fond propre, la photo de la page passait à travers. */}
-            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#0a1e20]/95 border border-white/10 w-fit">
+            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#0e2231]/95 border border-white/10 w-fit">
               <Table className="w-4 h-4 text-emerald-400" />
               <h2 className="text-sm font-bold text-white uppercase tracking-wider">Feuilles Google Sheets</h2>
             </div>
@@ -531,8 +531,8 @@ export const DocumentsView: React.FC = () => {
             {/* Demande explicite (30/08/2026) : "mets des fonds car on ne
                 voit pas les textes" — ces libellés de section n'avaient
                 aucun fond propre, la photo de la page passait à travers. */}
-            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#0a1e20]/95 border border-white/10 w-fit">
-              <Users className="w-4 h-4 text-[#F9C977]" />
+            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#0e2231]/95 border border-white/10 w-fit">
+              <Users className="w-4 h-4 text-[#5eead4]" />
               <h2 className="text-sm font-bold text-white uppercase tracking-wider">Documents par client</h2>
             </div>
             {clientIdsWithDocs.length === 0 ? (
@@ -545,9 +545,9 @@ export const DocumentsView: React.FC = () => {
                   <div
                     key={leadId}
                     onClick={() => setCurrentLeadId(leadId)}
-                    className="p-4 bg-[#07191b] border border-[#144447] rounded-2xl hover:border-[#F7BC5F]/40 transition-all cursor-pointer"
+                    className="p-4 bg-[#0e2231] border border-[#1e3d55] rounded-2xl hover:border-[#2dd4bf]/40 transition-all cursor-pointer"
                   >
-                    <Folder className="w-6 h-6 text-[#F9C977] mb-2" />
+                    <Folder className="w-6 h-6 text-[#5eead4] mb-2" />
                     <p className="text-xs font-bold text-white truncate">{contactName(leadId)}</p>
                     <p className="text-[10px] text-slate-500 mt-0.5">{files.filter((f) => f.leadId === leadId).length} document(s)</p>
                   </div>
@@ -561,8 +561,8 @@ export const DocumentsView: React.FC = () => {
             {/* Demande explicite (30/08/2026) : "mets des fonds car on ne
                 voit pas les textes" — ces libellés de section n'avaient
                 aucun fond propre, la photo de la page passait à travers. */}
-            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#0a1e20]/95 border border-white/10 w-fit">
-              <File className="w-4 h-4 text-[#F9C977]" />
+            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#0e2231]/95 border border-white/10 w-fit">
+              <File className="w-4 h-4 text-[#5eead4]" />
               <h2 className="text-sm font-bold text-white uppercase tracking-wider">Documents généraux</h2>
             </div>
             {unfiledFiles.length === 0 ? (
