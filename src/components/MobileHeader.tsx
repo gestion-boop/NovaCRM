@@ -62,7 +62,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
         <button
           type="button"
           onClick={onBack}
-          className="flex items-center gap-1 py-1.5 px-2.5 -ml-1 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 text-slate-200 border border-white/10 text-xs font-bold transition-all shrink-0"
+          className="flex min-h-11 items-center gap-1 py-1.5 px-3 -ml-1 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 text-slate-200 border border-white/10 text-xs font-bold transition-all shrink-0"
           aria-label="Retour à l'accueil"
         >
           <ChevronLeft className="w-4 h-4 text-[#F7BC5F] stroke-[2.5]" />
@@ -90,12 +90,12 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
             <button
               type="button"
               onClick={onOpenAction}
-              className="flex items-center gap-1 h-8 px-2.5 rounded-full bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] text-[#1a1230] text-xs font-black shadow-md shadow-[#F7BC5F]/20 active:scale-95 transition-all"
+              className="flex min-h-11 min-w-11 items-center justify-center gap-1 px-3 rounded-full bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] text-[#1a1230] text-xs font-black shadow-md shadow-[#F7BC5F]/20 active:scale-95 transition-all"
               title={effectiveActionLabel}
               aria-label={effectiveActionLabel}
             >
               <Plus className="w-3.5 h-3.5 stroke-[3]" />
-              <span className="hidden xs:inline text-[11px] font-bold">{effectiveActionLabel}</span>
+              <span className="hidden min-[420px]:inline text-[11px] font-bold">{effectiveActionLabel}</span>
             </button>
           ) : logo ? (
             <div className="w-7 h-7 rounded-lg bg-white/5 border border-white/10 p-0.5 flex items-center justify-center overflow-hidden">

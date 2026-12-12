@@ -106,7 +106,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         visible ? 'translate-y-0' : 'translate-y-[calc(100%+2.5rem+env(safe-area-inset-bottom,0px))]'
       }`}
     >
-      <div className="relative mx-auto max-w-[360px] flex flex-col items-center">
+      <div className="relative mx-auto max-w-[min(420px,calc(100vw-24px))] flex flex-col items-center">
         {/* Micro dictée vocale directe Nova — placé au-dessus du logo central en rouge discret */}
         {handleDictation && (
           <button
@@ -114,7 +114,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             onClick={handleDictation}
             title="Dictée vocale directe Nova"
             aria-label="Dictée vocale directe Nova"
-            className="pointer-events-auto mb-1.5 w-9 h-9 rounded-full bg-gradient-to-b from-[#2a0e14]/90 via-[#20090d]/90 to-[#160609]/90 border border-rose-500/40 hover:border-rose-400/70 text-rose-300 hover:text-white flex items-center justify-center shadow-[0_2px_12px_rgba(244,63,94,0.35)] backdrop-blur-xl active:scale-90 transition-all cursor-pointer group"
+            className="pointer-events-auto mb-1.5 w-11 h-11 rounded-full bg-gradient-to-b from-[#2a0e14]/90 via-[#20090d]/90 to-[#160609]/90 border border-rose-500/40 hover:border-rose-400/70 text-rose-300 hover:text-white flex items-center justify-center shadow-[0_2px_12px_rgba(244,63,94,0.35)] backdrop-blur-xl active:scale-90 transition-all cursor-pointer group"
           >
             <Mic className="w-4 h-4 text-rose-400 group-hover:text-rose-200 transition-colors" />
           </button>
@@ -127,7 +127,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             onClick={() => onNavigate('accueil')}
             title="Accueil"
             aria-label="Accueil"
-            className={`flex items-center justify-center h-12 w-14 rounded-full transition-all cursor-pointer active:scale-95 ${
+            className={`flex items-center justify-center h-12 min-w-11 flex-1 rounded-full transition-all cursor-pointer active:scale-95 ${
               currentNav === 'accueil' ? 'bg-white/15 text-[#F7BC5F] shadow-[inset_0_1px_2px_rgba(255,255,255,0.25),0_2px_4px_rgba(0,0,0,0.5)]' : 'text-slate-300 hover:text-[#F7BC5F]'
             }`}
           >
@@ -138,7 +138,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             onClick={onOpenNouveauLead}
             title="Créer un lead"
             aria-label="Créer un lead"
-            className={`flex items-center justify-center h-12 w-14 rounded-full transition-all cursor-pointer active:scale-95 ${actifs.plus ? 'bg-white/15 text-[#F7BC5F] shadow-[inset_0_1px_2px_rgba(255,255,255,0.25),0_2px_4px_rgba(0,0,0,0.5)]' : 'text-slate-300 hover:text-[#F7BC5F]'}`}
+            className={`flex items-center justify-center h-12 min-w-11 flex-1 rounded-full transition-all cursor-pointer active:scale-95 ${actifs.plus ? 'bg-white/15 text-[#F7BC5F] shadow-[inset_0_1px_2px_rgba(255,255,255,0.25),0_2px_4px_rgba(0,0,0,0.5)]' : 'text-slate-300 hover:text-[#F7BC5F]'}`}
           >
             <Plus className="w-7 h-7" strokeWidth={2.4} />
           </button>
@@ -147,7 +147,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             onClick={onOpenNova}
             title="Nova"
             aria-label="Nova"
-            className={`relative flex items-center justify-center h-12 w-14 rounded-full active:scale-90 transition-transform group cursor-pointer ${actifs.nova ? 'bg-[#F7BC5F]/30' : ''}`}
+            className={`relative flex items-center justify-center h-12 min-w-11 flex-1 rounded-full active:scale-90 transition-transform group cursor-pointer ${actifs.nova ? 'bg-[#F7BC5F]/30' : ''}`}
           >
             <NovaMascotte taille={42} fixe />
           </button>
@@ -156,7 +156,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             onClick={onOpenSearch}
             title="Rechercher"
             aria-label="Rechercher"
-            className={`flex items-center justify-center h-12 w-14 rounded-full transition-all cursor-pointer active:scale-95 ${actifs.search ? 'bg-white/15 text-[#F7BC5F] shadow-[inset_0_1px_2px_rgba(255,255,255,0.25),0_2px_4px_rgba(0,0,0,0.5)]' : 'text-slate-300 hover:text-[#F7BC5F]'}`}
+            className={`flex items-center justify-center h-12 min-w-11 flex-1 rounded-full transition-all cursor-pointer active:scale-95 ${actifs.search ? 'bg-white/15 text-[#F7BC5F] shadow-[inset_0_1px_2px_rgba(255,255,255,0.25),0_2px_4px_rgba(0,0,0,0.5)]' : 'text-slate-300 hover:text-[#F7BC5F]'}`}
           >
             <Search className="w-7 h-7" strokeWidth={2} />
           </button>
@@ -165,7 +165,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             onClick={() => onNavigate('parametres')}
             title="Paramètres"
             aria-label="Paramètres"
-            className={`flex items-center justify-center h-12 w-14 rounded-full transition-all cursor-pointer active:scale-95 ${
+            className={`flex items-center justify-center h-12 min-w-11 flex-1 rounded-full transition-all cursor-pointer active:scale-95 ${
               currentNav === 'parametres' ? 'bg-white/15 text-[#F7BC5F] shadow-[inset_0_1px_2px_rgba(255,255,255,0.25),0_2px_4px_rgba(0,0,0,0.5)]' : 'text-slate-300 hover:text-[#F7BC5F]'
             }`}
           >

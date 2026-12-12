@@ -885,7 +885,7 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
   // là-bas ; ici un petit pb-6 suffit maintenant que le bouton flottant
   // « Créer un lead » a rejoint le « + » de cette barre.
   return (
-    <div className="min-h-full px-4 sm:px-6 pb-6 pt-3 flex flex-col gap-4">
+    <div className="min-h-full px-3 min-[400px]:px-4 sm:px-6 pb-6 pt-3 flex flex-col gap-4">
       {/* En-tête */}
       <div>
         <div className="min-w-0">
@@ -893,7 +893,7 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button type="button" aria-label={`Changer d’entité : ${agencyName}`}
-                  className="flex min-h-8 max-w-full items-center gap-1.5 rounded-lg pr-1.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F7BC5F]">
+                  className="flex min-h-11 max-w-full items-center gap-1.5 rounded-lg pr-1.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F7BC5F]">
                   {agencyLabel}
                   <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[#F7BC5F]" />
                 </button>
@@ -950,14 +950,14 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
                   grille. */}
               <button
                 onClick={() => setShowAddSheet(true)}
-                className="w-7 h-7 rounded-full bg-[#F7BC5F]/20 text-[#F7BC5F] flex items-center justify-center hover:bg-[#F7BC5F]/30 active:scale-95 transition-all"
+                className="w-11 h-11 rounded-full bg-[#F7BC5F]/20 text-[#F7BC5F] flex items-center justify-center hover:bg-[#F7BC5F]/30 active:scale-95 transition-all"
                 title="Ajouter un espace"
               >
                 <Plus className="w-4 h-4 stroke-[2.5]" />
               </button>
               <button
                 onClick={() => setEditMode(false)}
-                className="text-xs font-black text-[#F7BC5F] px-3 py-1 rounded-full bg-[#F7BC5F]/15 border border-[#F7BC5F]/30 active:scale-95 transition-all"
+                className="min-h-11 text-xs font-black text-[#F7BC5F] px-4 py-1 rounded-full bg-[#F7BC5F]/15 border border-[#F7BC5F]/30 active:scale-95 transition-all"
               >
                 Terminé
               </button>
