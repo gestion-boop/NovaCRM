@@ -844,6 +844,11 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ createSignal, focusEvent
       // que d'écraser chaque jour sur 50 px.
       <div className={`flex flex-col h-full bg-[#0E1A20] rounded-xl border border-white/10 relative ${ecraseSemaine ? 'overflow-x-auto' : 'overflow-hidden'}`}>
         <div className={ecraseSemaine ? 'min-w-[680px] flex flex-col h-full' : 'contents'}>
+        <div className="flex items-center gap-4 px-4 py-2 text-xs text-gray-300 border-b border-white/10 shrink-0" aria-label="Légende agenda">
+          <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full" style={{backgroundColor:'rgb(var(--calendar-accent-color-rgb))'}} /> Rendez-vous</span>
+          <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#9333ea]" /> Réservation caméra</span>
+          <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full border border-dashed border-gray-400" /> Disponible</span>
+        </div>
         <div className="flex shrink-0">
           {/* Time column header */}
           <div className="w-16 border-r border-b border-white/10 bg-white/5 shrink-0"></div>
@@ -889,6 +894,11 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ createSignal, focusEvent
                   );
                 })}
                 
+                {isToday(day) && (() => { const n = new Date(); const top = (n.getHours() - 7) * 64 + n.getMinutes() / 60 * 64; return top >= 0 && top <= 14 * 64 ? (
+                  <div aria-label="Maintenant" className="absolute left-0 right-0 z-20 pointer-events-none" style={{ top: `${top}px` }}>
+                    <span className="absolute -left-1 -top-[5px] w-2.5 h-2.5 rounded-full bg-red-500" />
+                    <span className="block h-[2px] bg-red-500" />
+                  </div>) : null; })()}
                 {/* Events for this day */}
                 {getDayEvents(day).map(ev => {
                   const [hourStr, minStr] = ev.time.split(':');

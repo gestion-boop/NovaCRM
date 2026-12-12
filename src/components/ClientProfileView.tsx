@@ -191,7 +191,7 @@ const PROFILE_ACTION = 'flex h-12 w-full min-w-0 items-center gap-1.5 rounded-lg
 
 function clientNavTile(current: boolean, overdue = false) {
   return cn(
-    'min-h-12 min-w-0 rounded-xl border px-1 text-center text-[11px] font-bold leading-tight min-[380px]:text-xs sm:px-2 sm:text-base lg:min-h-14 lg:w-[6.25rem] lg:shrink-0 xl:w-32',
+    'min-h-12 min-w-0 rounded-xl border px-1 text-center text-[11px] font-bold leading-tight min-[380px]:text-xs sm:px-2 sm:text-base lg:min-h-14 lg:w-full',
     overdue
       ? cn("inline-flex items-center justify-center gap-1 border-red-400/75 bg-red-700 text-[#ffffff] transition-colors hover:bg-red-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-300 focus-visible:outline-offset-2", current && "border-red-200 ring-1 ring-red-200")
       : current
@@ -3439,7 +3439,7 @@ export default function ClientProfileView({
       )}
 
       <div className="min-w-0 px-4 pb-6 sm:px-6">
-        <nav data-tour="client-tabs" aria-label="Rubriques de la fiche" className="grid grid-cols-4 auto-rows-fr gap-1.5 border-b border-white/15 py-3 sm:gap-2 lg:flex lg:flex-wrap">
+        <nav data-tour="client-tabs" aria-label="Rubriques de la fiche" className="grid grid-cols-4 auto-rows-fr gap-1.5 border-b border-white/15 py-3 sm:gap-2 lg:grid-cols-8">
           {profileViews.map(({ tab, label }) => {
             const overdue = tab === 'rdv' && overdueTaskCount > 0;
             return (

@@ -497,9 +497,9 @@ export const DocumentsView: React.FC = () => {
                 Aucun Google Sheet enregistré pour cette structure.
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="nv-panel border border-white/10 rounded-2xl divide-y divide-white/[0.07] overflow-hidden">
                 {googleSheets.map((sheet) => (
-                  <div key={sheet.id} className="p-4 nv-panel border border-emerald-500/20 rounded-2xl flex items-center justify-between gap-4 hover:border-emerald-500/40 transition-all">
+                  <div key={sheet.id} className="px-4 py-3 flex items-center justify-between gap-4 hover:bg-white/[0.03] transition-colors">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="p-2.5 rounded-xl bg-emerald-500/20 text-emerald-400 shrink-0"><Table className="w-5 h-5" /></div>
                       <div className="min-w-0">
@@ -540,16 +540,17 @@ export const DocumentsView: React.FC = () => {
                 Aucun document déposé pour un client pour le moment.
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+              <div className="nv-panel border border-white/10 rounded-2xl divide-y divide-white/[0.07] overflow-hidden">
                 {clientIdsWithDocs.map((leadId) => (
                   <div
                     key={leadId}
                     onClick={() => setCurrentLeadId(leadId)}
-                    className="p-4 bg-[#0a1e20] border border-[#144447] rounded-2xl hover:border-[#F7BC5F]/40 transition-all cursor-pointer"
+                    className="px-4 py-3 flex items-center gap-3 hover:bg-white/[0.03] transition-colors cursor-pointer"
                   >
-                    <Folder className="w-6 h-6 text-[#FAD592] mb-2" />
-                    <p className="text-xs font-bold text-white truncate">{contactName(leadId)}</p>
-                    <p className="text-[10px] text-slate-500 mt-0.5">{files.filter((f) => f.leadId === leadId).length} document(s)</p>
+                    <Folder className="w-5 h-5 text-[#FAD592] shrink-0" />
+                    <span className="min-w-0 flex-1"><span className="block text-sm font-bold text-white truncate">{contactName(leadId)}</span>
+                    <span className="block text-xs text-slate-400 mt-0.5">{files.filter((f) => f.leadId === leadId).length} document(s)</span></span>
+                    <span className="px-2.5 py-1 rounded-full border border-[#F7BC5F]/35 text-[#FAD592] text-xs font-bold shrink-0">Ouvrir</span>
                   </div>
                 ))}
               </div>
@@ -570,7 +571,7 @@ export const DocumentsView: React.FC = () => {
                 Aucun document déposé pour cette structure.
               </div>
             ) : (
-              <div className="space-y-3">{unfiledFiles.map(renderDocRow)}</div>
+              <div className="nv-panel border border-white/10 rounded-2xl divide-y divide-white/[0.07] overflow-hidden">{unfiledFiles.map(renderDocRow)}</div>
             )}
           </div>
         </>

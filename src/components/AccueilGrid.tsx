@@ -235,9 +235,19 @@ export const PRESET_GRADIENTS = [
   { name: 'Perle Blanche 3D', value: 'from-[#FFFFFF] via-[#CBD5E1] to-[#475569]' },
 ];
 
+
+// Icônes exactes du prototype validé : bulle ronde à 3 points (Chat),
+// 3 nœuds reliés en triangle (Pipelines). Mêmes noms stockés, clics inchangés.
+const ChatDotsIcon: React.FC<{ className?: string; strokeWidth?: number }> = ({ className }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/><circle cx="8" cy="11.5" r="0.6" fill="currentColor"/><circle cx="12" cy="11.5" r="0.6" fill="currentColor"/><circle cx="16" cy="11.5" r="0.6" fill="currentColor"/></svg>
+);
+const PipelineNodesIcon: React.FC<{ className?: string; strokeWidth?: number }> = ({ className }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M8.7 7.2 10.6 15M15.3 7.2 13.4 15M9 6h6"/></svg>
+);
+
 const ICON_MAP: Record<string, React.ElementType> = {
-  Bell, MessageSquare, Calendar, Mail, Users, Headphones,
-  GitFork, FileText, FileEdit, UserPlus, BarChart2, Zap,
+  Bell, MessageSquare: ChatDotsIcon, Calendar, Mail, Users, Headphones,
+  GitFork: PipelineNodesIcon, FileText, FileEdit, UserPlus, BarChart2, Zap,
   HomeIcon, Camera, Settings, Folder, LayoutGrid, Globe, ExternalLink,
   Bookmark, Target, Shield, Award, Sparkles, CheckSquare, ImageIcon, MapPin, Megaphone
 };
@@ -823,7 +833,7 @@ const EmptyRootCell: React.FC<{ id: string }> = ({ id }) => {
     <div
       ref={setNodeRef}
       aria-hidden="true"
-      className={`h-40 sm:h-48 md:h-52 rounded-2xl sm:rounded-3xl border-2 border-dashed transition-colors ${
+      className={`aspect-[1.34] w-full rounded-[28px] border-2 border-dashed transition-colors ${
         isOver ? 'border-[#F7BC5F]/60 bg-[#F7BC5F]/5' : 'border-transparent'
       }`}
     />
@@ -890,17 +900,15 @@ const SortableTile: React.FC<SortableTileProps> = ({ tile, count, isDragTarget, 
       // maintenant AUSSI au survol (hover:shadow-[...] remplace l'ancien
       // hover:shadow-lg générique, qui n'utilisait pas la couleur propre
       // à la tuile).
-      className={`relative group h-40 sm:h-48 md:h-52 rounded-2xl sm:rounded-3xl bg-gradient-to-br ${tile.gradient} p-3 sm:p-5 flex flex-col items-center justify-center text-center cursor-pointer transition-all duration-200 border border-t-white/35 border-l-white/20 border-r-black/30 border-b-black/50 shadow-[0_12px_24px_-8px_rgba(0,0,0,0.65),inset_0_1px_2px_rgba(255,255,255,0.35)] select-none overflow-hidden ${
+      className={`relative group aspect-[1.34] w-full rounded-[28px] bg-gradient-to-br ${tile.gradient} p-[22px_14px] gap-4 flex flex-col items-center justify-center text-center cursor-pointer transition-all duration-200 border border-white/10 shadow-[0_22px_44px_rgba(0,0,0,0.42),inset_0_1px_0_rgba(255,255,255,0.20)] select-none overflow-hidden ${
         isDragging || dragEnCours
           ? 'z-10 pointer-events-none'
           : isDragTarget
             ? 'border-[#F7BC5F] ring-4 ring-[#F7BC5F]/30 scale-105 z-40'
-            : 'active:scale-[0.97] active:shadow-[0_0_0_3px_var(--tile-glow),0_0_22px_8px_var(--tile-glow)] hover:scale-[1.03] hover:-translate-y-1 hover:border-white/50 hover:shadow-[0_20px_35px_-10px_rgba(0,0,0,0.8),0_0_18px_6px_var(--tile-glow),inset_0_1px_2px_rgba(255,255,255,0.45)] z-10'
+            : 'active:scale-[0.97] active:shadow-[0_0_0_3px_var(--tile-glow),0_0_22px_8px_var(--tile-glow)] hover:brightness-[1.09] hover:-translate-y-0.5 z-10'
       }`}
     >
       {/* 3D Glass Specular Reflection & Relief */}
-      <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/20 via-white/5 to-transparent rounded-t-2xl sm:rounded-t-3xl pointer-events-none z-10" />
-      <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/40 to-transparent rounded-b-2xl sm:rounded-b-3xl pointer-events-none z-10" />
 
       {/* Drag Handle top-left — masqué sur mobile (pas de réorganisation tactile).
           Visible même verrouillée (ticket #113) : le déplacement reste permis. */}
@@ -919,10 +927,10 @@ const SortableTile: React.FC<SortableTileProps> = ({ tile, count, isDragTarget, 
           figée par le super admin. */}
       {tile.locked && (
         <div
-          className="hidden sm:flex absolute top-2 left-2 sm:top-3 sm:left-3 items-center justify-center p-1 rounded-lg bg-black/60 text-[#F7BC5F] border border-[#F7BC5F]/30 shadow-md z-20"
+          className="hidden sm:flex absolute top-[15px] left-[15px] w-[34px] h-[34px] rounded-full items-center justify-center bg-[rgba(20,16,6,0.55)] text-[#F7BC5F] border border-[rgba(232,200,122,0.55)] z-20"
           title="Verrouillée par le super admin"
         >
-          <Lock className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+          <Lock className="w-4 h-4" />
         </div>
       )}
 
@@ -960,15 +968,15 @@ const SortableTile: React.FC<SortableTileProps> = ({ tile, count, isDragTarget, 
       {tile.isFolder ? (
         <div className="flex flex-col items-center w-full px-1 z-20">
           {/* Mini 2x2 Grid Preview of contained icons */}
-          <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-xl sm:rounded-2xl bg-black/35 backdrop-blur-md border border-white/15 p-1 sm:p-2 grid grid-cols-2 gap-1 sm:gap-1.5 items-center justify-center mb-2 sm:mb-3 shadow-inner group-hover:scale-105 transition-transform overflow-hidden">
+          <div className="p-3 gap-[7px] rounded-[20px] bg-black/[0.26] grid grid-cols-2 items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] overflow-hidden">
             {(tile.children || []).slice(0, 4).map((subItem, i) => {
               const SubIcon = ICON_MAP[subItem.iconName] || LayoutGrid;
               return (
-                <div key={i} className="w-4 h-4 sm:w-6 sm:h-6 rounded bg-white/10 flex items-center justify-center text-white p-0.5 overflow-hidden">
+                <div key={i} className="w-[clamp(34px,2.6vw,44px)] h-[clamp(34px,2.6vw,44px)] rounded-[10px] bg-white/[0.14] flex items-center justify-center text-white p-0.5 overflow-hidden">
                   {subItem.imageUrl ? (
                     <img src={subItem.imageUrl} alt="" className="w-full h-full object-contain" />
                   ) : (
-                    <SubIcon className="w-2.5 h-2.5 sm:w-4 sm:h-4" />
+                    <SubIcon className="w-5 h-5" />
                   )}
                 </div>
               );
@@ -979,14 +987,14 @@ const SortableTile: React.FC<SortableTileProps> = ({ tile, count, isDragTarget, 
           </div>
 
           <div className="flex items-center justify-center gap-1.5 max-w-full mb-1 sm:mb-1.5">
-            <Folder className="w-4 h-4 text-[#F7BC5F] shrink-0 drop-shadow-sm" />
-            <h3 className="text-white font-bold text-sm sm:text-base md:text-lg tracking-tight truncate drop-shadow-sm">
+            <Folder className="w-5 h-5 text-[#F7BC5F] shrink-0" />
+            <h3 className="text-white font-extrabold text-[clamp(14px,1.05vw,16.5px)] leading-[1.2] tracking-tight truncate">
               {tile.title}
             </h3>
           </div>
 
           {count > 0 && (
-            <div className="bg-black/60 backdrop-blur-md border border-white/10 text-white font-bold text-[10px] sm:text-xs px-2.5 sm:px-3.5 py-0.5 rounded-full shadow-inner">
+            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 bg-black/60 border border-white/10 text-white font-bold text-[10px] sm:text-xs px-2.5 sm:px-3.5 py-0.5 rounded-full">
               {count}
             </div>
           )}
@@ -994,7 +1002,7 @@ const SortableTile: React.FC<SortableTileProps> = ({ tile, count, isDragTarget, 
       ) : (
         /* Regular Shortcut Tile Rendering */
         <div className="flex flex-col items-center w-full px-1 z-20">
-          <div className="w-12 h-12 sm:w-18 sm:h-18 flex items-center justify-center mb-2 sm:mb-3 text-white transition-transform duration-300 group-hover:scale-110">
+          <div className="w-12 h-12 sm:w-18 sm:h-18 flex items-center justify-center mb-2 sm:mb-3 text-white transition-transform duration-300 ">
             {tile.imageUrl ? (
               <img
                 src={tile.imageUrl}
@@ -1002,17 +1010,17 @@ const SortableTile: React.FC<SortableTileProps> = ({ tile, count, isDragTarget, 
                 className="w-full h-full object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.65)]"
               />
             ) : (
-              <Icon className="w-8 h-8 sm:w-14 sm:h-14 stroke-[1.5] drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]" />
+              <Icon className="w-[clamp(46px,4.2vw,66px)] h-[clamp(46px,4.2vw,66px)] stroke-[1.45]" />
             )}
           </div>
 
-          <h3 className="text-white font-bold text-xs sm:text-base md:text-lg tracking-tight mb-1 sm:mb-2 drop-shadow-md line-clamp-1 max-w-full">
+          <h3 className="text-white font-extrabold text-[clamp(14px,1.05vw,16.5px)] leading-[1.2] tracking-tight line-clamp-1 max-w-full">
             {tile.title}
           </h3>
 
           <div className="flex flex-col items-center">
             {!tile.externalUrl && count > 0 ? (
-              <div className="bg-black/60 backdrop-blur-md border border-white/10 text-white font-bold text-[10px] sm:text-xs px-2.5 sm:px-3.5 py-0.5 rounded-full shadow-inner">
+              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 bg-black/60 border border-white/10 text-white font-bold text-[10px] sm:text-xs px-2.5 sm:px-3.5 py-0.5 rounded-full">
                 {count}
               </div>
             ) : null}
@@ -1032,25 +1040,23 @@ const TuileFantome: React.FC<{ tile: TileItemNode; sousTuile?: boolean }> = ({ t
   const Icon = ICON_MAP[tile.iconName] || LayoutGrid;
   return (
     <div
-      className={`${sousTuile ? 'rounded-2xl p-4' : 'rounded-2xl sm:rounded-3xl p-3 sm:p-5'} w-full h-full bg-gradient-to-br ${tile.gradient} flex flex-col items-center justify-center text-center border border-t-white/35 border-l-white/20 border-r-black/30 border-b-black/50 shadow-[0_12px_24px_-8px_rgba(0,0,0,0.65),inset_0_1px_2px_rgba(255,255,255,0.35)] cursor-grabbing overflow-hidden relative`}
+      className={`rounded-[28px] p-[22px_14px] gap-4 w-full h-full bg-gradient-to-br ${tile.gradient} flex flex-col items-center justify-center text-center border border-white/10 shadow-[0_22px_44px_rgba(0,0,0,0.42),inset_0_1px_0_rgba(255,255,255,0.20)] cursor-grabbing overflow-hidden relative`}
     >
-      <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/20 via-white/5 to-transparent rounded-t-2xl sm:rounded-t-3xl pointer-events-none z-10" />
-      <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/40 to-transparent rounded-b-2xl sm:rounded-b-3xl pointer-events-none z-10" />
       {tile.isFolder ? (
         <div className="flex flex-col items-center w-full px-1 z-20">
-          <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-xl sm:rounded-2xl bg-black/35 border border-white/20 p-1 sm:p-2 grid grid-cols-2 gap-1 sm:gap-1.5 items-center justify-center mb-2 overflow-hidden shadow-inner">
+          <div className="p-3 gap-[7px] rounded-[20px] bg-black/[0.26] grid grid-cols-2 items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] overflow-hidden">
             {(tile.children || []).slice(0, 4).map((subItem, i) => {
               const SubIcon = ICON_MAP[subItem.iconName] || LayoutGrid;
               return (
-                <div key={i} className="w-4 h-4 sm:w-6 sm:h-6 rounded bg-white/10 flex items-center justify-center text-white p-0.5 overflow-hidden">
-                  {subItem.imageUrl ? <img src={subItem.imageUrl} alt="" className="w-full h-full object-contain" /> : <SubIcon className="w-2.5 h-2.5 sm:w-4 sm:h-4" />}
+                <div key={i} className="w-[clamp(34px,2.6vw,44px)] h-[clamp(34px,2.6vw,44px)] rounded-[10px] bg-white/[0.14] flex items-center justify-center text-white p-0.5 overflow-hidden">
+                  {subItem.imageUrl ? <img src={subItem.imageUrl} alt="" className="w-full h-full object-contain" /> : <SubIcon className="w-5 h-5" />}
                 </div>
               );
             })}
           </div>
           <div className="flex items-center justify-center gap-1.5 max-w-full">
-            <Folder className="w-4 h-4 text-[#F7BC5F] shrink-0 drop-shadow-sm" />
-            <h3 className="text-white font-bold text-sm sm:text-base md:text-lg tracking-tight truncate drop-shadow-sm">{tile.title}</h3>
+            <Folder className="w-5 h-5 text-[#F7BC5F] shrink-0" />
+            <h3 className="text-white font-extrabold text-[clamp(14px,1.05vw,16.5px)] leading-[1.2] tracking-tight truncate">{tile.title}</h3>
           </div>
         </div>
       ) : (
@@ -1059,10 +1065,10 @@ const TuileFantome: React.FC<{ tile: TileItemNode; sousTuile?: boolean }> = ({ t
             {tile.imageUrl ? (
               <img src={tile.imageUrl} alt={tile.title} className="w-full h-full object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.65)]" />
             ) : (
-              <Icon className="w-8 h-8 sm:w-14 sm:h-14 stroke-[1.5] drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]" />
+              <Icon className="w-[clamp(46px,4.2vw,66px)] h-[clamp(46px,4.2vw,66px)] stroke-[1.45]" />
             )}
           </div>
-          <h3 className="text-white font-bold text-xs sm:text-base md:text-lg tracking-tight line-clamp-1 max-w-full drop-shadow-md">{tile.title}</h3>
+          <h3 className="text-white font-extrabold text-[clamp(14px,1.05vw,16.5px)] leading-[1.2] tracking-tight line-clamp-1 max-w-full">{tile.title}</h3>
         </div>
       )}
     </div>
@@ -1105,17 +1111,15 @@ const SortableSubTile: React.FC<SortableSubTileProps> = ({ subItem, count, isDra
         transition: isDragging ? 'none' : transform ? (transition || 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)') : undefined,
         opacity: isDragging ? 0 : undefined,
       }}
-      className={`relative group h-40 sm:h-48 md:h-52 rounded-2xl sm:rounded-3xl bg-gradient-to-br ${subItem.gradient} p-4 flex flex-col items-center justify-center text-center cursor-pointer transition-all duration-200 border border-t-white/35 border-l-white/20 border-r-black/30 border-b-black/50 shadow-[0_12px_24px_-8px_rgba(0,0,0,0.65),inset_0_1px_2px_rgba(255,255,255,0.35)] select-none overflow-hidden ${
+      className={`relative group aspect-[1.34] w-full rounded-[28px] bg-gradient-to-br ${subItem.gradient} p-[22px_14px] gap-4 flex flex-col items-center justify-center text-center cursor-pointer transition-all duration-200 border border-white/10 shadow-[0_22px_44px_rgba(0,0,0,0.42),inset_0_1px_0_rgba(255,255,255,0.20)] select-none overflow-hidden ${
         isDragging || dragEnCours
           ? 'z-10 pointer-events-none'
           : isDragTarget
             ? 'border-[#F7BC5F] ring-4 ring-[#F7BC5F]/30 scale-105 z-40'
-            : 'active:scale-[0.97] hover:scale-[1.03] hover:border-white/50 hover:shadow-[0_20px_35px_-10px_rgba(0,0,0,0.8),inset_0_1px_2px_rgba(255,255,255,0.45)] z-10'
+            : 'active:scale-[0.97] hover:brightness-[1.09] hover:-translate-y-0.5 z-10'
       }`}
     >
       {/* 3D Glass Specular Reflection & Relief */}
-      <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/20 via-white/5 to-transparent rounded-t-2xl sm:rounded-t-3xl pointer-events-none z-10" />
-      <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/40 to-transparent rounded-b-2xl sm:rounded-b-3xl pointer-events-none z-10" />
 
       {subItem.locked && (
         <div
@@ -1149,18 +1153,18 @@ const SortableSubTile: React.FC<SortableSubTileProps> = ({ subItem, count, isDra
       {subItem.isFolder ? (
         <div className="flex flex-col items-center w-full px-1 z-20">
           <Folder className="w-10 h-10 sm:w-14 sm:h-14 text-[#F7BC5F] mb-2 drop-shadow-sm" />
-          <span className="text-white font-bold text-sm sm:text-base md:text-lg drop-shadow-sm">{subItem.title}</span>
+          <span className="text-white font-extrabold text-[clamp(14px,1.05vw,16.5px)] leading-[1.2]">{subItem.title}</span>
         </div>
       ) : (
         <div className="flex flex-col items-center w-full px-1 z-20">
-          <div className="w-12 h-12 sm:w-18 sm:h-18 flex items-center justify-center mb-1.5 sm:mb-2.5 text-white transition-transform duration-300 group-hover:scale-110">
+          <div className="w-12 h-12 sm:w-18 sm:h-18 flex items-center justify-center mb-1.5 sm:mb-2.5 text-white transition-transform duration-300 ">
             {subItem.imageUrl ? (
               <img src={subItem.imageUrl} alt={subItem.title} className="w-full h-full object-contain drop-shadow-md" />
             ) : (
-              <SubIcon className="w-8 h-8 sm:w-14 sm:h-14 text-white stroke-[1.5] drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]" />
+              <SubIcon className="w-[clamp(46px,4.2vw,66px)] h-[clamp(46px,4.2vw,66px)] text-white stroke-[1.45]" />
             )}
           </div>
-          <span className="text-white font-bold text-xs sm:text-base md:text-lg drop-shadow-md">{subItem.title}</span>
+          <span className="text-white font-extrabold text-[clamp(14px,1.05vw,16.5px)] leading-[1.2]">{subItem.title}</span>
           {subItem.externalUrl ? (
             <span className="inline-flex items-center gap-0.5 text-[9px] text-[#FAD592] font-medium mt-1 bg-black/40 px-2 py-0.5 rounded-full border border-white/10">
               <ExternalLink className="w-2.5 h-2.5" /> Web
@@ -4105,9 +4109,9 @@ export const AccueilGrid: React.FC<AccueilGridProps> = ({
     // effet visible — tout l'ensemble suivait le vrai défilement de <main>
     // comme un seul bloc rigide. Retiré : le bandeau se fige maintenant
     // correctement par rapport à <main>, qui défile réellement.
-    <div className="min-h-full px-3 sm:px-5 pt-1 sm:pt-2 pb-4 flex flex-col gap-2 relative select-none">
+    <div className="min-h-full px-[clamp(16px,4.5vw,84px)] pt-[clamp(18px,3.2vh,34px)] pb-[128px] flex flex-col gap-0 relative select-none">
       {/* Dynamic Background Glow */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-teal-900/10 via-transparent to-transparent pointer-events-none" />
+      
 
       {/* Demandé (5 septembre) : « figer ces éléments, et quand on monte le
           tableau les tuiles peuvent disparaître quand elles sont en dessous
@@ -4129,7 +4133,7 @@ export const AccueilGrid: React.FC<AccueilGridProps> = ({
           propre version de ces blocs) ; uniquement pour l'accueil desktop,
           alignés sur la même hauteur, avec des données 100% dynamiques. */}
       {!openFolderStack.length && !(typeof window !== 'undefined' && window.innerWidth >= 768) && (
-        <div className="hidden sm:flex flex-col max-w-7xl mx-auto w-full mb-3 z-10">
+        <div className="hidden sm:flex flex-col max-w-[1740px] mx-auto w-full mb-3 z-10">
           {/* Cases d'activité & priorités (format cartes individuelles comme au début) */}
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-5 gap-3 sm:gap-3.5 w-full">
             {visiblePriorityTiles.map((opt) => {
@@ -4182,7 +4186,7 @@ export const AccueilGrid: React.FC<AccueilGridProps> = ({
       )}
 
       {openFolderStack.length > 0 && (
-        <div className="hidden sm:flex max-w-7xl mx-auto w-full mb-2 items-center justify-between z-10">
+        <div className="hidden sm:flex max-w-[1740px] mx-auto w-full mb-2 items-center justify-between z-10">
           <div className="flex items-center gap-2 text-sm text-gray-300">
             <span
               onClick={() => setOpenFolderStack([])}
@@ -4222,7 +4226,7 @@ export const AccueilGrid: React.FC<AccueilGridProps> = ({
           c'est justement là qu'on les cherche. Le bandeau n'existe que s'il y
           a des favoris : sans étoile, l'accueil est exactement comme avant. */}
       {!activeFolder && favoris.length > 0 && (
-        <div className="max-w-7xl mx-auto w-full mb-3 z-10">
+        <div className="max-w-[1740px] mx-auto w-full mb-3 z-10">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-[#F7BC5F]/80 font-bold pr-1">
               <Star className="w-3.5 h-3.5 fill-[#F7BC5F] text-[#F7BC5F]" />
@@ -4278,7 +4282,7 @@ export const AccueilGrid: React.FC<AccueilGridProps> = ({
             cran pendant le geste, puis sautaient à leur vraie place au lâcher.
             Dans un dossier, la liste reste dense : stratégie de tri. */}
         <SortableContext items={sortableIds} strategy={rectSwappingStrategy}>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-5 gap-3.5 sm:gap-4.5 max-w-7xl mx-auto w-full z-10 pb-1">
+          <div className="grid grid-cols-2 min-[761px]:grid-cols-3 min-[1181px]:grid-cols-5 gap-[clamp(14px,1.6vw,26px)] mt-[clamp(22px,3.4vh,40px)] max-w-[1740px] mx-auto w-full z-10 pb-1">
             {gridItems.map((tile, gridIndex) => (
               !tile ? (
                 <EmptyRootCell key={`__empty-${gridIndex}__`} id={`__empty-${gridIndex}__`} />
@@ -4286,7 +4290,7 @@ export const AccueilGrid: React.FC<AccueilGridProps> = ({
                 // Case invisible, non cliquable, non déplaçable — réserve
                 // juste sa place dans la grille (cf. commentaire sur cette
                 // entrée dans INITIAL_TILES plus haut).
-                <div key={tile.id} className="h-40 sm:h-48 md:h-52" aria-hidden="true" />
+                <div key={tile.id} className="aspect-[1.34] w-full" aria-hidden="true" />
               ) : (
               <SortableTile
                 key={tile.id}

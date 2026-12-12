@@ -3062,10 +3062,10 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
             juste au ras de la barre de navigation du bas, sans marge de
             sécurité. Rien ne change à partir du format tablette (sm:p-6,
             comme avant). */}
-        <div className="flex-1 min-w-0 w-full rounded-3xl border border-t-white/20 border-l-white/15 border-r-white/5 border-b-black/50 bg-[#07191c]/90 backdrop-blur-2xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.7),inset_0_1px_2px_rgba(255,255,255,0.18)] p-6 sm:p-8 pb-24 relative">
+        <div className="flex-1 min-w-0 w-full rounded-2xl border border-white/10 bg-[#07191c]/90 p-6 sm:p-8 pb-24 relative">
           <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none">
             <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-[#F7BC5F]/50 to-transparent" />
-            <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-[#F7BC5F]/10 blur-3xl" />
+            
           </div>
           {activeSection && ActiveIcon ? (
             <>

@@ -980,7 +980,7 @@ function App() {
     // hauteur SANS la barre d'outils du navigateur, donc le bas de
     // l'application passe hors écran alors que la racine est en
     // overflow-hidden. `dvh` suit la hauteur réellement visible.
-    <div className="h-[100dvh] bg-[#071015] text-gray-100 flex flex-col font-sans overflow-hidden select-none">
+    <div className={`h-[100dvh] text-gray-100 flex flex-col font-sans overflow-hidden select-none ${currentNav === 'accueil' && !selectedClientProfileId && !bgImage ? 'nv-home-bg' : 'bg-[#071015]'}`}>
       <Toaster />
       <UpdateBanner currentNav={currentNav} selectedClientProfileId={selectedClientProfileId} />
       <GoogleWorkspaceStatus />

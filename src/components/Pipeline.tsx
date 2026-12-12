@@ -256,6 +256,7 @@ const PipelineCardContent: React.FC<{
           </div>
         </div>
         <div className="flex items-center gap-1 shrink-0">
+          <ArrowRight className="w-4 h-4 text-slate-400" aria-hidden="true" />
           {onOpenNova && (
             <button
               onMouseDown={(e) => e.stopPropagation()}
@@ -279,8 +280,8 @@ const PipelineCardContent: React.FC<{
         </div>
       </div>
 
-      <div className="mt-3 pt-2.5 border-t border-white/[0.08] flex items-center justify-between">
-        <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Montant estimé</span>
+      {taskStatus && <p className="mt-2 text-xs text-slate-300">{taskStatus.label}</p>}
+      <div className="mt-3 pt-2.5 border-t border-white/[0.08] flex items-center justify-end">
         <span className={`text-xs font-black px-2.5 py-1 rounded-lg ${
           deal.amount > 0
             ? 'bg-gradient-to-r from-[#F7BC5F]/15 to-amber-500/10 border border-[#F7BC5F]/35 text-[#FAD592] shadow-[0_0_12px_rgba(247,188,95,0.15)]'
@@ -1931,11 +1932,9 @@ export const Pipeline: React.FC<PipelineProps> = ({ onSelectContact, initialStag
   // « Il n'y a pas de hors taxes dans Conseils Finances, c'est que du TTC »
   // (5 septembre) : montant enregistré tel que saisi (comme ici pour les
   // autres agences), mais nommé TTC — honoraires agence.
-  const nextTasks = useMemo(() => estConseilsFinances ? nextPipelineTasks(tasks, currentAgencyId) : undefined,
-    [estConseilsFinances, tasks, currentAgencyId]);
+  const nextTasks = useMemo(() => nextPipelineTasks(tasks, currentAgencyId), [tasks, currentAgencyId]);
   const { visibleByStage, filterCounts } = useMemo(() => {
     const counts = { overdue: 0, today: 0 };
-    if (!estConseilsFinances) return { visibleByStage: dealsByStage, filterCounts: counts };
     const tokens = normalizePipelineText(pipelineSearch).split(' ').filter(Boolean);
     const visible = new Map<string, Deal[]>();
     for (const [stage, stageDeals] of dealsByStage) {
@@ -1948,7 +1947,7 @@ export const Pipeline: React.FC<PipelineProps> = ({ onSelectContact, initialStag
       }));
     }
     return { visibleByStage: visible, filterCounts: counts };
-  }, [contactsById, dealsByStage, estConseilsFinances, nextTasks, pipelineSearch, pipelineFilter]);
+  }, [contactsById, dealsByStage, nextTasks, pipelineSearch, pipelineFilter]);
 
   const scrollPipeline = (direction: -1 | 1) => {
     const board = boardRef.current;
@@ -2142,19 +2141,19 @@ export const Pipeline: React.FC<PipelineProps> = ({ onSelectContact, initialStag
   }
 
   return (
-    <div className={estConseilsFinances ? "pc-page text-white" : "p-6 space-y-5 text-white"}>
+    <div className="pc-page text-white">
       {/* Signalé (30/08/2026) : bandeau d'en-tête Pipeline avec le design unifié Noir & Or / Novavisio */}
-      <div className={estConseilsFinances ? "pc-header" : "relative nv-card-hero rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 overflow-hidden backdrop-blur-xl"}>
+      <div className="pc-header">
         <div hidden={estConseilsFinances} className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#F7BC5F] to-transparent opacity-85" />
         <div className="relative z-10">
-          {estConseilsFinances && <p className="pc-eyebrow">Dossiers de financement</p>}
+          <p className="pc-eyebrow">{estConseilsFinances ? 'Dossiers de financement' : 'Dossiers'}</p>
           <h1 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
             <span>Pipeline</span>
             {!estConseilsFinances && <><span className="text-[#F7BC5F]/70 font-light">·</span><span className="text-white/90">{currentAgency?.name}</span></>}
           </h1>
 
           <p className="text-xs text-slate-400 mt-1">
-            {estConseilsFinances ? 'Retrouve tes dossiers et les prochaines actions à traiter.' : "Configuration et flux d'affaires de cette société."}
+            'Retrouve tes dossiers et les prochaines actions à traiter.'
           </p>
         </div>
 
@@ -2192,7 +2191,7 @@ export const Pipeline: React.FC<PipelineProps> = ({ onSelectContact, initialStag
             )}
           </select>
 
-          {estConseilsFinances ? (
+          {(
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <button type="button" className="pc-icon-button" aria-label="Gestion du pipeline">
@@ -2218,92 +2217,7 @@ export const Pipeline: React.FC<PipelineProps> = ({ onSelectContact, initialStag
                 </DropdownMenuItem>}
               </DropdownMenuContent>
             </DropdownMenu>
-          ) : <>
-          <button
-            onClick={setPipelineAsDefault}
-            disabled={isActivePipelineDefault}
-            title={isActivePipelineDefault ? 'Ce pipeline est déjà votre pipeline par défaut' : 'Définir comme pipeline par défaut'}
-            className={`px-3 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all ${
-              isActivePipelineDefault
-                ? 'bg-[#F7BC5F]/15 border-[#F7BC5F]/40 text-[#F7BC5F] cursor-default shadow-sm'
-                : 'bg-white/5 border-white/10 text-gray-300 hover:bg-white/10 hover:border-white/20 hover:text-white cursor-pointer active:scale-95'
-            }`}
-          >
-            <Star className={`w-3.5 h-3.5 ${isActivePipelineDefault ? 'fill-[#F7BC5F]' : ''}`} />
-            <span className="hidden sm:inline">{isActivePipelineDefault ? 'Par défaut' : 'Définir par défaut'}</span>
-          </button>
-
-          {peutRenommerOuSupprimerPipeline(activePipeline) && (
-            <button
-              onClick={() => {
-                setError(null);
-                setRenamePipelineTitle(
-                  activePipeline?.name || ''
-                );
-                setShowRenamePipelineModal(
-                  true
-                );
-              }}
-              className="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-200 hover:text-white hover:bg-white/10 hover:border-white/20 flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
-            >
-              <Pencil className="w-3.5 h-3.5" />
-              Renommer pipeline
-            </button>
           )}
-
-          {/* Réservé aux super admins. À ne pas confondre avec l'étoile
-              ci-dessus, qui reste un choix personnel d'ouverture. */}
-          {canManageStructure && activePipeline && !activePipeline.officiel && !estPipelineTransactions(versDroit(activePipeline)!) && (
-            <button
-              onClick={() => void basculerVerrouPipeline()}
-              title={
-                activePipeline.verrouille
-                  ? 'Déverrouiller : son créateur pourra de nouveau le renommer ou le supprimer'
-                  : "Verrouiller : personne d'autre ne pourra le renommer ni le supprimer"
-              }
-              className={`px-3 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all ${
-                activePipeline.verrouille
-                  ? 'bg-[#F7BC5F]/15 border-[#F7BC5F]/40 text-[#F7BC5F] hover:bg-[#F7BC5F]/25 cursor-pointer shadow-sm'
-                  : 'bg-white/5 border-white/10 text-gray-300 hover:bg-white/10 hover:border-white/20 hover:text-white cursor-pointer active:scale-95'
-              }`}
-            >
-              <Shield className={`w-3.5 h-3.5 ${activePipeline.verrouille ? 'fill-[#F7BC5F]/40' : ''}`} />
-              <span className="hidden sm:inline">
-                {activePipeline.verrouille ? 'Verrouillé' : 'Verrouiller'}
-              </span>
-            </button>
-          )}
-
-          {!!currentUser && (
-            <button
-              onClick={() => {
-                setError(null);
-                setShowCreatePipelineModal(
-                  true
-                );
-              }}
-              className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#FDE047] via-[#F7BC5F] to-[#E5A642] text-slate-950 text-xs font-black flex items-center gap-1.5 shadow-md hover:brightness-110 active:scale-95 transition-all cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-              Nouveau pipeline
-            </button>
-          )}
-
-          {peutSupprimerCePipeline(activePipeline) && (
-            <button
-              onClick={() =>
-                setShowDeletePipelineModal(
-                  true
-                )
-              }
-              className="px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 hover:bg-rose-500/20 text-xs flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              Supprimer pipeline
-            </button>
-          )}
-
-          </>}
 
           {/* Un pipeline qu'on ne peut pas modifier : on dit pourquoi, plutôt
               que de laisser chercher des boutons absents. */}
@@ -2322,7 +2236,7 @@ export const Pipeline: React.FC<PipelineProps> = ({ onSelectContact, initialStag
         </div>
       </div>
 
-      {estConseilsFinances && activePipeline && (
+      {activePipeline && (
         <div className="pc-toolbar">
           <label className="pc-search"><Search size={16} aria-hidden="true" />
             <input type="search" aria-label="Rechercher un dossier" placeholder="Rechercher un dossier…" value={pipelineSearch}
@@ -2341,7 +2255,7 @@ export const Pipeline: React.FC<PipelineProps> = ({ onSelectContact, initialStag
         </div>
       )}
 
-      {estConseilsFinances && activePipeline && (pipelineSearch || pipelineFilter !== 'all') &&
+      {activePipeline && (pipelineSearch || pipelineFilter !== 'all') &&
         !Array.from(visibleByStage.values()).some((items) => items.length > 0) && (
           <p role="status" className="pc-empty">Aucun dossier ne correspond.{' '}
             <button type="button" onClick={() => { setPipelineSearch(''); setPipelineFilter('all'); }}>Effacer les filtres</button>
@@ -2435,7 +2349,7 @@ export const Pipeline: React.FC<PipelineProps> = ({ onSelectContact, initialStag
               // mobile voulu ci-dessus (colonnes elles-mêmes défilantes en
               // dessous de 640px, qui réinitialisent l'héritage).
               ref={boardRef}
-              className={`flex gap-3 sm:gap-4 overflow-x-auto pb-6 -webkit-overflow-scrolling-touch touch-pan-x sm:touch-auto snap-x snap-mandatory scroll-px-4 ${estConseilsFinances ? 'pc-board' : ''}`}
+              className={`flex gap-3 sm:gap-4 overflow-x-auto pb-6 -webkit-overflow-scrolling-touch touch-pan-x sm:touch-auto snap-x snap-mandatory scroll-px-4 pc-board`}
             >
               {activePipeline.stages.map((stage, stageIndex) => {
                 const stageDeals = visibleByStage.get(stage) || EMPTY_DEALS;
@@ -2477,7 +2391,7 @@ export const Pipeline: React.FC<PipelineProps> = ({ onSelectContact, initialStag
                     key={stage}
                     stage={stage}
                     stageDeals={stageDeals}
-                    courtageStages={estConseilsFinances ? activePipeline.stages : undefined}
+                    courtageStages={activePipeline.stages}
                     nextTasks={nextTasks}
                     stageTotal={stageTotal}
                     estSuperAdmin={canManageStructure || estVueDossiersPropres}

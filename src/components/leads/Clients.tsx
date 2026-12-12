@@ -24,6 +24,9 @@ import {
   Sun,
   Snowflake,
   Plus,
+  MoreHorizontal,
+  MessageSquare,
+  Target,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { LeadDialog } from "@/components/leads/LeadDialog";
@@ -99,6 +102,9 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
   // (lead_type), à côté du filtre de température déjà existant.
   const [typeFilter, setTypeFilter] = useState<"all" | "Acquéreur" | "Vendeur">("all");
   const [scope, setScope] = useState<"mine" | "shared" | "all">("mine");
+  // Segments et tri du prototype validé, calculés sur les rappels déjà chargés.
+  const [segment, setSegment] = useState<"tous" | "chauds" | "relancer" | "sans">("tous");
+  const [tri, setTri] = useState<"action" | "contact" | "nom">("action");
   const [, startTransition] = useTransition();
 
   // 30/09/2026, demande explicite : dans l'agence Immosphera, chaque
@@ -266,8 +272,22 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
     return () => { supabase.removeChannel(channel); };
   }, [qc]);
 
+  const prochaineEcheance = (l: any) => {
+    const actives = (l.reminders ?? []).filter((r: any) => !r.is_done && r.due_at)
+      .sort((a: any, b: any) => +new Date(a.due_at) - +new Date(b.due_at));
+    return actives[0] ? new Date(actives[0].due_at) : null;
+  };
+  const segmentCounts = useMemo(() => ({
+    tous: leads.length,
+    chauds: leads.filter((l: any) => l.temperature === "chaud").length,
+    relancer: leads.filter((l: any) => { const d = prochaineEcheance(l); return d && d <= new Date(Date.now() + 7 * 86400000); }).length,
+    sans: leads.filter((l: any) => !prochaineEcheance(l)).length,
+  }), [leads]);
   const filtered = useMemo(() => {
     return leads.filter((l: any) => {
+      if (segment === "chauds" && l.temperature !== "chaud") return false;
+      if (segment === "relancer") { const d = prochaineEcheance(l); if (!d || d > new Date(Date.now() + 7 * 86400000)) return false; }
+      if (segment === "sans" && prochaineEcheance(l)) return false;
       if (filter !== "all" && l.temperature !== filter) return false;
       if (typeFilter !== "all" && l.lead_type !== typeFilter) return false;
       if (search) {
@@ -280,7 +300,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
       }
       return true;
     });
-  }, [leads, filter, typeFilter, search]);
+  }, [leads, filter, typeFilter, search, segment]);
 
   /**
    * Extrait le nom de famille pour classer les contacts archivés.
@@ -310,6 +330,12 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
         }
 
         if (!aArchived && !bArchived) {
+          if (tri === "nom") return (a.lead.full_name ?? "").localeCompare(b.lead.full_name ?? "", "fr", { sensitivity: "base" });
+          if (tri === "contact") return +new Date(b.lead.updated_at || b.lead.created_at || 0) - +new Date(a.lead.updated_at || a.lead.created_at || 0);
+          const da = prochaineEcheance(a.lead), db = prochaineEcheance(b.lead);
+          if (da && db) return +da - +db;
+          if (da) return -1;
+          if (db) return 1;
           return a.originalIndex - b.originalIndex;
         }
 
@@ -326,7 +352,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
         });
       })
       .map(({ lead }) => lead);
-  }, [filtered]);
+  }, [filtered, tri]);
 
   // Performance CWV (INP) : rendu progressif par lots de 36 cartes pour éviter
   // de saturer le thread principal lors du rendu simultané de centaines de clients.
@@ -336,7 +362,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
 
   useEffect(() => {
     setVisibleCount(BATCH_SIZE);
-  }, [scopeEffectif, filter, typeFilter, search]);
+  }, [scopeEffectif, filter, typeFilter, search, segment, tri]);
 
   useEffect(() => {
     const el = sentinelRef.current;
@@ -531,10 +557,10 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
         <div className="flex items-center gap-4">
           <div className="flex-1 min-w-0">
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground drop-shadow-sm">
-              Gestion des Clients
+              Clients
             </h1>
             <p className="text-muted-foreground text-sm mt-1">
-              {filtered.length} client{filtered.length !== 1 ? "s" : ""}
+              {filtered.length} client{filtered.length !== 1 ? "s" : ""} actif{filtered.length !== 1 ? "s" : ""}. Cliquez une carte pour ouvrir la fiche client complète —
               {filter !== "all" || typeFilter !== "all" || search
                 ? " filtrés"
                 : scopeEffectif === "all"
@@ -572,11 +598,11 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
             <button
               type="button"
               onClick={() => { setEditing(null); setOpen(true); }}
-              className="h-10 w-10 rounded-xl bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] text-[#1a1230] flex items-center justify-center shadow-md hover:brightness-110 active:scale-95 transition"
+              className="h-11 px-5 rounded-xl bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] text-[#1a1230] font-extrabold text-sm flex items-center gap-2 justify-center shadow-md hover:brightness-110 active:scale-95 transition whitespace-nowrap"
               title="Nouveau client / lead"
               aria-label="Nouveau client / lead"
             >
-              <Plus className="w-5 h-5 stroke-[3]" />
+              <Plus className="w-5 h-5 stroke-[3]" /> Nouveau client
             </button>
           </div>
         </div>
@@ -619,6 +645,21 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
 
       {/* ── Filtres Bureau ── */}
       <div className="hidden md:flex bg-card/95 border border-border rounded-2xl p-4 backdrop-blur-sm items-center gap-3 flex-wrap shadow-card">
+        <div className="flex gap-1 p-1 rounded-full bg-background/70 border border-border" role="tablist" aria-label="Segments clients">
+          {([["tous","Tous"],["chauds","Chauds"],["relancer","À relancer"],["sans","Sans prochaine action"]] as const).map(([v,label]) => (
+            <button key={v} type="button" onClick={() => startTransition(() => setSegment(v))}
+              className={cn("px-3.5 py-1.5 rounded-full text-[13px] font-bold whitespace-nowrap transition-colors cursor-pointer", segment === v ? "bg-white/10 text-foreground" : "text-muted-foreground hover:text-foreground")}>
+              {label} <span className="text-[#F7BC5F] tabular-nums">{segmentCounts[v]}</span>
+            </button>
+          ))}
+        </div>
+        <label className="flex items-center gap-2 text-[13px] text-muted-foreground ml-auto">Trier par
+          <select value={tri} onChange={(e) => setTri(e.target.value as typeof tri)} className="bg-background/70 border border-border rounded-xl px-3 py-2 text-[13px] font-semibold text-foreground outline-none cursor-pointer">
+            <option value="action">Prochaine action</option>
+            <option value="contact">Dernier contact</option>
+            <option value="nom">Nom (A → Z)</option>
+          </select>
+        </label>
         <div className="flex gap-2 flex-wrap">
           {(["all", "chaud", "tiede", "froid"] as const).map((f) => (
             <button
@@ -716,6 +757,9 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
 
                 {/* Badges lead type / ville / consentement */}
                 <div className="flex items-center gap-1.5 flex-wrap text-xs text-slate-400 mt-1">
+                  {l.pipeline_stages?.name && (
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-white/5 border-white/15 text-foreground/80">{l.pipeline_stages.name}</span>
+                  )}
                   {l.lead_type && (
                     <span className="px-2 py-0.5 rounded-md bg-[#F7BC5F]/15 border border-[#F7BC5F]/30 text-[#FAD592] text-[10px] font-bold">
                       {l.lead_type}
@@ -789,8 +833,12 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
                         )}
                       />
                     )}
+                    <span aria-hidden="true" className="shrink-0 w-11 h-11 rounded-full bg-gradient-to-br from-[#FAD592] to-[#D9A34E] text-[#1a1230] font-extrabold text-sm flex items-center justify-center">
+                      {(l.full_name || "?").split(/\s+/).filter(Boolean).slice(0,2).map((w: string) => w[0]?.toUpperCase()).join("")}
+                    </span>
                     <div className="min-w-0">
-                      <h3 className="text-lg font-bold leading-tight truncate">{l.full_name}</h3>
+                      <h3 className="text-[15px] font-bold leading-tight truncate">{l.full_name}</h3>
+                      {l.company?.name && <p className="text-xs text-muted-foreground truncate mt-0.5">{l.company.name}</p>}
                       {l.archived_at && (
                         <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-muted text-muted-foreground border border-border">
                           Archivé
@@ -868,6 +916,9 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
                     })}
                   </div>
                   {l.agency_id === IMMOSPHERA_ID && <ConsentStatusBadge record={l.latest_consent} />}
+                  {l.pipeline_stages?.name && (
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-white/5 border-white/15 text-foreground/80">{l.pipeline_stages.name}</span>
+                  )}
                   {l.lead_type && (
                     <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-[hsl(43_28%_14%)] border-[hsl(43_55%_40%)] text-[hsl(43_65%_55%)]">
                       {l.lead_type}
@@ -930,7 +981,15 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
                 </div>
               </div>
 
-              {/* ── Footer : créateur + flèche ── */}
+              <div className="px-5 pb-3 text-[13px]">
+                {prochaineEcheance(l) ? (
+                  <p className="flex items-center gap-2.5 text-muted-foreground"><Target className="w-4 h-4 shrink-0 text-[#F7BC5F]" />
+                    <span>Prochaine action : <strong className="text-foreground">{prochaineEcheance(l)!.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}</strong>{statusCfg ? ` — ${statusCfg.label.toLowerCase()}` : ""}</span></p>
+                ) : (
+                  <p className="flex items-center gap-2.5 text-amber-300"><AlertCircle className="w-4 h-4 shrink-0" /> Aucune prochaine action — ce dossier peut refroidir.</p>
+                )}
+              </div>
+              {/* ── Footer : créateur + actions prototype ── */}
               <div className="mt-auto shrink-0 px-5 py-3 bg-background/85 border-t border-border/40 flex items-center justify-between gap-2">
                 <div>
                   <p className="text-xs text-muted-foreground">
@@ -938,7 +997,11 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
                   </p>
                   <p className="text-xs text-muted-foreground">Le {formatCreatedDate(l.created_at)}</p>
                 </div>
-                <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                <span className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
+                  <button type="button" onClick={() => openContact(l.id)} className="text-[13px] font-bold text-[#F7BC5F] hover:underline cursor-pointer">Ouvrir la fiche ›</button>
+                  {l.email && <a href={`mailto:${l.email}`} onClick={clicMailCrm(l.email)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border text-xs font-semibold hover:bg-accent"><MessageSquare className="w-3.5 h-3.5" /> Écrire</a>}
+                  <button type="button" onClick={() => openContact(l.id)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border text-xs font-semibold hover:bg-accent cursor-pointer"><Calendar className="w-3.5 h-3.5" /> {prochaineEcheance(l) ? "Rendez-vous" : "Définir une action"}</button>
+                </span>
               </div>
             </div>
           );

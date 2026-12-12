@@ -769,7 +769,7 @@ export const EquipeView: React.FC<EquipeViewProps> = ({ onNavigate, onComposeMai
             est correcte — avatars/cartes réduits en conséquence (mais pas
             revenus à la taille "illisible" du passage à 6 colonnes, dont le
             vrai problème était le contenu en trop, déjà réglé au-dessus). */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 pb-6">
+        <div className="nv-panel border border-white/10 rounded-2xl divide-y divide-white/[0.07] overflow-hidden mb-6">
           {filtered.length === 0 && (
             <p className="col-span-full text-center text-sm text-slate-500 py-10">Aucun membre ne correspond à cette recherche.</p>
           )}
@@ -777,16 +777,21 @@ export const EquipeView: React.FC<EquipeViewProps> = ({ onNavigate, onComposeMai
             <button
               key={m.id}
               onClick={() => setSelectedId(m.id)}
-              className="rounded-2xl border-2 border-[#1c4448] bg-[#0a1e20] p-4 lg:p-5 flex flex-col items-center text-center gap-2 hover:border-[#F7BC5F]/60 transition-colors"
+              className="w-full px-4 py-3 flex items-center gap-3 text-left hover:bg-white/[0.03] transition-colors"
             >
-              <div className="w-20 h-20 lg:w-24 lg:h-24 rounded-full overflow-hidden border-2 border-[#F7BC5F]/60 shrink-0 bg-black/30 flex items-center justify-center text-white font-bold text-2xl">
+              <div className="w-11 h-11 rounded-full overflow-hidden border border-[#F7BC5F]/60 shrink-0 bg-black/30 flex items-center justify-center text-white font-bold text-sm">
                 {m.avatarUrl ? (
                   <img src={m.avatarUrl} alt={m.name} className="w-full h-full object-cover" />
                 ) : (
                   getInitials(m.name)
                 )}
               </div>
-              <p className="font-bold text-white text-base lg:text-lg leading-tight w-full">{m.name}</p>
+              <span className="min-w-0 flex-1">
+                <span className="block font-bold text-white text-sm leading-tight truncate">{m.name}</span>
+                <span className="block text-xs text-slate-400 truncate mt-0.5">{[m.jobTitle, m.email].filter(Boolean).join(' · ') || 'Membre de l’équipe'}</span>
+              </span>
+              <span className={`px-2.5 py-1 rounded-full border text-xs font-bold shrink-0 ${m.isActive === false ? 'border-white/15 text-slate-400' : 'border-emerald-500/35 text-emerald-300'}`}>{m.isActive === false ? 'Inactif' : 'En ligne'}</span>
+              <span className="px-3 py-1.5 rounded-full border border-border text-xs font-semibold shrink-0">Voir</span>
             </button>
           ))}
         </div>

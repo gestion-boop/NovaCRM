@@ -23,8 +23,8 @@ interface DesktopBottomDockProps {
 // Test (branche test uniquement) : barre du bas tablette/ordinateur, même
 // style que la barre mobile. Sur les fenêtres de travail (Pipeline...), elle
 // remplace la barre du haut pour libérer la place en hauteur.
-const btn = 'relative flex flex-col items-center justify-center gap-0.5 h-14 w-16 rounded-full text-slate-300 hover:text-[#F7BC5F] transition-all cursor-pointer active:scale-95';
-const actif = 'bg-white/15 !text-[#F7BC5F] shadow-[inset_0_1px_2px_rgba(255,255,255,0.25),0_2px_4px_rgba(0,0,0,0.5)]';
+const btn = 'relative flex items-center justify-center w-[52px] h-[52px] rounded-full text-white hover:text-[#F7BC5F] transition-all cursor-pointer active:scale-95';
+const actif = 'bg-white/[0.14] !text-[#e8c87a]';
 
 export const DesktopBottomDock: React.FC<DesktopBottomDockProps> = ({
   currentNav, onNavigate, onToggleMenu, onOpenNouveauLead, onOpenSearch, onOpenNova, onOpenNotifications, unreadCount, repliable = false, teinte = 0, actifs = {},
@@ -35,41 +35,35 @@ export const DesktopBottomDock: React.FC<DesktopBottomDockProps> = ({
   // Un choix dans la barre dépliée la referme.
   const ap = <A extends unknown[]>(f: (...a: A) => void) => (...a: A) => { f(...a); };
   const pilule = (
-    <div className="pointer-events-auto flex items-center gap-1 rounded-full bg-gradient-to-b from-[#16262b]/95 via-[#0d181c]/95 to-[#070e11]/95 backdrop-blur-2xl border border-[#F7BC5F]/45 shadow-[0_14px_30px_-6px_rgba(0,0,0,0.95),0_3px_0_0_rgba(247,188,95,0.12),inset_0_2px_3px_rgba(255,255,255,0.22),inset_0_-3px_5px_rgba(0,0,0,0.55),0_0_10px_rgba(247,188,95,0.1)] px-2 py-1.5">
+    <div className="pointer-events-auto flex items-center justify-between w-full rounded-full bg-[rgba(13,24,21,0.94)] backdrop-blur-[14px] border border-[rgba(216,178,106,0.42)] shadow-[0_24px_54px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.07)] px-[clamp(14px,2.4vw,30px)] py-2.5">
 
       <button onClick={ap(() => onNavigate('accueil'))} title="Accueil" aria-label="Accueil" className={`${btn} ${currentNav === 'accueil' ? actif : ''}`}>
-        <Home className="w-6 h-6" strokeWidth={currentNav === 'accueil' ? 2.6 : 2} />
-        <span className="text-[11px] leading-none font-medium">Accueil</span>
+        <Home className="w-[27px] h-[27px]" strokeWidth={1.8} />
       </button>
       <button onClick={ap(onToggleMenu)} title="Menu" aria-label="Menu" className={`${btn} ${actifs.menu ? actif : ''}`}>
-        <Menu className="w-6 h-6" strokeWidth={2} />
-        <span className="text-[11px] leading-none font-medium">Menu</span>
+        <Menu className="w-[27px] h-[27px]" strokeWidth={1.8} />
       </button>
       <button onClick={ap(onOpenNouveauLead)} title="Créer un lead" aria-label="Créer un lead" className={`${btn} ${actifs.plus ? actif : ''}`}>
-        <Plus className="w-6 h-6" strokeWidth={2.4} />
-        <span className="text-[11px] leading-none font-medium">Nouveau</span>
+        <Plus className="w-[27px] h-[27px]" strokeWidth={1.8} />
       </button>
-      <button onClick={ap(onOpenNova)} title="Nova" aria-label="Nova" className="relative flex items-center justify-center h-14 w-16 active:scale-90 transition-transform cursor-pointer group">
-        <span className={`flex items-center justify-center w-13 h-13 rounded-full bg-[#0a2528]/95 border-2 border-[#F7BC5F] ring-2 ring-[#F7BC5F]/30 shadow-[0_0_14px_rgba(247,188,95,0.4)] group-hover:scale-105 transition-transform ${actifs.nova ? 'bg-[#F7BC5F]/35' : ''}`} style={{ width: 52, height: 52 }}>
-          <img src="/nova-mascotte.png" alt="" className="w-10 h-10 object-contain" />
+      <button onClick={ap(onOpenNova)} title="Nova" aria-label="Nova" className="relative flex items-center justify-center w-[62px] h-[62px] active:scale-90 transition-transform cursor-pointer group">
+        <span className={`flex items-center justify-center w-13 h-13 rounded-full bg-[#0a2528]/95 border-2 border-[#F7BC5F] ring-2 ring-[#F7BC5F]/30 shadow-[0_0_14px_rgba(247,188,95,0.4)] group-hover:scale-105 transition-transform ${actifs.nova ? 'bg-[#F7BC5F]/35' : ''}`} style={{ width: 62, height: 62 }}>
+          <svg viewBox="0 0 48 48" fill="none" stroke="#e8c87a" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="w-9 h-9" aria-hidden="true"><path d="M24 6v6"/><circle cx="24" cy="5" r="2.4" fill="#e8c87a"/><rect x="9" y="13" width="30" height="24" rx="8"/><circle cx="18" cy="24" r="2.2" fill="#fff7e0" stroke="none"/><circle cx="30" cy="24" r="2.2" fill="#fff7e0" stroke="none"/><path d="M18 31c2 2 10 2 12 0"/></svg>
         </span>
       </button>
       <button onClick={ap(onOpenSearch)} title="Rechercher" aria-label="Rechercher" className={`${btn} ${actifs.search ? actif : ''}`}>
-        <Search className="w-6 h-6" strokeWidth={2} />
-        <span className="text-[11px] leading-none font-medium">Rechercher</span>
+        <Search className="w-[27px] h-[27px]" strokeWidth={1.8} />
       </button>
       <button onClick={ap(onOpenNotifications)} title="Notifications" aria-label="Notifications" className={`${btn} ${actifs.bell ? actif : ''}`}>
-        <Bell className={`w-6 h-6 ${rouge ? 'text-rose-400 animate-pulse' : 'text-emerald-400'} hover:text-[#F7BC5F]`} strokeWidth={2} />
-        <span className="text-[11px] leading-none font-medium">Alertes</span>
+        <Bell className={`w-6 h-6 ${rouge ? 'text-rose-400 animate-pulse' : 'text-emerald-400'} hover:text-[#F7BC5F]`} strokeWidth={1.8} />
         {rouge && (
-          <span className="absolute top-1 right-2 min-w-4 h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">
+          <span className="absolute -top-0.5 -right-1 min-w-[26px] h-[26px] px-1 rounded-full bg-rose-500 text-white text-[12.5px] font-bold flex items-center justify-center border-2 border-[#0d1815]">
             {unreadCount > 0 ? (unreadCount > 99 ? '99+' : unreadCount) : '!'}
           </span>
         )}
       </button>
       <button onClick={ap(() => onNavigate('parametres'))} title="Paramètres" aria-label="Paramètres" className={`${btn} ${currentNav === 'parametres' ? actif : ''}`}>
-        <Settings className="w-6 h-6" strokeWidth={currentNav === 'parametres' ? 2.6 : 2} />
-        <span className="text-[11px] leading-none font-medium">Paramètres</span>
+        <Settings className="w-[27px] h-[27px]" strokeWidth={1.8} />
       </button>
     </div>
   );
@@ -77,7 +71,7 @@ export const DesktopBottomDock: React.FC<DesktopBottomDockProps> = ({
   // Fenêtres de travail : le bouton Retour est dans la barre du haut.
   if (repliable) return null;
   return (
-    <nav data-barre-bas className={`hidden md:flex shrink-0 relative z-40 justify-center pt-1.5 pb-3 pointer-events-none select-none transition-all duration-200 ${masque}`} >
+    <nav data-barre-bas className={`hidden md:flex fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] w-[min(640px,calc(100vw-24px))] justify-center pointer-events-none select-none transition-all duration-200 ${masque}`} >
       {pilule}
     </nav>
   );
