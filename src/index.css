@@ -2629,3 +2629,6 @@ input, textarea, select { font-size: 14px; }
 @media (min-width:1024px){
   .nv-flat [class*="max-w-7xl"]{max-width:88rem}
 }
+.nv-flat button:not([class*="rounded-full"]){border-radius:12px}
+.nv-flat input:not([type="checkbox"]):not([type="radio"]),.nv-flat select{border-radius:12px}
+.nv-flat textarea{border-radius:14px}
