@@ -265,7 +265,7 @@ const EmailAutocompleteInput: React.FC<{
         className="w-full px-3.5 py-2.5 rounded-xl bg-[#0b292b] border border-[#1c4448] text-xs text-white focus:outline-none focus:border-[#F7BC5F]"
       />
       {open && suggestions.length > 0 && (
-        <div className="absolute z-20 top-full left-0 right-0 mt-1 bg-[#0b292b] border border-[#1c4448] rounded-xl shadow-2xl overflow-hidden max-h-56 overflow-y-auto custom-scrollbar">
+        <div className="absolute z-20 top-full left-0 right-0 mt-1 bg-[#0b292b] border border-[#1c4448] rounded-xl overflow-hidden max-h-56 overflow-y-auto custom-scrollbar">
           {suggestions.map((c) => (
             <button
               key={c.id}
@@ -1003,7 +1003,7 @@ export const MailView: React.FC<MailViewProps> = ({ fullScreen = false, onToggle
               // texte restait pastel sur fond clair, illisible. 400 tombe sur
               // --ink-red / --ink-emerald en mode jour, et reste lisible sur
               // fond sombre en mode nuit.
-              className={`fixed left-3 right-3 z-[65] px-4 py-3 rounded-2xl text-xs font-semibold flex items-center justify-between gap-3 shadow-2xl bg-[#0b292b] border ${
+              className={`fixed left-3 right-3 z-[65] px-4 py-3 rounded-2xl text-xs font-semibold flex items-center justify-between gap-3 bg-[#0b292b] border ${
                 error ? 'border-rose-500/40 text-rose-400' : 'border-emerald-500/40 text-emerald-400'
               }`}
               style={{ bottom: 'calc(6rem + env(safe-area-inset-bottom, 0px))' }}
@@ -1052,7 +1052,7 @@ export const MailView: React.FC<MailViewProps> = ({ fullScreen = false, onToggle
         <>
           {(error || success) && (
             <div
-              className={`fixed left-3 right-3 z-[65] px-4 py-3 rounded-2xl text-xs font-semibold flex items-center justify-between gap-3 shadow-2xl bg-[#0b292b] border ${
+              className={`fixed left-3 right-3 z-[65] px-4 py-3 rounded-2xl text-xs font-semibold flex items-center justify-between gap-3 bg-[#0b292b] border ${
                 error ? 'border-rose-500/40 text-rose-400' : 'border-emerald-500/40 text-emerald-400'
               }`}
               style={{ bottom: 'calc(6rem + env(safe-area-inset-bottom, 0px))' }}
@@ -1159,7 +1159,7 @@ export const MailView: React.FC<MailViewProps> = ({ fullScreen = false, onToggle
             {showLabelsMenu && (
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setShowLabelsMenu(false)} />
-                <div className="absolute top-full left-0 mt-1.5 z-50 w-56 max-h-72 overflow-y-auto custom-scrollbar bg-[#0b292b] border border-[#1c4448] rounded-xl shadow-2xl py-1.5">
+                <div className="absolute top-full left-0 mt-1.5 z-50 w-56 max-h-72 overflow-y-auto custom-scrollbar bg-[#0b292b] border border-[#1c4448] rounded-xl py-1.5">
                   {customLabels.map((label) => (
                     <button
                       key={label.id}
@@ -1273,7 +1273,7 @@ export const MailView: React.FC<MailViewProps> = ({ fullScreen = false, onToggle
               mobile uniquement pour ne pas en avoir deux à l'écran. */}
           <button
             onClick={() => openNewMessage()}
-            className="lg:hidden bg-[#F7BC5F] hover:bg-[#d9ab38] text-[#061719] font-bold text-xs px-3.5 py-2 rounded-xl flex items-center gap-2 transition-all shadow-lg shadow-[#F7BC5F]/10 cursor-pointer whitespace-nowrap"
+            className="lg:hidden bg-[#F7BC5F] hover:bg-[#d9ab38] text-[#061719] font-bold text-xs px-3.5 py-2 rounded-xl flex items-center gap-2 transition-all shadow-[#F7BC5F]/10 cursor-pointer whitespace-nowrap"
           >
             <Edit className="w-4 h-4" />
             <span>Nouveau</span>
@@ -1297,7 +1297,7 @@ export const MailView: React.FC<MailViewProps> = ({ fullScreen = false, onToggle
         <aside className="hidden lg:flex w-60 shrink-0 flex-col gap-4 overflow-y-auto custom-scrollbar bg-[#050f11] rounded-2xl p-3">
           <button
             onClick={() => openNewMessage()}
-            className="w-full bg-[#F7BC5F] hover:bg-[#d9ab38] text-[#061719] font-black text-sm px-4 py-3 rounded-2xl flex items-center justify-center gap-2.5 transition-all shadow-lg shadow-[#F7BC5F]/20 cursor-pointer"
+            className="w-full bg-[#F7BC5F] hover:bg-[#d9ab38] text-[#061719] font-black text-sm px-4 py-3 rounded-2xl flex items-center justify-center gap-2.5 transition-all shadow-[#F7BC5F]/20 cursor-pointer"
           >
             <Edit className="w-4.5 h-4.5" />
             Nouveau message
@@ -1330,7 +1330,7 @@ export const MailView: React.FC<MailViewProps> = ({ fullScreen = false, onToggle
                   }}
                   className={`w-full text-left pl-4 pr-3 py-2.5 rounded-r-full text-[13px] flex items-center gap-3 transition-all ${
                     isActive
-                      ? 'bg-[#F7BC5F]/15 text-[#F9C977] font-bold shadow-[inset_3px_0_0_0_#F7BC5F]'
+                      ? 'bg-[#F7BC5F]/15 text-[#F9C977] font-bold'
                       : 'text-slate-300 font-medium hover:bg-white/5'
                   }`}
                 >
@@ -1363,7 +1363,7 @@ export const MailView: React.FC<MailViewProps> = ({ fullScreen = false, onToggle
                       }}
                       className={`w-full text-left pl-4 pr-3 py-2.5 rounded-r-full text-[13px] flex items-center gap-3 transition-all ${
                         isActive
-                          ? 'bg-[#F7BC5F]/15 text-[#F9C977] font-bold shadow-[inset_3px_0_0_0_#F7BC5F]'
+                          ? 'bg-[#F7BC5F]/15 text-[#F9C977] font-bold'
                           : 'text-slate-300 font-medium hover:bg-white/5'
                       }`}
                     >
@@ -1594,7 +1594,7 @@ export const MailView: React.FC<MailViewProps> = ({ fullScreen = false, onToggle
               contenu dépassait souvent la hauteur de l'écran et devenait
               impossible à faire défiler correctement (même bug déjà corrigé
               sur la modale Agenda). */}
-          <div className="w-full max-w-3xl max-h-[90vh] bg-[#071f21] border border-[#1c4448] rounded-3xl shadow-2xl overflow-y-auto custom-scrollbar flex flex-col">
+          <div className="w-full max-w-3xl max-h-[90vh] bg-[#071f21] border border-[#1c4448] rounded-3xl overflow-y-auto custom-scrollbar flex flex-col">
             <div className="p-5 border-b border-[#1c4448] flex items-center justify-between bg-[#061719]">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-lg bg-[#F7BC5F]/20 text-[#F7BC5F] flex items-center justify-center font-bold">
@@ -1752,7 +1752,7 @@ export const MailView: React.FC<MailViewProps> = ({ fullScreen = false, onToggle
                 <button
                   type="submit"
                   disabled={sending}
-                  className="px-6 py-2.5 rounded-xl text-xs font-bold bg-[#F7BC5F] text-[#061719] hover:bg-[#d9ab38] disabled:opacity-50 flex items-center gap-2 shadow-lg cursor-pointer"
+                  className="px-6 py-2.5 rounded-xl text-xs font-bold bg-[#F7BC5F] text-[#061719] hover:bg-[#d9ab38] disabled:opacity-50 flex items-center gap-2 cursor-pointer"
                 >
                   {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                   {sending ? 'Envoi en cours...' : 'Envoyer le message'}

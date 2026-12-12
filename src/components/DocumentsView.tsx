@@ -387,7 +387,7 @@ export const DocumentsView: React.FC = () => {
             <button
               onClick={() => startUpload(null)}
               disabled={uploading}
-              className="flex-1 bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] active:scale-95 text-[#1a1230] font-black text-xs py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 shadow-md"
+              className="flex-1 bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] active:scale-95 text-[#1a1230] font-black text-xs py-2 px-3 rounded-xl flex items-center justify-center gap-1.5"
             >
               <Upload className="w-3.5 h-3.5 stroke-[2.5]" />
               <span>{uploading ? 'Envoi...' : 'Déposer un document'}</span>
@@ -431,7 +431,7 @@ export const DocumentsView: React.FC = () => {
           <button
             onClick={handleCreateGoogleSheet}
             disabled={exporting || uploading}
-            className="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs px-4 py-2 rounded-xl flex items-center gap-2 shadow-md disabled:opacity-50"
+            className="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs px-4 py-2 rounded-xl flex items-center gap-2 disabled:opacity-50"
           >
             {exporting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Table className="w-4 h-4" />}
             <span>Exporter vers Google Sheets</span>
@@ -596,11 +596,11 @@ export const DocumentsView: React.FC = () => {
             ) : previewUrl.includes('drive.google.com') ? (
               <iframe
                 src={previewUrl.replace('/view', '/preview')}
-                className="w-full h-[80vh] rounded-xl shadow-2xl border-0"
+                className="w-full h-[80vh] rounded-xl border-0"
                 allow="autoplay"
               />
             ) : (
-              <img src={previewUrl} alt="Aperçu" className="max-w-full max-h-[85vh] rounded-xl object-contain shadow-2xl" />
+              <img src={previewUrl} alt="Aperçu" className="max-w-full max-h-[85vh] rounded-xl object-contain" />
             )}
           </div>
         </div>

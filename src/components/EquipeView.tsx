@@ -1313,7 +1313,7 @@ export const EquipeView: React.FC<EquipeViewProps> = ({ onNavigate, onComposeMai
 
       {deleteInternModal && (
         <div className="fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => { if (!deleteInternBusy) setDeleteInternModal(null); }}>
-          <div className="bg-[#0a1e20] border border-red-500/40 rounded-2xl p-6 max-w-md w-full space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-[#0a1e20] border border-red-500/40 rounded-2xl p-6 max-w-md w-full space-y-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-full bg-red-500/15 border border-red-500/30 flex items-center justify-center text-red-400 shrink-0">
                 <Trash2 className="w-5 h-5" />
@@ -1523,7 +1523,7 @@ const InviteCollaboratorModal: React.FC<{ onClose: () => void; onInvited: () => 
   if (createdLink) {
     return (
       <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
-        <div className="bg-[#07191b] border border-[#1b4e52] rounded-2xl max-w-md w-full p-6 text-white shadow-2xl">
+        <div className="bg-[#07191b] border border-[#1b4e52] rounded-2xl max-w-md w-full p-6 text-white">
           <h3 className="text-lg font-bold flex items-center gap-2 mb-2">
             <UserPlus className="w-5 h-5 text-emerald-400" /> Compte activé
           </h3>
@@ -1559,7 +1559,7 @@ const InviteCollaboratorModal: React.FC<{ onClose: () => void; onInvited: () => 
 
   return (
     <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4" onClick={() => !submitting && onClose()}>
-      <div onClick={(e) => e.stopPropagation()} className="bg-[#07191b] border border-[#1b4e52] rounded-2xl max-w-md w-full p-6 text-white shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div onClick={(e) => e.stopPropagation()} className="bg-[#07191b] border border-[#1b4e52] rounded-2xl max-w-md w-full p-6 text-white max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-bold flex items-center gap-2"><UserPlus className="w-5 h-5 text-[#F9C977]" /> Inviter un collaborateur</h3>
           <button onClick={onClose} disabled={submitting} className="text-slate-400 hover:text-white"><X className="w-4 h-4" /></button>

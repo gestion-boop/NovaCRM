@@ -232,7 +232,7 @@ const PipelineCardContent: React.FC<{
       <div className="flex items-start justify-between gap-2.5">
         <div className="flex items-start gap-2.5 min-w-0 flex-1">
           <div className="relative shrink-0">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#F7BC5F]/20 via-amber-500/10 to-[#F7BC5F]/5 border border-[#F7BC5F]/35 text-[#FAD592] text-xs font-black flex items-center justify-center shadow-inner">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#F7BC5F]/20 via-amber-500/10 to-[#F7BC5F]/5 border border-[#F7BC5F]/35 text-[#FAD592] text-xs font-black flex items-center justify-center">
               {initials}
             </div>
             {taskStatus !== undefined && (
@@ -262,7 +262,7 @@ const PipelineCardContent: React.FC<{
               onMouseDown={(e) => e.stopPropagation()}
               onClick={(e) => { e.stopPropagation(); onOpenNova(deal.title); }}
               title="Demander à Nova (changer d'étape, ajouter une note...)"
-              className="w-6 h-6 rounded-full overflow-hidden shrink-0 hover:scale-110 hover:ring-2 hover:ring-[#F7BC5F]/60 transition-all shadow-sm"
+              className="w-6 h-6 rounded-full overflow-hidden shrink-0 hover:ring-2 hover:ring-[#F7BC5F]/60 transition-all"
             >
               <img src="/nova-mascotte.png" alt="Nova" className="w-full h-full object-cover" />
             </button>
@@ -284,7 +284,7 @@ const PipelineCardContent: React.FC<{
       <div className="mt-3 pt-2.5 border-t border-white/[0.08] flex items-center justify-end">
         <span className={`text-xs font-black px-2.5 py-1 rounded-lg ${
           deal.amount > 0
-            ? 'bg-gradient-to-r from-[#F7BC5F]/15 to-amber-500/10 border border-[#F7BC5F]/35 text-[#FAD592] shadow-[0_0_12px_rgba(247,188,95,0.15)]'
+            ? 'bg-gradient-to-r from-[#F7BC5F]/15 to-amber-500/10 border border-[#F7BC5F]/35 text-[#FAD592]'
             : 'bg-white/[0.04] border border-white/10 text-slate-400'
         }`}>
           {deal.amount.toLocaleString('fr-FR')} €
@@ -432,8 +432,8 @@ const PipelineCard = React.memo<{
           ? { border: `1px solid ${couleur}`, borderLeft: `5px solid ${couleur}`, backgroundColor: `${couleur}30` }
           : couleur ? { borderLeft: `4px solid ${couleur}`, backgroundColor: `${couleur}15` } : undefined
       }
-      className={`pipeline-card group relative p-3.5 rounded-2xl bg-gradient-to-b from-white/[0.07] via-white/[0.02] to-black/60 border transition-all duration-200 touch-auto select-none backdrop-blur-md shadow-md overflow-hidden ${
-        contact ? 'cursor-pointer hover:-translate-y-0.5' : ''
+      className={`pipeline-card group relative p-3.5 rounded-2xl bg-gradient-to-b from-white/[0.07] via-white/[0.02] to-black/60 border transition-all duration-200 touch-auto select-none backdrop-blur-md overflow-hidden ${
+        contact ? 'cursor-pointer' : ''
       } ${
         isDragging
           ? 'opacity-0'
@@ -532,7 +532,7 @@ const PipelineColumn: React.FC<{
       // précisément en CSS (voir index.css), sans toucher aux autres
       // éléments qui partagent le même bg-[#0a1e20] ailleurs dans l'appli
       // (essai isolé, pas encore généralisé).
-      className={`${courtageStages ? 'pc-column' : ''} pipeline-column-bg w-[85vw] max-w-[320px] sm:w-[310px] shrink-0 snap-center snap-always bg-[#07191c]/90 backdrop-blur-xl border border-white/10 border-t-[3px] rounded-2xl transition-all duration-200 shadow-[0_12px_32px_rgba(0,0,0,0.4)] max-h-[65dvh] overflow-y-auto sm:max-h-none sm:overflow-visible ${
+      className={`${courtageStages ? 'pc-column' : ''} pipeline-column-bg w-[85vw] max-w-[320px] sm:w-[310px] shrink-0 snap-center snap-always bg-[#07191c]/90 backdrop-blur-xl border border-white/10 border-t-[3px] rounded-2xl transition-all duration-200 max-h-[65dvh] overflow-y-auto sm:max-h-none sm:overflow-visible ${
         isDragging ? 'scale-[1.01] opacity-70 z-30' : ''
       }`}
     >
@@ -551,13 +551,13 @@ const PipelineColumn: React.FC<{
               </span>
               {estSuperAdmin ? (
                 stageTotal > 0 && (
-                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#F7BC5F]/15 border border-[#F7BC5F]/35 text-[#FAD592] shadow-sm" title={libelleMontant || 'Commission agence, hors taxes'}>
+                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#F7BC5F]/15 border border-[#F7BC5F]/35 text-[#FAD592]" title={libelleMontant || 'Commission agence, hors taxes'}>
                     {formatCurrency(stageTotal)}
                   </span>
                 )
               ) : (
                 stageMonHt > 0 && (
-                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#F7BC5F]/15 border border-[#F7BC5F]/35 text-[#FAD592] shadow-sm" title="Ta commission conseiller sur cette colonne, saisie TTC et convertie hors taxes. Personne d'autre ne la voit.">
+                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#F7BC5F]/15 border border-[#F7BC5F]/35 text-[#FAD592]" title="Ta commission conseiller sur cette colonne, saisie TTC et convertie hors taxes. Personne d'autre ne la voit.">
                     {formatCurrency(stageMonHt)} HT
                   </span>
                 )
@@ -2170,7 +2170,7 @@ export const Pipeline: React.FC<PipelineProps> = ({ onSelectContact, initialStag
                 event.target.value
               )
             }
-            className="px-3.5 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white font-medium hover:border-[#F7BC5F]/50 shadow-inner transition-colors outline-none cursor-pointer"
+            className="px-3.5 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white font-medium hover:border-[#F7BC5F]/50 transition-colors outline-none cursor-pointer"
           >
             {pipelines.map(
               (pipeline) => (
@@ -2222,7 +2222,7 @@ export const Pipeline: React.FC<PipelineProps> = ({ onSelectContact, initialStag
           {/* Un pipeline qu'on ne peut pas modifier : on dit pourquoi, plutôt
               que de laisser chercher des boutons absents. */}
           {activePipeline && !peutRenommerOuSupprimerPipeline(activePipeline) && (
-            <span className="px-3 py-2 rounded-xl bg-[#F7BC5F]/10 border border-[#F7BC5F]/25 text-[#F9C977] text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+            <span className="px-3 py-2 rounded-xl bg-[#F7BC5F]/10 border border-[#F7BC5F]/25 text-[#F9C977] text-xs font-semibold flex items-center gap-1.5">
               <Shield className="w-3.5 h-3.5" />
               {estPipelineTransactions(versDroit(activePipeline)!)
                 ? 'Pipeline Transactions verrouillé'
@@ -2318,11 +2318,11 @@ export const Pipeline: React.FC<PipelineProps> = ({ onSelectContact, initialStag
                     const el = document.getElementById(`pipeline-stage-${stage}`);
                     el?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
                   }}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full nv-bento-dark border border-white/10 hover:border-[#F7BC5F]/40 text-slate-200 text-xs font-bold whitespace-nowrap shrink-0 snap-start active:scale-95 shadow-sm transition-all"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full nv-bento-dark border border-white/10 hover:border-[#F7BC5F]/40 text-slate-200 text-xs font-bold whitespace-nowrap shrink-0 snap-start active:scale-95 transition-all"
                 >
-                  <span className="w-2 h-2 rounded-full shrink-0 shadow-[0_0_8px_currentColor]" style={{ backgroundColor: accentColor, color: accentColor }} />
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: accentColor, color: accentColor }} />
                   <span className="truncate max-w-[120px]">{stage}</span>
-                  <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-white/10 border border-white/15 text-white font-black shadow-inner">
+                  <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-white/10 border border-white/15 text-white font-black">
                     {stageDeals.length}
                   </span>
                 </button>
@@ -2443,7 +2443,7 @@ export const Pipeline: React.FC<PipelineProps> = ({ onSelectContact, initialStag
                   nextTask={nextTasks?.get(activeDragDeal.contactId)} decision={decision} />
               </div>;
             })() : activeDragDeal ? (
-              <div className="p-4 sm:p-3 rounded-xl bg-[#0b1719] border border-[#F7BC5F]/60 shadow-[0_20px_36px_-10px_rgba(0,0,0,0.7),0_0_0_3px_rgba(229,184,66,0.25)] scale-[1.03] rotate-1 w-[280px] cursor-grabbing">
+              <div className="p-4 sm:p-3 rounded-xl bg-[#0b1719] border border-[#F7BC5F]/60 scale-[1.03] rotate-1 w-[280px] cursor-grabbing">
                 <PipelineCardContent
                   deal={activeDragDeal}
                   contact={contactsById.get(activeDragDeal.contactId)}

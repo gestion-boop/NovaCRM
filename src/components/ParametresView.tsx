@@ -219,7 +219,7 @@ const goldButton = 'px-4 py-2 rounded-xl bg-[#F7BC5F] text-[#07191b] text-xs fon
 
 const Toggle: React.FC<{ checked: boolean; onChange: (value: boolean) => void; disabled?: boolean }> = ({ checked, onChange, disabled }) => (
   <button type="button" role="switch" aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)} className={`relative h-6 w-11 shrink-0 rounded-full border-2 transition-all disabled:opacity-50 hover:ring-2 hover:ring-[#F7BC5F]/60 active:ring-[#F7BC5F] ${checked ? 'bg-[#F7BC5F] border-[#F7BC5F]' : 'bg-[#2a4a50] border-slate-400/70'}`}>
-    <span className={`absolute top-[1px] h-[18px] w-[18px] rounded-full shadow-md transition-all ${checked ? 'left-[21px] bg-[#07191b]' : 'left-[1px] bg-slate-100'}`} />
+    <span className={`absolute top-[1px] h-[18px] w-[18px] rounded-full transition-all ${checked ? 'left-[21px] bg-[#07191b]' : 'left-[1px] bg-slate-100'}`} />
   </button>
 );
 
@@ -1534,7 +1534,7 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start min-w-0 w-full">
         <div className="space-y-5 min-w-0 w-full">
           {/* Formulaire de composition d'annonce */}
-          <div className="rounded-2xl nv-activity-shell p-4 sm:p-6 space-y-4 shadow-xl relative overflow-hidden min-w-0 w-full backdrop-blur-xl">
+          <div className="rounded-2xl nv-activity-shell p-4 sm:p-6 space-y-4 relative overflow-hidden min-w-0 w-full backdrop-blur-xl">
             <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#F7BC5F] to-transparent opacity-85" />
 
             {/* Choix du type (31 octobre) : demandé tout en haut, avant même
@@ -1548,7 +1548,7 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
                 onClick={() => setAnnouncementShowInBanner(false)}
                 className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-black uppercase tracking-wide transition-all cursor-pointer ${
                   !announcementShowInBanner
-                    ? 'bg-[#F7BC5F] text-[#061719] shadow-md'
+                    ? 'bg-[#F7BC5F] text-[#061719]'
                     : 'text-slate-400 hover:text-white hover:bg-white/5'
                 }`}
               >
@@ -1561,7 +1561,7 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
                 title={pollEnabled ? "Un sondage ne peut pas s'afficher en bandeau" : undefined}
                 className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-black uppercase tracking-wide transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed ${
                   announcementShowInBanner && !pollEnabled
-                    ? 'bg-sky-500 text-sky-950 shadow-md'
+                    ? 'bg-sky-500 text-sky-950'
                     : 'text-slate-400 hover:text-white hover:bg-white/5'
                 }`}
               >
@@ -1591,7 +1591,7 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
                     toggleAnnouncementDictation();
                     setShowAnnouncementEmojis(true);
                   }}
-                  className={`inline-flex shrink-0 items-center gap-1.5 text-[11px] border px-2.5 py-1 rounded-full font-medium transition-all cursor-pointer active:scale-95 shadow-sm ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 text-[11px] border px-2.5 py-1 rounded-full font-medium transition-all cursor-pointer active:scale-95 ${
                     isListeningAnnouncement
                       ? 'bg-rose-500/25 text-rose-200 border-rose-500/60 ring-2 ring-rose-500/40 animate-pulse'
                       : 'text-amber-300/90 bg-amber-500/10 hover:bg-amber-500/20 border-amber-500/25 hover:border-amber-500/40'
@@ -1616,7 +1616,7 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
                 <button
                   type="button"
                   onClick={() => setShowAnnouncementEmojis((v) => !v)}
-                  className={`inline-flex shrink-0 items-center gap-1 text-[11px] border px-2 py-1 rounded-full font-medium transition-all cursor-pointer active:scale-95 shadow-sm ${
+                  className={`inline-flex shrink-0 items-center gap-1 text-[11px] border px-2 py-1 rounded-full font-medium transition-all cursor-pointer active:scale-95 ${
                     showAnnouncementEmojis
                       ? 'bg-[#F7BC5F]/25 text-[#F9C977] border-[#F7BC5F]/60'
                       : 'text-slate-300 bg-white/5 hover:bg-white/10 border-white/10'
@@ -1631,7 +1631,7 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
 
             {/* Bannière active de dictée vocale */}
             {isListeningAnnouncement && (
-              <div className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-200 text-xs animate-pulse shadow-sm">
+              <div className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-200 text-xs animate-pulse">
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping shrink-0" />
                   <Mic className="w-4 h-4 text-rose-400 shrink-0" />
@@ -1649,7 +1649,7 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
 
             {/* Barre rapide d'émoticônes */}
             {showAnnouncementEmojis && (
-              <div className="flex items-center gap-1 overflow-x-auto p-2 rounded-xl bg-black/60 border border-white/10 backdrop-blur-md custom-scrollbar animate-fade-in shadow-inner">
+              <div className="flex items-center gap-1 overflow-x-auto p-2 rounded-xl bg-black/60 border border-white/10 backdrop-blur-md custom-scrollbar animate-fade-in">
                 <span className="text-[11px] text-slate-400 font-semibold px-1 shrink-0">Insérer :</span>
                 {ANNOUNCEMENT_EMOJIS.map((emoji) => (
                   <button
@@ -1673,7 +1673,7 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
               </div>
             )}
 
-            <div className="relative rounded-2xl border border-white/10 bg-black/40 focus-within:border-[#F7BC5F]/70 focus-within:ring-2 focus-within:ring-[#F7BC5F]/20 transition-all overflow-hidden shadow-inner w-full min-w-0">
+            <div className="relative rounded-2xl border border-white/10 bg-black/40 focus-within:border-[#F7BC5F]/70 focus-within:ring-2 focus-within:ring-[#F7BC5F]/20 transition-all overflow-hidden w-full min-w-0">
               <textarea
                 rows={3}
                 value={announcement}
@@ -1793,7 +1793,7 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
             });
             return (
               <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onClick={() => setShowUserPicker(false)}>
-                <div className="bg-[#0b292b] border border-[#173d40] rounded-2xl w-full max-w-sm max-h-[80vh] flex flex-col overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,.4)]" onClick={(e) => e.stopPropagation()}>
+                <div className="bg-[#0b292b] border border-[#173d40] rounded-2xl w-full max-w-sm max-h-[80vh] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
                   <div className="p-4 border-b border-[#173d40] space-y-3 shrink-0">
                     <div className="flex items-center justify-between">
                       <h3 className="font-bold text-white text-sm">Choisir un destinataire</h3>
@@ -1884,11 +1884,11 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
                 </div>
               </label>
               {pollEnabled && (
-                <div className="space-y-3 rounded-2xl border border-white/10 bg-black/40 p-4 shadow-inner">
+                <div className="space-y-3 rounded-2xl border border-white/10 bg-black/40 p-4">
                   {pollOptions.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                       {pollOptions.map((opt, i) => (
-                        <span key={i} className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-white/10 border border-white/15 text-white font-medium shadow-sm">
+                        <span key={i} className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-white/10 border border-white/15 text-white font-medium">
                           {opt}
                           <button type="button" onClick={() => setPollOptions((cur) => cur.filter((_, idx) => idx !== i))} className="text-slate-400 hover:text-rose-300 ml-1">
                             <X className="w-3.5 h-3.5" />
@@ -1933,7 +1933,7 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
               <button
                 onClick={publishAnnouncement}
                 disabled={!announcement.trim() || busy === 'announcement' || (!announcementTargetUserId && announcementAgencyIds.length === 0)}
-                className="px-6 py-3 rounded-2xl bg-gradient-to-r from-[#F7BC5F] via-[#FAD592] to-[#E5A73E] text-slate-950 text-sm font-black flex items-center gap-2.5 shadow-[0_10px_25px_-5px_rgba(247,188,95,0.45)] hover:shadow-[0_12px_30px_-5px_rgba(247,188,95,0.65)] hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100 shrink-0"
+                className="px-6 py-3 rounded-2xl bg-gradient-to-r from-[#F7BC5F] via-[#FAD592] to-[#E5A73E] text-slate-950 text-sm font-black flex items-center gap-2.5 hover:shadow-[0_12px_30px_-5px_rgba(247,188,95,0.65)] hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100 shrink-0"
               >
                 {busy === 'announcement' ? (
                   <Loader2 className="w-4 h-4 animate-spin text-slate-950" />
@@ -1947,7 +1947,7 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
         </div>
 
         {/* Panneau historique des annonces */}
-        <div className={`rounded-2xl nv-bento-dark p-4 sm:p-5 space-y-3.5 shadow-xl min-w-0 w-full relative overflow-hidden backdrop-blur-xl ${showPastAnnouncements ? 'lg:max-h-[calc(100vh-220px)] lg:overflow-y-auto custom-scrollbar' : ''}`}>
+        <div className={`rounded-2xl nv-bento-dark p-4 sm:p-5 space-y-3.5 min-w-0 w-full relative overflow-hidden backdrop-blur-xl ${showPastAnnouncements ? 'lg:max-h-[calc(100vh-220px)] lg:overflow-y-auto custom-scrollbar' : ''}`}>
           <div className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#F7BC5F]/50 to-transparent" />
             <button
               type="button"
@@ -2039,7 +2039,7 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
                   const isOpen = expandedAnnouncementId === a.id;
                   const meta = HIST_LEVEL_META[(a.level || 'info') as NiveauAnnonce] || HIST_LEVEL_META.info;
                   return (
-                    <div key={a.id} className="group/item relative rounded-xl border border-white/10 bg-black/50 hover:border-[#F7BC5F]/40 transition-all overflow-hidden shadow-sm flex">
+                    <div key={a.id} className="group/item relative rounded-xl border border-white/10 bg-black/50 hover:border-[#F7BC5F]/40 transition-all overflow-hidden flex">
                       <span className={`w-1 shrink-0 ${meta.bar}`} />
                       <div className="flex-1 min-w-0">
                       <div className="w-full flex items-center gap-2 pl-2.5 pr-3.5 py-3">
@@ -2392,7 +2392,7 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
                             {...dragProvided.draggableProps}
                             className={`flex items-center gap-3 rounded-xl border px-3 py-3.5 sm:py-2.5 select-none ${
                               dragSnapshot.isDragging
-                                ? 'border-[#F7BC5F] bg-[#F7BC5F]/20 shadow-xl ring-2 ring-[#F7BC5F]/40'
+                                ? 'border-[#F7BC5F] bg-[#F7BC5F]/20 ring-2 ring-[#F7BC5F]/40'
                                 : 'border-[#1c4448] bg-[#071f21] hover:border-slate-500 transition-colors'
                             }`}
                             style={{ ...dragProvided.draggableProps.style }}
@@ -2614,7 +2614,7 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
                   onClick={() => void applyTheme(value)}
                   className={`p-4 rounded-xl border text-left transition-all ${
                     theme === value
-                      ? 'border-[#F7BC5F] bg-[#F7BC5F]/10 shadow-md ring-1 ring-[#F7BC5F]/30'
+                      ? 'border-[#F7BC5F] bg-[#F7BC5F]/10 ring-1 ring-[#F7BC5F]/30'
                       : 'border-[#1c4448] bg-[#071f21] hover:border-slate-500'
                   }`}
                 >
@@ -2657,17 +2657,17 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
                     onClick={() => saveAppearance(color.hex, bgImage, bgOpacity)}
                     className={`p-3 rounded-2xl border text-left transition-all flex flex-col items-start gap-2 relative overflow-hidden group ${
                       isSelected
-                        ? 'border-white bg-white/10 ring-2 ring-white/30 shadow-lg scale-[1.02]'
+                        ? 'border-white bg-white/10 ring-2 ring-white/30 scale-[1.02]'
                         : 'border-[#1c4448] bg-[#071f21] hover:border-slate-500 hover:bg-[#0c2e32]'
                     }`}
                   >
                     <div className="flex items-center justify-between w-full">
                       <span
-                        className="w-7 h-7 rounded-full shadow-inner border border-white/30 shrink-0 transition-transform group-hover:scale-110"
+                        className="w-7 h-7 rounded-full border border-white/30 shrink-0 transition-transform"
                         style={{ backgroundColor: color.hex }}
                       />
                       {isSelected && (
-                        <span className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold text-xs shadow-md">
+                        <span className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold text-xs">
                           ✓
                         </span>
                       )}
@@ -2705,17 +2705,17 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
                     onClick={() => saveCalendarColor(color.hex)}
                     className={`p-3 rounded-2xl border text-left transition-all flex flex-col items-start gap-2 relative overflow-hidden group ${
                       isSelected
-                        ? 'border-white bg-white/10 ring-2 ring-white/30 shadow-lg scale-[1.02]'
+                        ? 'border-white bg-white/10 ring-2 ring-white/30 scale-[1.02]'
                         : 'border-[#1c4448] bg-[#071f21] hover:border-slate-500 hover:bg-[#0c2e32]'
                     }`}
                   >
                     <div className="flex items-center justify-between w-full">
                       <span
-                        className="w-7 h-7 rounded-full shadow-inner border border-white/30 shrink-0 transition-transform group-hover:scale-110"
+                        className="w-7 h-7 rounded-full border border-white/30 shrink-0 transition-transform"
                         style={{ backgroundColor: color.hex }}
                       />
                       {isSelected && (
-                        <span className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold text-xs shadow-md">
+                        <span className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold text-xs">
                           ✓
                         </span>
                       )}
@@ -2771,7 +2771,7 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
                     onClick={() => saveAppearance(accentColor, preset.url, bgOpacity)}
                     className={`h-24 rounded-2xl border relative overflow-hidden text-left transition-all group ${
                       isSelected
-                        ? 'border-[#F7BC5F] ring-2 ring-[#F7BC5F]/50 shadow-xl scale-[1.02]'
+                        ? 'border-[#F7BC5F] ring-2 ring-[#F7BC5F]/50 scale-[1.02]'
                         : 'border-[#1c4448] hover:border-slate-400'
                     }`}
                   >
@@ -2779,7 +2779,7 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
                       <img
                         src={preset.url}
                         alt={preset.name}
-                        className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        className="absolute inset-0 w-full h-full object-cover transition-transform duration-300"
                       />
                     ) : (
                       <div className="absolute inset-0 bg-[#061719] flex items-center justify-center">
@@ -2789,12 +2789,12 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
                     <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent p-2.5 flex flex-col justify-between">
                       <div className="flex justify-end">
                         {isSelected && (
-                          <span className="w-5 h-5 rounded-full bg-[#F7BC5F] text-[#07191b] flex items-center justify-center font-bold text-xs shadow-md">
+                          <span className="w-5 h-5 rounded-full bg-[#F7BC5F] text-[#07191b] flex items-center justify-center font-bold text-xs">
                             ✓
                           </span>
                         )}
                       </div>
-                      <span className="text-xs font-bold text-white drop-shadow-md truncate">{preset.name}</span>
+                      <span className="text-xs font-bold text-white truncate">{preset.name}</span>
                     </div>
                   </button>
                 );
@@ -2957,7 +2957,7 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
                 onClick={() => setMobileSectionsOpen(false)}
                 className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
               />
-              <div className="relative bg-[#0b292b] border-t border-[#1c4448] rounded-t-3xl max-h-[75vh] flex flex-col shadow-[0_-10px_40px_rgba(0,0,0,.4)] animate-in slide-in-from-bottom-full duration-300">
+              <div className="relative bg-[#0b292b] border-t border-[#1c4448] rounded-t-3xl max-h-[75vh] flex flex-col animate-in slide-in-from-bottom-full duration-300">
                 <div className="flex items-center justify-between px-4 pt-3 pb-2 border-b border-[#173d40] shrink-0">
                   <span className="w-10 h-1 rounded-full bg-white/20 absolute left-1/2 -translate-x-1/2 top-2" />
                   <h3 className="font-bold text-white text-sm">Paramètres</h3>
@@ -2992,7 +2992,7 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
           {/* Ordinateur/tablette : panneau avec fond visible, liste
               verticale réordonnable par glisser-déposer fluide (même
               bibliothèque que le Kanban) ou par les flèches. */}
-          <div className="hidden md:block rounded-2xl border border-[#173d40] bg-[#0b292b]/90 shadow-[0_10px_30px_rgba(0,0,0,.12)] p-2">
+          <div className="hidden md:block rounded-2xl border border-[#173d40] bg-[#0b292b]/90 p-2">
             <DragDropContext onDragEnd={handleSectionDragEnd}>
               <Droppable droppableId="settings-sections">
                 {(dropProvided) => (
@@ -3012,7 +3012,7 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
                               // onglets de gauche" — bordure fine entre
                               // chaque ligne (jamais avant la première, pour
                               // ne pas doubler le cadre du panneau).
-                              className={`group/row flex items-center gap-0.5 rounded-xl ${index > 0 ? 'border-t border-white/10 pt-1' : ''} ${dragSnapshot.isDragging ? 'bg-[#0e3336] shadow-xl' : 'transition-colors'}`}
+                              className={`group/row flex items-center gap-0.5 rounded-xl ${index > 0 ? 'border-t border-white/10 pt-1' : ''} ${dragSnapshot.isDragging ? 'bg-[#0e3336]' : 'transition-colors'}`}
                               style={{ ...dragProvided.draggableProps.style }}
                             >
                               <span
@@ -3072,7 +3072,7 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
               {/* En-tête enrichi de section */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-5 border-b border-white/10 relative z-10 min-w-0">
                 <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#F7BC5F]/25 via-amber-500/15 to-[#F7BC5F]/5 border border-[#F7BC5F]/50 flex items-center justify-center text-[#F7BC5F] shadow-[0_0_20px_rgba(247,188,95,0.3)] shrink-0">
+                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#F7BC5F]/25 via-amber-500/15 to-[#F7BC5F]/5 border border-[#F7BC5F]/50 flex items-center justify-center text-[#F7BC5F] shrink-0">
                     <ActiveIcon className="w-6 h-6 drop-shadow" />
                   </div>
                   <div className="min-w-0">
@@ -3088,8 +3088,8 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
                 </div>
                 <div className="flex items-center gap-2.5 self-end sm:self-auto shrink-0">
                   {selectedAgency && (
-                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/10 text-xs font-semibold text-slate-300 shadow-sm backdrop-blur-md">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
+                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/10 text-xs font-semibold text-slate-300 backdrop-blur-md">
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                       <span>{selectedAgency.name}</span>
                     </div>
                   )}
@@ -3098,7 +3098,7 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
                       type="button"
                       onClick={onClose}
                       title="Fermer et retourner à l'accueil"
-                      className="w-9 h-9 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 hover:border-white/20 text-slate-300 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-sm active:scale-95"
+                      className="w-9 h-9 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 hover:border-white/20 text-slate-300 hover:text-white flex items-center justify-center transition-all cursor-pointer active:scale-95"
                     >
                       <X className="w-4 h-4 stroke-[2.5]" />
                     </button>

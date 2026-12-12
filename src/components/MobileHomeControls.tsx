@@ -99,7 +99,7 @@ export function MobileHomeShortcutBar({ palette, unreadChat, unreadMail, agendaS
         className="relative grid h-14 min-w-0 place-items-center rounded-2xl transition active:scale-[.96] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
         style={{ color: palette.ink, outlineColor: palette.accent }}>
         {/* Pastilles colorées d'avant (dégradé + reflet), tout le bloc reste tactile. */}
-        <span aria-hidden="true" className={`pointer-events-none relative grid h-[52px] place-items-center overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br ${GRADIENTS[id]} shadow-[0_6px_16px_-4px_rgba(0,0,0,0.5)]`}
+        <span aria-hidden="true" className={`pointer-events-none relative grid h-[52px] place-items-center overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br ${GRADIENTS[id]}`}
           style={{ width: 'min(calc(100% - 8px), 4.25rem)' }}>
           <span className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/20 to-transparent" />
           <span className="relative grid size-8 place-items-center"><Icon aria-hidden="true" className="size-[23px]" strokeWidth={2} style={{ color: '#fff' }} />

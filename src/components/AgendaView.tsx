@@ -940,7 +940,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ createSignal, focusEvent
                               borderColor: 'rgb(var(--calendar-accent-color-rgb))',
                             }),
                       }}
-                      className={`absolute left-1 right-1 rounded-xl p-1.5 overflow-hidden shadow-[0_6px_14px_-6px_rgba(0,0,0,0.6)] cursor-pointer z-10 border ${ev.busy === false ? 'opacity-60 border-dashed' : ''}`}
+                      className={`absolute left-1 right-1 rounded-xl p-1.5 overflow-hidden cursor-pointer z-10 border ${ev.busy === false ? 'opacity-60 border-dashed' : ''}`}
                       title={ev.busy === false ? 'Disponible' : 'Occupé'}
                     >
                       <div className="text-[10px] font-bold leading-tight line-clamp-1 flex items-center gap-1">
@@ -1023,7 +1023,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ createSignal, focusEvent
                           borderColor: 'rgb(var(--calendar-accent-color-rgb))',
                         }),
                   }}
-                  className="absolute left-2 right-4 rounded-lg p-3 overflow-hidden shadow-lg cursor-pointer z-10 border"
+                  className="absolute left-2 right-4 rounded-lg p-3 overflow-hidden cursor-pointer z-10 border"
                 >
                   <div className="flex justify-between items-start">
                     <div>
@@ -1090,7 +1090,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ createSignal, focusEvent
                 key={day.toISOString()}
                 ref={isTdy ? listTodayRef : undefined}
                 className={`scroll-mt-3 flex gap-3 rounded-2xl p-3 border ${
-                  isTdy ? 'bg-[#0EA5A5]/10 border-[#0EA5A5]/40 shadow-[0_8px_24px_-12px_rgba(14,165,165,0.5)]' : 'bg-white/[0.04] border-white/10'
+                  isTdy ? 'bg-[#0EA5A5]/10 border-[#0EA5A5]/40' : 'bg-white/[0.04] border-white/10'
                 }`}
               >
                 <button

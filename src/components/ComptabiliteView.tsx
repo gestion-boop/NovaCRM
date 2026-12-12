@@ -656,7 +656,7 @@ export default function ComptabiliteView() {
               )}
               {correctionOuvertureOuverte && (
                 <div
-                  className="absolute left-0 top-full mt-2 z-20 flex items-center gap-2 p-2 rounded-lg bg-[#0a1e20] border-2 border-[#2a6a6f] shadow-xl"
+                  className="absolute left-0 top-full mt-2 z-20 flex items-center gap-2 p-2 rounded-lg bg-[#0a1e20] border-2 border-[#2a6a6f]"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <input
@@ -879,7 +879,7 @@ export default function ComptabiliteView() {
                         </button>
                         {couleurPickerOuvert === a.id && (
                           <div
-                            className="absolute right-0 top-full mt-1 z-30 flex items-center gap-1 p-1.5 rounded-lg bg-[#0a1e20] border-2 border-[#2a6a6f] shadow-xl"
+                            className="absolute right-0 top-full mt-1 z-30 flex items-center gap-1 p-1.5 rounded-lg bg-[#0a1e20] border-2 border-[#2a6a6f]"
                             onClick={(e) => e.stopPropagation()}
                           >
                             {PALETTE_COULEURS.map((c) => (
@@ -1045,7 +1045,7 @@ export default function ComptabiliteView() {
       {/* Formulaire d'ajout / modification */}
       {formOuvert && (
         <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setFormOuvert(null)}>
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-2xl bg-[#07191b] border-2 border-[#2a6a6f] shadow-2xl p-5 space-y-4">
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-2xl bg-[#07191b] border-2 border-[#2a6a6f] p-5 space-y-4">
             <h3 className="text-base font-bold text-white">
               {formOuvert === 'nouveau' ? 'Nouvelle ligne' : 'Modifier la ligne'}
             </h3>
@@ -1165,7 +1165,7 @@ export default function ComptabiliteView() {
       {/* Formulaire d'ajout / modification d'une ligne du grand livre réel (treasury_actuals) */}
       {ligneActualOuverte && (
         <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setLigneActualOuverte(null)}>
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-2xl bg-[#07191b] border-2 border-[#2a6a6f] shadow-2xl p-5 space-y-4">
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-2xl bg-[#07191b] border-2 border-[#2a6a6f] p-5 space-y-4">
             <h3 className="text-base font-bold text-white">
               {ligneActualOuverte === 'nouveau' ? 'Ajouter au grand livre' : 'Modifier la ligne'}
             </h3>

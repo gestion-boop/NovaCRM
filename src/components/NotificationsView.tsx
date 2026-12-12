@@ -914,7 +914,7 @@ export const NotificationsView: React.FC<
           toute première chose vue en ouvrant la clochette. */}
       <div className="space-y-2">
         {isUpdatePending ? (
-          <div className="p-3 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-amber-200 shadow-md">
+          <div className="p-3 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-amber-200">
             <div className="flex items-center gap-2 mb-2">
               <span className="relative flex h-2.5 w-2.5 shrink-0">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
@@ -925,7 +925,7 @@ export const NotificationsView: React.FC<
             <button
               type="button"
               onClick={handleApplyUpdate}
-              className="w-full py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-md"
+              className="w-full py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               Appliquer la mise à jour maintenant
             </button>
@@ -933,7 +933,7 @@ export const NotificationsView: React.FC<
         ) : (
           <div className="p-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
+              <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-emerald-300 truncate">Mise à jour : OK (À jour)</p>
                 <p className="text-[10px] text-slate-400 font-mono truncate">
@@ -961,15 +961,15 @@ export const NotificationsView: React.FC<
       </div>
 
       {/* Barre de statut KPI & Actions */}
-      <div className="p-3.5 rounded-2xl bg-gradient-to-r from-[#07191b]/90 via-[#0d282b]/80 to-[#07191b]/90 border border-teal-500/20 shadow-lg backdrop-blur-xl flex items-center justify-between gap-3">
+      <div className="p-3.5 rounded-2xl bg-gradient-to-r from-[#07191b]/90 via-[#0d282b]/80 to-[#07191b]/90 border border-teal-500/20 backdrop-blur-xl flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-[#F7BC5F]/15 border border-[#F7BC5F]/30 text-[#FAD592] flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(247,188,95,0.2)]">
+          <div className="w-8 h-8 rounded-xl bg-[#F7BC5F]/15 border border-[#F7BC5F]/30 text-[#FAD592] flex items-center justify-center shrink-0">
             <BellRing className="w-4 h-4 text-[#F7BC5F]" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-white tracking-wide">Alertes actives</span>
-              <span className="px-2 py-0.2 rounded-full text-[10px] font-extrabold bg-[#F7BC5F]/20 text-[#F7BC5F] border border-[#F7BC5F]/35 shadow-sm">
+              <span className="px-2 py-0.2 rounded-full text-[10px] font-extrabold bg-[#F7BC5F]/20 text-[#F7BC5F] border border-[#F7BC5F]/35">
                 {visibleNotifications.length}
               </span>
             </div>
@@ -990,7 +990,7 @@ export const NotificationsView: React.FC<
       </div>
 
       {/* Mobile Push & PWA Notifications Card — repliée par défaut */}
-      <div className="rounded-2xl bg-[#07191b]/90 border border-[#144447]/80 shadow-md overflow-hidden backdrop-blur-md">
+      <div className="rounded-2xl bg-[#07191b]/90 border border-[#144447]/80 overflow-hidden backdrop-blur-md">
         <button
           type="button"
           onClick={() => setPushCardExpanded((v) => !v)}
@@ -1067,7 +1067,7 @@ export const NotificationsView: React.FC<
                 <button
                   onClick={handleEnablePush}
                   disabled={pushBusy}
-                  className="px-3.5 py-1.5 bg-[#F7BC5F] hover:bg-[#d4a838] text-slate-950 font-bold text-xs rounded-xl flex items-center gap-2 transition-all cursor-pointer shadow-md disabled:opacity-60"
+                  className="px-3.5 py-1.5 bg-[#F7BC5F] hover:bg-[#d4a838] text-slate-950 font-bold text-xs rounded-xl flex items-center gap-2 transition-all cursor-pointer disabled:opacity-60"
                 >
                   {pushBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <BellRing className="w-3.5 h-3.5" />}
                   {pushPermission === 'denied' ? 'Réactiver dans les réglages' : 'Activer les alertes'}
@@ -1128,7 +1128,7 @@ export const NotificationsView: React.FC<
         badgeBg: 'bg-rose-500/25 text-rose-200 border border-rose-500/40',
         badgeText: 'Urgent',
         iconBg: 'from-rose-500 via-rose-600 to-red-700',
-        iconBorder: 'border-rose-400/50 shadow-[0_0_14px_rgba(244,63,94,0.4)]',
+        iconBorder: 'border-rose-400/50',
         Icon: AlertCircle,
       };
     }
@@ -1141,7 +1141,7 @@ export const NotificationsView: React.FC<
         badgeBg: 'bg-[#F7BC5F]/20 text-[#F7BC5F] border border-[#F7BC5F]/40',
         badgeText: 'Système',
         iconBg: 'from-amber-500 to-yellow-600',
-        iconBorder: 'border-[#F7BC5F]/40 shadow-[0_0_12px_rgba(247,188,95,0.3)]',
+        iconBorder: 'border-[#F7BC5F]/40',
         Icon: BellRing,
       };
     }
@@ -1154,7 +1154,7 @@ export const NotificationsView: React.FC<
         badgeBg: 'bg-sky-500/25 text-sky-200 border border-sky-400/40',
         badgeText: 'Messagerie',
         iconBg: 'from-sky-500 via-sky-600 to-blue-700',
-        iconBorder: 'border-sky-400/40 shadow-[0_0_12px_rgba(56,189,248,0.35)]',
+        iconBorder: 'border-sky-400/40',
         Icon: MessageSquare,
       };
     }
@@ -1167,7 +1167,7 @@ export const NotificationsView: React.FC<
         badgeBg: 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/40',
         badgeText: 'Client & Lead',
         iconBg: 'from-emerald-500 via-emerald-600 to-teal-700',
-        iconBorder: 'border-emerald-400/40 shadow-[0_0_12px_rgba(52,211,153,0.35)]',
+        iconBorder: 'border-emerald-400/40',
         Icon: CheckCircle2,
       };
     }
@@ -1180,7 +1180,7 @@ export const NotificationsView: React.FC<
         badgeBg: 'bg-purple-500/25 text-purple-200 border border-purple-400/40',
         badgeText: 'Support',
         iconBg: 'from-purple-500 via-purple-600 to-indigo-700',
-        iconBorder: 'border-purple-400/40 shadow-[0_0_12px_rgba(192,132,252,0.35)]',
+        iconBorder: 'border-purple-400/40',
         Icon: Headphones,
       };
     }
@@ -1196,7 +1196,7 @@ export const NotificationsView: React.FC<
           badgeBg: 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/40',
           badgeText: 'Caméra validée',
           iconBg: 'from-emerald-400 via-emerald-500 to-teal-700',
-          iconBorder: 'border-emerald-400/40 shadow-[0_0_12px_rgba(52,211,153,0.35)]',
+          iconBorder: 'border-emerald-400/40',
           Icon: CheckCircle2,
         };
       }
@@ -1209,7 +1209,7 @@ export const NotificationsView: React.FC<
           badgeBg: 'bg-rose-500/25 text-rose-200 border border-rose-400/40',
           badgeText: 'Caméra refusée',
           iconBg: 'from-rose-500 via-rose-600 to-red-700',
-          iconBorder: 'border-rose-400/40 shadow-[0_0_12px_rgba(244,63,94,0.35)]',
+          iconBorder: 'border-rose-400/40',
           Icon: XCircle,
         };
       }
@@ -1221,7 +1221,7 @@ export const NotificationsView: React.FC<
         badgeBg: 'bg-teal-500/25 text-teal-200 border border-teal-400/40',
         badgeText: 'Caméra 360',
         iconBg: 'from-teal-400 via-teal-500 to-cyan-700',
-        iconBorder: 'border-teal-400/40 shadow-[0_0_12px_rgba(45,212,191,0.35)]',
+        iconBorder: 'border-teal-400/40',
         Icon: Camera,
       };
     }
@@ -1234,7 +1234,7 @@ export const NotificationsView: React.FC<
       badgeBg: 'bg-amber-500/25 text-amber-200 border border-amber-400/40',
       badgeText: 'Tâche & Projet',
       iconBg: 'from-amber-500 via-amber-600 to-orange-700',
-      iconBorder: 'border-amber-400/40 shadow-[0_0_12px_rgba(251,191,36,0.35)]',
+      iconBorder: 'border-amber-400/40',
       Icon: CheckSquare,
     };
   }
@@ -1270,7 +1270,7 @@ export const NotificationsView: React.FC<
               <img
                 src="/nova-mascotte.png"
                 alt="Nova CRM"
-                className="w-9 h-9 rounded-xl shrink-0 object-cover border border-[#F7BC5F]/50 bg-[#0a2528] shadow-[0_0_12px_rgba(247,188,95,0.25)] ring-1 ring-[#F7BC5F]/30"
+                className="w-9 h-9 rounded-xl shrink-0 object-cover border border-[#F7BC5F]/50 bg-[#0a2528] ring-1 ring-[#F7BC5F]/30"
               />
               <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-[#07191b] animate-pulse" />
             </div>

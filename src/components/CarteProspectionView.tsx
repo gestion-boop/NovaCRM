@@ -466,7 +466,7 @@ export default function CarteProspectionView({ onSelectContact }: CarteProspecti
   if (!isNovavisio) {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-center px-6">
-        <div className="w-12 h-12 rounded-2xl bg-teal-950/40 border border-teal-800/40 flex items-center justify-center text-teal-400 shadow-[0_0_20px_rgba(15,118,110,0.25)]">
+        <div className="w-12 h-12 rounded-2xl bg-teal-950/40 border border-teal-800/40 flex items-center justify-center text-teal-400">
           <MapPin className="h-6 w-6" />
         </div>
         <p className="text-sm font-medium text-slate-300">
@@ -552,12 +552,12 @@ export default function CarteProspectionView({ onSelectContact }: CarteProspecti
       `}</style>
 
       {/* Barre d'outils supérieure Glassmorphism */}
-      <div className="relative z-20 flex-shrink-0 border-b border-teal-500/15 bg-gradient-to-r from-[#07191b]/95 via-[#0b2427]/95 to-[#07191b]/95 backdrop-blur-xl px-4 py-3 shadow-[0_4px_24px_rgba(0,0,0,0.4)]">
+      <div className="relative z-20 flex-shrink-0 border-b border-teal-500/15 bg-gradient-to-r from-[#07191b]/95 via-[#0b2427]/95 to-[#07191b]/95 backdrop-blur-xl px-4 py-3">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           
           {/* Titre & Compteurs principaux */}
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500/25 to-teal-800/40 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shadow-[0_0_16px_rgba(16,185,129,0.25)] flex-shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500/25 to-teal-800/40 border border-emerald-500/40 flex items-center justify-center text-emerald-400 flex-shrink-0">
               <MapPin className="h-4.5 w-4.5" />
             </div>
             <div>
@@ -565,7 +565,7 @@ export default function CarteProspectionView({ onSelectContact }: CarteProspecti
                 <h1 className="text-sm font-bold text-white tracking-wide">
                   Carte de Prospection
                 </h1>
-                <span className="text-[10px] uppercase tracking-wider font-extrabold px-2 py-0.5 rounded-full bg-[#F7BC5F]/15 text-[#F7BC5F] border border-[#F7BC5F]/30 shadow-[0_0_10px_rgba(247,188,95,0.15)]">
+                <span className="text-[10px] uppercase tracking-wider font-extrabold px-2 py-0.5 rounded-full bg-[#F7BC5F]/15 text-[#F7BC5F] border border-[#F7BC5F]/30">
                   Novavisio
                 </span>
               </div>
@@ -591,9 +591,9 @@ export default function CarteProspectionView({ onSelectContact }: CarteProspecti
             <button
               type="button"
               onClick={() => setCouleursActives(new Set())}
-              className={`h-8 px-3.5 rounded-full border transition-all font-semibold flex items-center gap-1.5 shadow-sm ${
+              className={`h-8 px-3.5 rounded-full border transition-all font-semibold flex items-center gap-1.5 ${
                 couleursActives.size === 0
-                  ? "bg-gradient-to-r from-[#F7BC5F]/20 to-[#F7BC5F]/10 border-[#F7BC5F]/60 text-[#F7BC5F] shadow-[0_0_12px_rgba(247,188,95,0.2)]"
+                  ? "bg-gradient-to-r from-[#F7BC5F]/20 to-[#F7BC5F]/10 border-[#F7BC5F]/60 text-[#F7BC5F]"
                   : "bg-white/[0.03] border-white/10 text-slate-400 hover:text-white hover:bg-white/[0.07]"
               }`}
             >
@@ -638,7 +638,7 @@ export default function CarteProspectionView({ onSelectContact }: CarteProspecti
                   }`}
                 >
                   <span
-                    className="w-2.5 h-2.5 rounded-full shadow-[0_0_8px_rgba(0,0,0,0.5)] flex-shrink-0"
+                    className="w-2.5 h-2.5 rounded-full flex-shrink-0"
                     style={{
                       background: couleur,
                       boxShadow: `0 0 6px ${couleur}`,
@@ -687,7 +687,7 @@ export default function CarteProspectionView({ onSelectContact }: CarteProspecti
               type="button"
               onClick={() => setMapTheme((t) => (t === "dark" ? "light" : "dark"))}
               title={mapTheme === "dark" ? "Passer au thème clair" : "Passer au thème sombre"}
-              className="h-8.5 px-3 rounded-full border border-teal-500/25 bg-black/30 hover:bg-teal-900/40 text-xs font-medium text-slate-300 hover:text-white flex items-center gap-1.5 transition-all shadow-sm backdrop-blur-md"
+              className="h-8.5 px-3 rounded-full border border-teal-500/25 bg-black/30 hover:bg-teal-900/40 text-xs font-medium text-slate-300 hover:text-white flex items-center gap-1.5 transition-all backdrop-blur-md"
             >
               {mapTheme === "dark" ? (
                 <>
@@ -707,7 +707,7 @@ export default function CarteProspectionView({ onSelectContact }: CarteProspecti
               type="button"
               onClick={recentrerCarte}
               title="Recentrer la carte"
-              className="h-8.5 w-8.5 rounded-full border border-teal-500/25 bg-black/30 hover:bg-teal-900/40 text-slate-300 hover:text-white flex items-center justify-center transition-all shadow-sm backdrop-blur-md"
+              className="h-8.5 w-8.5 rounded-full border border-teal-500/25 bg-black/30 hover:bg-teal-900/40 text-slate-300 hover:text-white flex items-center justify-center transition-all backdrop-blur-md"
             >
               <Compass className="h-4 w-4" />
             </button>
@@ -717,7 +717,7 @@ export default function CarteProspectionView({ onSelectContact }: CarteProspecti
               type="button"
               onClick={loadData}
               title="Actualiser les fiches et adresses"
-              className="h-8.5 px-3.5 rounded-full border border-teal-500/25 bg-gradient-to-r from-teal-900/50 to-emerald-900/40 hover:from-teal-800/60 hover:to-emerald-800/50 text-xs font-semibold text-slate-100 hover:text-white flex items-center gap-1.5 transition-all shadow-sm backdrop-blur-md"
+              className="h-8.5 px-3.5 rounded-full border border-teal-500/25 bg-gradient-to-r from-teal-900/50 to-emerald-900/40 hover:from-teal-800/60 hover:to-emerald-800/50 text-xs font-semibold text-slate-100 hover:text-white flex items-center gap-1.5 transition-all backdrop-blur-md"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-[#F7BC5F]" : "text-slate-300"}`} />
               <span className="hidden md:inline">Actualiser</span>
@@ -757,7 +757,7 @@ export default function CarteProspectionView({ onSelectContact }: CarteProspecti
             <button
               type="button"
               onClick={localiserManquantes}
-              className="px-3 py-1 rounded-full border border-amber-500/40 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 font-semibold transition-all shadow-sm flex items-center gap-1.5 text-xs"
+              className="px-3 py-1 rounded-full border border-amber-500/40 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 font-semibold transition-all flex items-center gap-1.5 text-xs"
             >
               <CheckCircle2 className="h-3 w-3 text-amber-400" />
               Localiser automatiquement
@@ -770,7 +770,7 @@ export default function CarteProspectionView({ onSelectContact }: CarteProspecti
       <div className="relative flex-1 w-full h-full min-h-0">
         {loading && leads.length === 0 && (
           <div className="absolute inset-0 z-[500] flex flex-col items-center justify-center gap-3 bg-[#071315]/80 backdrop-blur-md">
-            <div className="w-12 h-12 rounded-2xl bg-teal-900/40 border border-teal-700/40 flex items-center justify-center text-[#F7BC5F] shadow-[0_0_24px_rgba(247,188,95,0.25)]">
+            <div className="w-12 h-12 rounded-2xl bg-teal-900/40 border border-teal-700/40 flex items-center justify-center text-[#F7BC5F]">
               <Loader2 className="h-6 w-6 animate-spin" />
             </div>
             <p className="text-sm font-semibold text-slate-200">Chargement de la carte de prospection…</p>
@@ -790,7 +790,7 @@ export default function CarteProspectionView({ onSelectContact }: CarteProspecti
         )}
 
         {!loading && leads.length > 0 && visibleLeads.length === 0 && (
-          <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[500] px-4 py-2 rounded-full bg-[#081b1e]/90 border border-teal-500/30 text-xs text-slate-200 shadow-xl backdrop-blur-md flex items-center gap-2">
+          <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[500] px-4 py-2 rounded-full bg-[#081b1e]/90 border border-teal-500/30 text-xs text-slate-200 backdrop-blur-md flex items-center gap-2">
             <span>Aucun client ne correspond {recherche.trim() ? `à « ${recherche.trim()} »` : "aux filtres sélectionnés"}.</span>
             <button
               type="button"

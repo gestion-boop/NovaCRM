@@ -951,7 +951,7 @@ export const ProjetsInternes: React.FC<
               setPageTab('projet');
               setShowAddModal(true);
             }}
-            className="bg-[#F7BC5F] hover:bg-[#d9ab38] text-black font-semibold text-xs px-4 py-2 rounded-xl flex items-center gap-2 shadow-md"
+            className="bg-[#F7BC5F] hover:bg-[#d9ab38] text-black font-semibold text-xs px-4 py-2 rounded-xl flex items-center gap-2"
           >
             <Plus className="w-4 h-4" />
             <span>+ Projet</span>
@@ -960,7 +960,7 @@ export const ProjetsInternes: React.FC<
         {pageTab === 'liste' && (
           <button
             onClick={() => todoInputRef.current?.focus()}
-            className="bg-[#94A3B8] hover:bg-[#B0BEC9] text-black font-semibold text-xs px-4 py-2 rounded-xl flex items-center gap-2 shadow-md"
+            className="bg-[#94A3B8] hover:bg-[#B0BEC9] text-black font-semibold text-xs px-4 py-2 rounded-xl flex items-center gap-2"
           >
             <Plus className="w-4 h-4" />
             <span>+ Élément</span>
@@ -1050,7 +1050,7 @@ export const ProjetsInternes: React.FC<
               </p>
               <button
                 onClick={() => { setError(null); setSuccess(null); setShowAddModal(true); }}
-                className="mt-5 bg-[#F7BC5F] hover:bg-[#d9ab38] text-black font-semibold text-sm px-5 py-2.5 rounded-xl inline-flex items-center gap-2 shadow-md"
+                className="mt-5 bg-[#F7BC5F] hover:bg-[#d9ab38] text-black font-semibold text-sm px-5 py-2.5 rounded-xl inline-flex items-center gap-2"
               >
                 <Plus className="w-4 h-4" />
                 <span>Créer un projet</span>

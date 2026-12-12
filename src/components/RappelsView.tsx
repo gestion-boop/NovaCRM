@@ -347,7 +347,7 @@ export function RappelsView({ onSelectContact, onBack, initialView }: {
                             <Draggable key={task.id} draggableId={task.id} index={index} isDragDisabled={order !== 'manual'}>
                               {(drag, snapshot) => (
                                 <li ref={drag.innerRef} {...drag.draggableProps} data-rappels-selected={current ? 'true' : undefined} className={cn('relative rounded-lg border border-transparent',
-                                  current ? 'border-[#624751] bg-[#1b3337] before:pointer-events-none before:absolute before:inset-y-1 before:left-0 before:w-[3px] before:rounded-full before:bg-[#f77c7c]' : 'border-b-[#274045]', snapshot.isDragging && 'bg-[#184146] shadow-lg')}>
+                                  current ? 'border-[#624751] bg-[#1b3337] before:pointer-events-none before:absolute before:inset-y-1 before:left-0 before:w-[3px] before:rounded-full before:bg-[#f77c7c]' : 'border-b-[#274045]', snapshot.isDragging && 'bg-[#184146]')}>
                                   {order === 'manual' && <span {...drag.dragHandleProps} aria-label={`Déplacer ${task.title}`} className={cn('absolute left-1 top-2 z-10 rounded p-1 text-slate-400 sm:top-3', FOCUS)}><GripVertical className="size-4" /></span>}
                                   <button type="button" title="Planifier la prochaine action"
                                     aria-label={`Planifier la prochaine action : ${task.title} · ${nameOf(task.contactId)}`}

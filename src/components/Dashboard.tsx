@@ -2247,7 +2247,7 @@ export default function Dashboard({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-3xl max-h-[85vh] flex flex-col rounded-2xl bg-[#07191b] border border-[#1b4e52] shadow-2xl"
+            className="w-full max-w-3xl max-h-[85vh] flex flex-col rounded-2xl bg-[#07191b] border border-[#1b4e52]"
           >
             <div className="flex items-start justify-between gap-4 p-5 border-b border-[#144447]/60">
               <div>
@@ -2392,7 +2392,7 @@ export default function Dashboard({
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-5xl max-h-[85vh] flex flex-col rounded-2xl bg-[#07191b] border border-[#1b4e52] shadow-2xl"
+              className="w-full max-w-5xl max-h-[85vh] flex flex-col rounded-2xl bg-[#07191b] border border-[#1b4e52]"
             >
               <div className="flex items-start justify-between gap-4 p-5 border-b border-[#144447]/60">
                 <div>
@@ -2548,7 +2548,7 @@ export default function Dashboard({
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-4xl max-h-[85vh] flex flex-col rounded-2xl bg-[#07191b] border border-[#1b4e52] shadow-2xl"
+              className="w-full max-w-4xl max-h-[85vh] flex flex-col rounded-2xl bg-[#07191b] border border-[#1b4e52]"
             >
               <div className="flex items-start justify-between gap-4 p-5 border-b border-[#144447]/60">
                 <div>

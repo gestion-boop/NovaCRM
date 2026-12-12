@@ -1367,10 +1367,10 @@ export default function AcademyView() {
         {/* ── DISPOSITION CAMPUS : DOSSIERS À GAUCHE & FORMATIONS EN FAÇADE ── */}
         <div className="flex flex-col md:flex-row gap-5 items-start max-w-[1800px] mx-auto">
           {/* ═══════════════ SIDEBAR GAUCHE (DOSSIERS) ═══════════════ */}
-          <aside className="academy-sidebar w-full md:w-72 lg:w-80 shrink-0 bg-[#071317]/85 backdrop-blur-xl rounded-2xl border border-white/10 p-4 shadow-xl flex flex-col gap-4 self-stretch md:sticky md:top-3">
+          <aside className="academy-sidebar w-full md:w-72 lg:w-80 shrink-0 bg-[#071317]/85 backdrop-blur-xl rounded-2xl border border-white/10 p-4 flex flex-col gap-4 self-stretch md:sticky md:top-3">
             {/* Logo / Titre Académy */}
             <div className="flex items-center gap-3 pb-3 border-b border-white/10">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#F7BC5F] to-[#C88C12] flex items-center justify-center text-slate-950 shadow-md shadow-[#F7BC5F]/20 shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#F7BC5F] to-[#C88C12] flex items-center justify-center text-slate-950 shadow-[#F7BC5F]/20 shrink-0">
                 <GraduationCap className="w-5 h-5 stroke-[2.2]" />
               </div>
               <div className="min-w-0">
@@ -1396,7 +1396,7 @@ export default function AcademyView() {
                 }}
                 className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   dossierActif === null && !vueTop && statutFiltre !== 'termine'
-                    ? 'bg-[#F7BC5F] text-slate-950 shadow-md shadow-[#F7BC5F]/20 font-black'
+                    ? 'bg-[#F7BC5F] text-slate-950 shadow-[#F7BC5F]/20 font-black'
                     : 'text-slate-300 hover:text-white hover:bg-white/10'
                 }`}
               >
@@ -1424,7 +1424,7 @@ export default function AcademyView() {
                 }}
                 className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   vueTop
-                    ? 'bg-[#F7BC5F] text-slate-950 shadow-md shadow-[#F7BC5F]/20 font-black'
+                    ? 'bg-[#F7BC5F] text-slate-950 shadow-[#F7BC5F]/20 font-black'
                     : 'text-slate-300 hover:text-white hover:bg-white/10'
                 }`}
               >
@@ -1494,7 +1494,7 @@ export default function AcademyView() {
                       }}
                       className={`group relative flex items-center justify-between rounded-xl px-2.5 py-2 text-xs font-semibold transition-all cursor-pointer ${
                         estActif
-                          ? 'bg-[#F7BC5F]/20 text-[#FAD592] border border-[#F7BC5F]/40 shadow-sm font-bold'
+                          ? 'bg-[#F7BC5F]/20 text-[#FAD592] border border-[#F7BC5F]/40 font-bold'
                           : 'text-slate-300 hover:text-white hover:bg-white/8 border border-transparent'
                       }`}
                       onClick={() => {
@@ -1538,7 +1538,7 @@ export default function AcademyView() {
                               <div
                                 data-menu-dossier=""
                                 onClick={(e) => e.stopPropagation()}
-                                className="absolute z-50 right-0 top-full mt-1 w-48 rounded-xl bg-[#091a1e] border border-white/15 shadow-2xl py-1 text-left text-slate-200"
+                                className="absolute z-50 right-0 top-full mt-1 w-48 rounded-xl bg-[#091a1e] border border-white/15 py-1 text-left text-slate-200"
                               >
                                 <button
                                   type="button"
@@ -1670,7 +1670,7 @@ export default function AcademyView() {
           {/* ═══════════════ FAÇADE PRINCIPALE (DROITE) ═══════════════ */}
           <main className="academy-main-content flex-1 min-w-0 w-full flex flex-col gap-4">
             {/* Ligne 1 : Barre d'outils supérieure unifiée et alignée avec le haut de la sidebar */}
-            <div className="academy-toolbar bg-[#071317]/85 backdrop-blur-xl rounded-2xl p-2.5 sm:p-3 border border-white/10 shadow-xl flex flex-wrap items-center justify-between gap-3">
+            <div className="academy-toolbar bg-[#071317]/85 backdrop-blur-xl rounded-2xl p-2.5 sm:p-3 border border-white/10 flex flex-wrap items-center justify-between gap-3">
               {/* Recherche */}
               <div className="relative flex-1 min-w-[200px] sm:min-w-[260px] max-w-sm">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -1700,7 +1700,7 @@ export default function AcademyView() {
                     onClick={() => setStatutFiltre('toutes')}
                     className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
                       statutFiltre === 'toutes'
-                        ? 'bg-[#F7BC5F] text-slate-950 shadow-sm font-bold'
+                        ? 'bg-[#F7BC5F] text-slate-950 font-bold'
                         : 'text-slate-400 hover:text-white'
                     }`}
                   >
@@ -1711,7 +1711,7 @@ export default function AcademyView() {
                     onClick={() => setStatutFiltre('a_faire')}
                     className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
                       statutFiltre === 'a_faire'
-                        ? 'bg-[#F7BC5F] text-slate-950 shadow-sm font-bold'
+                        ? 'bg-[#F7BC5F] text-slate-950 font-bold'
                         : 'text-slate-400 hover:text-white'
                     }`}
                   >
@@ -1722,7 +1722,7 @@ export default function AcademyView() {
                     onClick={() => setStatutFiltre('termine')}
                     className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
                       statutFiltre === 'termine'
-                        ? 'bg-[#F7BC5F] text-slate-950 shadow-sm font-bold'
+                        ? 'bg-[#F7BC5F] text-slate-950 font-bold'
                         : 'text-slate-400 hover:text-white'
                     }`}
                   >
@@ -1736,7 +1736,7 @@ export default function AcademyView() {
                     onClick={() => choisirVue('grille')}
                     title="Affichage en grille"
                     className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                      vueDossiers === 'grille' ? 'bg-[#F7BC5F] text-slate-950 shadow-sm' : 'text-slate-400 hover:text-white'
+                      vueDossiers === 'grille' ? 'bg-[#F7BC5F] text-slate-950' : 'text-slate-400 hover:text-white'
                     }`}
                   >
                     <LayoutGrid className="w-3.5 h-3.5" />
@@ -1745,7 +1745,7 @@ export default function AcademyView() {
                     onClick={() => choisirVue('liste')}
                     title="Affichage en liste"
                     className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                      vueDossiers === 'liste' ? 'bg-[#F7BC5F] text-slate-950 shadow-sm' : 'text-slate-400 hover:text-white'
+                      vueDossiers === 'liste' ? 'bg-[#F7BC5F] text-slate-950' : 'text-slate-400 hover:text-white'
                     }`}
                   >
                     <ListIcon className="w-3.5 h-3.5" />
@@ -1757,7 +1757,7 @@ export default function AcademyView() {
                   <>
                     <button
                       onClick={ouvrirAjout}
-                      className="h-9 px-3.5 rounded-xl bg-gradient-to-r from-[#F7BC5F] to-[#E5A642] text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-md shadow-[#F7BC5F]/20 hover:brightness-110 active:scale-95 transition-all cursor-pointer"
+                      className="h-9 px-3.5 rounded-xl bg-gradient-to-r from-[#F7BC5F] to-[#E5A642] text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-[#F7BC5F]/20 hover:brightness-110 active:scale-95 transition-all cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                       <span>Procédure</span>
@@ -1774,7 +1774,7 @@ export default function AcademyView() {
                       </button>
 
                       {menuOptionsAdmin && (
-                        <div className="absolute right-0 top-full mt-1.5 w-60 rounded-xl bg-[#091a1e] border border-white/15 shadow-2xl py-1 z-30 text-xs text-slate-200">
+                        <div className="absolute right-0 top-full mt-1.5 w-60 rounded-xl bg-[#091a1e] border border-white/15 py-1 z-30 text-xs text-slate-200">
                           <button
                             type="button"
                             onClick={() => {
@@ -1883,7 +1883,7 @@ export default function AcademyView() {
                   <button
                     key={nom}
                     onClick={() => entrerDossier(nom)}
-                    className="px-2.5 py-1 rounded-lg bg-white/8 hover:bg-white/15 border border-white/10 text-slate-200 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
+                    className="px-2.5 py-1 rounded-lg bg-white/8 hover:bg-white/15 border border-white/10 text-slate-200 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
                   >
                     <Folder className="w-3 h-3 text-[#F7BC5F]" />
                     <span>{nom}</span>
@@ -1918,7 +1918,7 @@ export default function AcademyView() {
                 {estSuperAdmin && (
                   <button
                     onClick={() => ouvrirFormulairePour(dossierActif)}
-                    className="mt-2 px-4 py-2 rounded-xl bg-gradient-to-r from-[#F7BC5F] to-[#E5A642] text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-md shadow-[#F7BC5F]/20 cursor-pointer"
+                    className="mt-2 px-4 py-2 rounded-xl bg-gradient-to-r from-[#F7BC5F] to-[#E5A642] text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-[#F7BC5F]/20 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                     <span>Créer une première procédure</span>
@@ -1927,7 +1927,7 @@ export default function AcademyView() {
               </div>
             ) : vueDossiers === 'liste' ? (
               /* Vue Liste */
-              <div className="rounded-2xl bg-[#0b1e22]/75 backdrop-blur-md border border-white/10 shadow-lg divide-y divide-white/10 overflow-hidden">
+              <div className="rounded-2xl bg-[#0b1e22]/75 backdrop-blur-md border border-white/10 divide-y divide-white/10 overflow-hidden">
                 {visibles.map((r) => {
                   const estVideo = r.type === 'video';
                   const estValidee = validees.has(r.id);
@@ -1992,7 +1992,7 @@ export default function AcademyView() {
                         </button>
                         <button
                           onClick={() => ouvrirRessource(r)}
-                          className="h-8 px-3 rounded-lg bg-[#F7BC5F] text-slate-950 font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow-sm hover:brightness-105"
+                          className="h-8 px-3 rounded-lg bg-[#F7BC5F] text-slate-950 font-bold text-xs flex items-center gap-1.5 cursor-pointer hover:brightness-105"
                         >
                           {estVideo ? <PlayCircle className="w-3.5 h-3.5" /> : <ExternalLink className="w-3.5 h-3.5" />}
                           <span>Ouvrir</span>
@@ -2040,7 +2040,7 @@ export default function AcademyView() {
                         const idSource = e.dataTransfer.getData('text/plain');
                         if (idSource && intention) void reordonnerRessource(idSource, r.id, intention);
                       }}
-                      className={`academy-card group relative bg-[#0b1e22]/75 hover:bg-[#0f282e]/95 backdrop-blur-md rounded-2xl border border-white/10 hover:border-[#F7BC5F]/50 overflow-hidden shadow-lg hover:shadow-[0_16px_40px_rgba(0,0,0,0.6)] flex flex-col transition-all duration-300 hover:-translate-y-1 ${
+                      className={`academy-card group relative bg-[#0b1e22]/75 hover:bg-[#0f282e]/95 backdrop-blur-md rounded-2xl border border-white/10 hover:border-[#F7BC5F]/50 overflow-hidden hover:shadow-[0_16px_40px_rgba(0,0,0,0.6)] flex flex-col transition-all duration-300 ${
                         deplacementEnCours === r.id ? 'opacity-50' : ''
                       } ${
                         ressourceSurvolee === r.id
@@ -2076,7 +2076,7 @@ export default function AcademyView() {
 
                         {/* Pastille Durée / Vidéo uniquement (ne pas marquer PDF sur les fichiers) */}
                         {(estVideo || r.duree) && (
-                          <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-lg bg-black/75 backdrop-blur-md text-white border border-white/15 text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 shadow-md">
+                          <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-lg bg-black/75 backdrop-blur-md text-white border border-white/15 text-[10px] font-bold uppercase tracking-wider flex items-center gap-1">
                             {estVideo && <PlayCircle className="w-3 h-3 text-blue-400" />}
                             {estVideo ? 'Vidéo' : null}
                             {r.duree && <span className="font-normal text-slate-300">{estVideo ? `· ${r.duree}` : r.duree}</span>}
@@ -2085,7 +2085,7 @@ export default function AcademyView() {
 
                         {/* Badge de statut lu/terminé si validé */}
                         {estValidee && (
-                          <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-lg bg-emerald-500/90 text-white text-[10px] font-black flex items-center gap-1 shadow-md">
+                          <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-lg bg-emerald-500/90 text-white text-[10px] font-black flex items-center gap-1">
                             <CheckCircle2 className="w-3 h-3" />
                             <span>Terminé</span>
                           </span>
@@ -2102,7 +2102,7 @@ export default function AcademyView() {
                               champCouvertureRapide.current?.click();
                             }}
                             title={r.image_url ? "Changer l'image" : 'Ajouter une image'}
-                            className="w-7 h-7 rounded-lg bg-black/80 backdrop-blur-md text-white hover:text-[#F7BC5F] border border-white/15 flex items-center justify-center shadow-md cursor-pointer transition-colors"
+                            className="w-7 h-7 rounded-lg bg-black/80 backdrop-blur-md text-white hover:text-[#F7BC5F] border border-white/15 flex items-center justify-center cursor-pointer transition-colors"
                           >
                             {couvertureEnCours === r.id ? (
                               <Loader2 className="w-3.5 h-3.5 animate-spin text-[#F7BC5F]" />
@@ -2114,7 +2114,7 @@ export default function AcademyView() {
                             type="button"
                             onClick={() => ouvrirModification(r)}
                             title="Modifier"
-                            className="w-7 h-7 rounded-lg bg-black/80 backdrop-blur-md text-white hover:text-[#F7BC5F] border border-white/15 flex items-center justify-center shadow-md cursor-pointer transition-colors"
+                            className="w-7 h-7 rounded-lg bg-black/80 backdrop-blur-md text-white hover:text-[#F7BC5F] border border-white/15 flex items-center justify-center cursor-pointer transition-colors"
                           >
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
@@ -2122,7 +2122,7 @@ export default function AcademyView() {
                             type="button"
                             onClick={() => void supprimer(r)}
                             title="Supprimer"
-                            className="w-7 h-7 rounded-lg bg-black/80 backdrop-blur-md text-rose-300 hover:text-rose-100 hover:bg-rose-500/40 border border-white/15 flex items-center justify-center shadow-md cursor-pointer transition-colors"
+                            className="w-7 h-7 rounded-lg bg-black/80 backdrop-blur-md text-rose-300 hover:text-rose-100 hover:bg-rose-500/40 border border-white/15 flex items-center justify-center cursor-pointer transition-colors"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -2148,7 +2148,7 @@ export default function AcademyView() {
                         <div className="pt-2.5 border-t border-white/10 flex items-center justify-between gap-2">
                           <button
                             onClick={() => ouvrirRessource(r)}
-                            className="h-8 px-3 rounded-lg bg-gradient-to-r from-[#F7BC5F] to-[#E5A642] text-slate-950 text-xs font-black flex items-center gap-1.5 shadow-sm hover:brightness-105 active:scale-95 transition-all cursor-pointer"
+                            className="h-8 px-3 rounded-lg bg-gradient-to-r from-[#F7BC5F] to-[#E5A642] text-slate-950 text-xs font-black flex items-center gap-1.5 hover:brightness-105 active:scale-95 transition-all cursor-pointer"
                           >
                             {estVideo ? <PlayCircle className="w-3.5 h-3.5 stroke-[2.5]" /> : <ExternalLink className="w-3.5 h-3.5 stroke-[2.5]" />}
                             <span>{estValidee ? 'Revoir' : 'Commencer'}</span>
@@ -2271,7 +2271,7 @@ export default function AcademyView() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg max-h-[90vh] overflow-y-auto custom-scrollbar rounded-2xl bg-[#091a1e] border border-white/15 p-5 sm:p-6 space-y-4 shadow-2xl text-white"
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto custom-scrollbar rounded-2xl bg-[#091a1e] border border-white/15 p-5 sm:p-6 space-y-4 text-white"
           >
             <div className="flex items-center justify-between pb-2 border-b border-white/10">
               <h3 className="text-base font-extrabold text-white">
@@ -2497,7 +2497,7 @@ export default function AcademyView() {
               <button
                 onClick={() => void enregistrer()}
                 disabled={enregistrement}
-                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#F7BC5F] to-[#E5A642] hover:brightness-110 disabled:opacity-50 text-slate-950 text-xs font-bold flex items-center gap-2 shadow-md shadow-[#F7BC5F]/20 cursor-pointer transition-all"
+                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#F7BC5F] to-[#E5A642] hover:brightness-110 disabled:opacity-50 text-slate-950 text-xs font-bold flex items-center gap-2 shadow-[#F7BC5F]/20 cursor-pointer transition-all"
               >
                 {enregistrement && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 {enModification ? 'Enregistrer' : 'Ajouter la procédure'}

@@ -139,31 +139,31 @@ const estNonVendeur = (fullName: string, id: string): boolean => {
 // visible dans le tableau).
 const STAGE_CHIP_STYLES: Record<string, { active: string; text: string; bg: string; border: string }> = {
   location: {
-    active: 'text-sky-200 bg-sky-500/20 border-sky-400/50 shadow-[0_0_15px_rgba(14,165,233,0.3)]',
+    active: 'text-sky-200 bg-sky-500/20 border-sky-400/50',
     text: 'text-sky-300',
     bg: 'bg-sky-500/10',
     border: 'border-sky-500/25',
   },
   offre: {
-    active: 'text-amber-200 bg-amber-500/20 border-amber-400/50 shadow-[0_0_15px_rgba(245,158,11,0.3)]',
+    active: 'text-amber-200 bg-amber-500/20 border-amber-400/50',
     text: 'text-amber-300',
     bg: 'bg-amber-500/10',
     border: 'border-amber-500/25',
   },
   compromis: {
-    active: 'text-emerald-200 bg-emerald-500/20 border-emerald-400/50 shadow-[0_0_15px_rgba(16,185,129,0.3)]',
+    active: 'text-emerald-200 bg-emerald-500/20 border-emerald-400/50',
     text: 'text-emerald-300',
     bg: 'bg-emerald-500/10',
     border: 'border-emerald-500/25',
   },
   signature: {
-    active: 'text-[#FAD592] bg-gradient-to-r from-amber-500/25 to-[#F7BC5F]/30 border-[#F7BC5F]/60 shadow-[0_0_18px_rgba(247,188,95,0.35)] ring-1 ring-[#F7BC5F]/40',
+    active: 'text-[#FAD592] bg-gradient-to-r from-amber-500/25 to-[#F7BC5F]/30 border-[#F7BC5F]/60 ring-1 ring-[#F7BC5F]/40',
     text: 'text-[#F7BC5F]',
     bg: 'bg-[#F7BC5F]/10',
     border: 'border-[#F7BC5F]/30',
   },
   conciergerie: {
-    active: 'text-purple-200 bg-purple-500/20 border-purple-400/50 shadow-[0_0_15px_rgba(168,85,247,0.3)]',
+    active: 'text-purple-200 bg-purple-500/20 border-purple-400/50',
     text: 'text-purple-300',
     bg: 'bg-purple-500/10',
     border: 'border-purple-500/25',
@@ -187,7 +187,7 @@ const StatChip: React.FC<{
       title={count > 0 ? `Voir les dossiers concernés (${count})` : undefined}
       className={`rounded-2xl border px-3 sm:px-4 py-2 text-center min-w-[4.6rem] sm:min-w-[5.2rem] transition-all duration-200 ${
         isPositive
-          ? `${style.active} hover:scale-105 cursor-pointer shadow-md`
+          ? `${style.active} cursor-pointer`
           : 'border-white/5 bg-white/[0.02] text-slate-500 opacity-60 cursor-default'
       }`}
     >
@@ -205,10 +205,10 @@ const AgentSeal: React.FC<{ display: string; fullName: string }> = ({ display, f
   const initials = display.slice(0, 2).toUpperCase();
   return (
     <div
-      className="relative shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-2xl bg-white/[0.04] border border-white/10 shadow-sm min-w-[7rem] sm:min-w-[8.5rem]"
+      className="relative shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-2xl bg-white/[0.04] border border-white/10 min-w-[7rem] sm:min-w-[8.5rem]"
       title={fullName}
     >
-      <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#F7BC5F]/30 to-[#F7BC5F]/10 border border-[#F7BC5F]/40 text-[#FAD592] text-xs font-black flex items-center justify-center shrink-0 shadow-inner">
+      <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#F7BC5F]/30 to-[#F7BC5F]/10 border border-[#F7BC5F]/40 text-[#FAD592] text-xs font-black flex items-center justify-center shrink-0">
         {initials}
       </div>
       <span className="text-xs sm:text-sm font-bold text-white truncate">{display}</span>
@@ -217,7 +217,7 @@ const AgentSeal: React.FC<{ display: string; fullName: string }> = ({ display, f
 };
 
 const AgentRow: React.FC<{ row: AgentRow; color: string; onOpen?: (stage: StageKey) => void }> = ({ row, onOpen }) => (
-  <div className="flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4 rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.04] via-white/[0.01] to-black/30 p-3 sm:p-4 backdrop-blur-md hover:border-white/20 transition-all shadow-sm">
+  <div className="flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4 rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.04] via-white/[0.01] to-black/30 p-3 sm:p-4 backdrop-blur-md hover:border-white/20 transition-all">
     <div className="w-full md:w-auto flex items-center justify-between md:justify-start gap-3">
       <AgentSeal display={row.agentDisplay} fullName={row.agentFullName} />
       <div className="md:hidden">
@@ -236,7 +236,7 @@ const AgentRow: React.FC<{ row: AgentRow; color: string; onOpen?: (stage: StageK
     </div>
 
     <div className="hidden md:flex items-center gap-3 shrink-0">
-      <div className="rounded-2xl border border-[#F7BC5F]/40 bg-gradient-to-br from-[#F7BC5F]/20 to-[#F7BC5F]/5 px-4 py-2 text-center min-w-[3rem] shadow-[0_0_15px_rgba(247,188,95,0.2)]">
+      <div className="rounded-2xl border border-[#F7BC5F]/40 bg-gradient-to-br from-[#F7BC5F]/20 to-[#F7BC5F]/5 px-4 py-2 text-center min-w-[3rem]">
         <span className="text-sm sm:text-base font-black text-[#FAD592] tabular-nums">{row.total}</span>
       </div>
     </div>
@@ -565,7 +565,7 @@ const StatistiquesEtiquettesView: React.FC<{ onSelectContact?: (contactId: strin
   return (
     <div className="p-3 sm:p-6 lg:p-8 max-w-7xl mx-auto">
       <div
-        className="rounded-3xl border border-white/10 bg-[#07191c]/90 backdrop-blur-2xl p-6 sm:p-8 relative shadow-[0_20px_60px_-15px_rgba(0,0,0,0.7)]"
+        className="rounded-3xl border border-white/10 bg-[#07191c]/90 backdrop-blur-2xl p-6 sm:p-8 relative"
       >
         <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-[#F7BC5F]/50 to-transparent pointer-events-none rounded-t-3xl" />
 
@@ -588,7 +588,7 @@ const StatistiquesEtiquettesView: React.FC<{ onSelectContact?: (contactId: strin
               onClick={() => setTab(t.key)}
               className={`px-4 py-2 rounded-xl text-xs font-bold tracking-wide transition-all duration-200 border cursor-pointer ${
                 tab === t.key
-                  ? 'bg-gradient-to-r from-[#F7BC5F] to-[#E5A73E] text-slate-950 border-[#F7BC5F] shadow-[0_0_15px_rgba(247,188,95,0.35)] scale-105'
+                  ? 'bg-gradient-to-r from-[#F7BC5F] to-[#E5A73E] text-slate-950 border-[#F7BC5F] scale-105'
                   : 'bg-white/[0.04] text-slate-300 border-white/10 hover:bg-white/[0.08] hover:text-white hover:border-white/20'
               }`}
             >
@@ -759,7 +759,7 @@ const StatistiquesEtiquettesView: React.FC<{ onSelectContact?: (contactId: strin
         {/* Total agence */}
         {!loading && orderedRows.length > 0 && (
           <div className="mt-8 flex justify-center">
-            <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-8 rounded-3xl border border-[#F7BC5F]/30 bg-gradient-to-r from-[#F7BC5F]/15 via-white/[0.03] to-[#F7BC5F]/15 backdrop-blur-xl px-6 sm:px-10 py-4 sm:py-5 shadow-[0_10px_35px_-5px_rgba(0,0,0,0.5),0_0_20px_rgba(247,188,95,0.15)]">
+            <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-8 rounded-3xl border border-[#F7BC5F]/30 bg-gradient-to-r from-[#F7BC5F]/15 via-white/[0.03] to-[#F7BC5F]/15 backdrop-blur-xl px-6 sm:px-10 py-4 sm:py-5">
               <span className="text-xs sm:text-sm font-black uppercase tracking-widest text-[#FAD592]">
                 {estDirection ? 'Total agence' : 'Mes chiffres'}
               </span>
@@ -803,7 +803,7 @@ const StatistiquesEtiquettesView: React.FC<{ onSelectContact?: (contactId: strin
           onClick={() => setDetailFor(null)}
         >
           <div
-            className="bg-[#1b1712] border-2 border-[#6B5220] rounded-2xl w-full max-w-md max-h-[80vh] flex flex-col shadow-2xl"
+            className="bg-[#1b1712] border-2 border-[#6B5220] rounded-2xl w-full max-w-md max-h-[80vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3 p-4 border-b border-[#3a2f1a]">

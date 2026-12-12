@@ -345,7 +345,7 @@ export default function Contacts({
             </p>
           </div>
           <button onClick={() => setShowAddForm(!showAddForm)}
-            className="px-4 py-2.5 rounded-xl bg-[#F7BC5F] hover:bg-[#F9C977] text-slate-950 font-black text-xs flex items-center justify-center gap-2 shadow-lg transition-all cursor-pointer shrink-0">
+            className="px-4 py-2.5 rounded-xl bg-[#F7BC5F] hover:bg-[#F9C977] text-slate-950 font-black text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0">
             <Plus className="w-4 h-4 stroke-[3]" />
             <span>Nouveau contact</span>
           </button>
@@ -354,13 +354,13 @@ export default function Contacts({
         {/* Une seule ligne de navigation */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar">
           <button type="button" onClick={() => { setViewScope('mine'); setSelectedStructure('all'); }}
-            className={`px-4 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-2 cursor-pointer transition-all border shrink-0 ${viewScope === 'mine' ? 'bg-[#F7BC5F] text-slate-950 border-[#F9C977] shadow-lg shadow-[#F7BC5F]/20' : 'bg-[#030d0f] text-slate-300 border-[#153c3f] hover:border-[#256064]'}`}>
+            className={`px-4 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-2 cursor-pointer transition-all border shrink-0 ${viewScope === 'mine' ? 'bg-[#F7BC5F] text-slate-950 border-[#F9C977] shadow-[#F7BC5F]/20' : 'bg-[#030d0f] text-slate-300 border-[#153c3f] hover:border-[#256064]'}`}>
             <UserCheck className="w-4 h-4" /><span>Mes clients</span>
             <span className="px-2 py-0.5 rounded-full text-[10px] bg-slate-800/60">{myContactsCount}</span>
           </button>
 
           <button type="button" onClick={() => { setViewScope('agency'); setSelectedStructure(activeAgency.id); }}
-            className={`px-4 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-2 cursor-pointer transition-all border shrink-0 ${viewScope === 'agency' && selectedStructure === activeAgency.id ? 'bg-[#F7BC5F] text-slate-950 border-[#F9C977] shadow-lg shadow-[#F7BC5F]/20' : 'bg-[#030d0f] text-slate-300 border-[#153c3f] hover:border-[#256064]'}`}>
+            className={`px-4 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-2 cursor-pointer transition-all border shrink-0 ${viewScope === 'agency' && selectedStructure === activeAgency.id ? 'bg-[#F7BC5F] text-slate-950 border-[#F9C977] shadow-[#F7BC5F]/20' : 'bg-[#030d0f] text-slate-300 border-[#153c3f] hover:border-[#256064]'}`}>
             <Users className="w-4 h-4" /><span>Tous agence</span>
             <span className="px-2 py-0.5 rounded-full text-[10px] bg-slate-800/60">{currentAgencyCount}</span>
           </button>
@@ -368,19 +368,19 @@ export default function Contacts({
           <div className="h-7 w-px bg-[#153c3f] shrink-0 mx-1" />
 
           <button type="button" onClick={() => { setSelectedStructure('30f96ea9-41da-41c2-a95e-f5e7898f8d8e'); setViewScope('agency'); }}
-            className={`px-4 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-2 cursor-pointer transition-all border shrink-0 ${viewScope === 'agency' && selectedStructure === '30f96ea9-41da-41c2-a95e-f5e7898f8d8e' ? 'bg-[#F7BC5F] text-slate-950 border-[#F9C977] shadow-lg shadow-[#F7BC5F]/20' : 'bg-[#030d0f] text-slate-300 border-[#153c3f] hover:border-[#256064]'}`}>
+            className={`px-4 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-2 cursor-pointer transition-all border shrink-0 ${viewScope === 'agency' && selectedStructure === '30f96ea9-41da-41c2-a95e-f5e7898f8d8e' ? 'bg-[#F7BC5F] text-slate-950 border-[#F9C977] shadow-[#F7BC5F]/20' : 'bg-[#030d0f] text-slate-300 border-[#153c3f] hover:border-[#256064]'}`}>
             <Landmark className="w-3.5 h-3.5" /><span>Conseils Finances</span>
             <span className="px-2 py-0.5 rounded-full text-[10px] bg-slate-800/60">{conseilsFinancesCount}</span>
           </button>
 
           <button type="button" onClick={() => { setSelectedStructure('0cd9362c-316e-4b57-af0b-b6cea092961b'); setViewScope('agency'); }}
-            className={`px-4 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-2 cursor-pointer transition-all border shrink-0 ${viewScope === 'agency' && selectedStructure === '0cd9362c-316e-4b57-af0b-b6cea092961b' ? 'bg-[#F7BC5F] text-slate-950 border-[#F9C977] shadow-lg shadow-[#F7BC5F]/20' : 'bg-[#030d0f] text-slate-300 border-[#153c3f] hover:border-[#256064]'}`}>
+            className={`px-4 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-2 cursor-pointer transition-all border shrink-0 ${viewScope === 'agency' && selectedStructure === '0cd9362c-316e-4b57-af0b-b6cea092961b' ? 'bg-[#F7BC5F] text-slate-950 border-[#F9C977] shadow-[#F7BC5F]/20' : 'bg-[#030d0f] text-slate-300 border-[#153c3f] hover:border-[#256064]'}`}>
             <Sparkles className="w-3.5 h-3.5" /><span>NovaVisio</span>
             <span className="px-2 py-0.5 rounded-full text-[10px] bg-slate-800/60">{novavisioCount}</span>
           </button>
 
           <button type="button" onClick={() => { setSelectedStructure('15157da9-71ea-4760-ae1c-3bc99d9caa20'); setViewScope('agency'); }}
-            className={`px-4 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-2 cursor-pointer transition-all border shrink-0 ${viewScope === 'agency' && selectedStructure === '15157da9-71ea-4760-ae1c-3bc99d9caa20' ? 'bg-[#F7BC5F] text-slate-950 border-[#F9C977] shadow-lg shadow-[#F7BC5F]/20' : 'bg-[#030d0f] text-slate-300 border-[#153c3f] hover:border-[#256064]'}`}>
+            className={`px-4 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-2 cursor-pointer transition-all border shrink-0 ${viewScope === 'agency' && selectedStructure === '15157da9-71ea-4760-ae1c-3bc99d9caa20' ? 'bg-[#F7BC5F] text-slate-950 border-[#F9C977] shadow-[#F7BC5F]/20' : 'bg-[#030d0f] text-slate-300 border-[#153c3f] hover:border-[#256064]'}`}>
             <Building2 className="w-3.5 h-3.5" /><span>ImmoSphera</span>
             <span className="px-2 py-0.5 rounded-full text-[10px] bg-slate-800/60">{immospheraCount}</span>
           </button>
@@ -423,7 +423,7 @@ export default function Contacts({
 
         {/* Dynamic add-contact form inside flow */}
         {showAddForm && (
-          <form onSubmit={handleCreateContact} className="p-6 rounded-2xl bg-[#07191b] border border-[#F7BC5F]/40 hover:border-[#F7BC5F]/60 shadow-2xl space-y-4 animate-slide-up relative transition-all duration-300">
+          <form onSubmit={handleCreateContact} className="p-6 rounded-2xl bg-[#07191b] border border-[#F7BC5F]/40 hover:border-[#F7BC5F]/60 space-y-4 animate-slide-up relative transition-all duration-300">
             <div className="absolute top-4 right-4">
               <button 
                 type="button" 
@@ -528,7 +528,7 @@ export default function Contacts({
               <button
                 type="submit"
                 disabled={creatingContact}
-                className="px-5 py-2.5 rounded-xl bg-[#F7BC5F] hover:bg-[#F9C977] text-slate-950 font-black text-xs cursor-pointer shadow-lg transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2"
+                className="px-5 py-2.5 rounded-xl bg-[#F7BC5F] hover:bg-[#F9C977] text-slate-950 font-black text-xs cursor-pointer transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2"
                 title="Créer un Lead"
               >
                 {creatingContact ? (
@@ -543,7 +543,7 @@ export default function Contacts({
         )}
 
         {/* Contacts Table/List */}
-        <div className="bg-[#07191b] border border-[#144447]/60 rounded-2xl overflow-hidden shadow-xl transition-all duration-300">
+        <div className="bg-[#07191b] border border-[#144447]/60 rounded-2xl overflow-hidden transition-all duration-300">
           {filteredContacts.length === 0 ? (
             <div className="p-12 text-center text-xs text-slate-500">
               Aucun prospect ne correspond à cette structure ou à ces filtres.
@@ -560,7 +560,7 @@ export default function Contacts({
                     key={c.id} 
                     onClick={() => handleSelectContact(c)}
                     className={`p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 cursor-pointer transition-all duration-200 border rounded-xl ${
-                      isSelected ? 'bg-[#143c3f]/40 border-[#1e5d61] shadow-lg shadow-teal-950/20' : 'border-transparent hover:bg-[#143c3f]/15'
+                      isSelected ? 'bg-[#143c3f]/40 border-[#1e5d61] shadow-teal-950/20' : 'border-transparent hover:bg-[#143c3f]/15'
                     }`}
                   >
                     <div className="flex items-center gap-4">
@@ -637,7 +637,7 @@ export default function Contacts({
       {/* Details Side Drawer / Card */}
       <div className="space-y-6">
         {selectedContact ? (
-          <div className="p-6 rounded-3xl bg-[#07191b] border border-[#144447]/60 hover:border-[#1e5d61] shadow-2xl space-y-6 animate-slide-up transition-all duration-300">
+          <div className="p-6 rounded-3xl bg-[#07191b] border border-[#144447]/60 hover:border-[#1e5d61] space-y-6 animate-slide-up transition-all duration-300">
             {/* Header */}
             <div className="flex justify-between items-start border-b border-[#143c3f]/50 pb-4">
               <div className="space-y-1">
@@ -848,7 +848,7 @@ export default function Contacts({
                 }}
                 className="p-3 bg-[#F7BC5F]/10 hover:bg-[#F7BC5F]/15 border border-[#F7BC5F]/30 hover:border-[#F7BC5F]/50 rounded-2xl text-left transition-all cursor-pointer group"
               >
-                <Landmark className="w-5 h-5 text-[#F9C977] mb-1 group-hover:scale-105 transition-transform" />
+                <Landmark className="w-5 h-5 text-[#F9C977] mb-1 transition-transform" />
                 <div className="text-[11px] font-bold text-white">Wealth Discovery</div>
                 <div className="text-[9px] text-slate-400">Questionnaire patrimoine</div>
               </button>
@@ -859,7 +859,7 @@ export default function Contacts({
                 }}
                 className="p-3 bg-teal-500/10 hover:bg-teal-500/15 border border-teal-500/30 hover:border-teal-500/50 rounded-2xl text-left transition-all cursor-pointer group"
               >
-                <Award className="w-5 h-5 text-teal-400 mb-1 group-hover:scale-105 transition-transform" />
+                <Award className="w-5 h-5 text-teal-400 mb-1 transition-transform" />
                 <div className="text-[11px] font-bold text-white">Créer Affaire</div>
                 <div className="text-[9px] text-slate-400">Valoriser une opportunité</div>
               </button>
@@ -986,7 +986,7 @@ export default function Contacts({
 
                 <button
                   type="submit"
-                  className="w-full py-2 rounded-xl bg-[#F7BC5F] text-slate-950 text-xs font-black cursor-pointer shadow-lg mt-2"
+                  className="w-full py-2 rounded-xl bg-[#F7BC5F] text-slate-950 text-xs font-black cursor-pointer mt-2"
                 >
                   Enregistrer les données patrimoniales
                 </button>
@@ -1025,7 +1025,7 @@ export default function Contacts({
 
                 <button
                   type="submit"
-                  className="w-full py-2 rounded-xl bg-teal-500 text-white text-xs font-bold cursor-pointer shadow-lg mt-2"
+                  className="w-full py-2 rounded-xl bg-teal-500 text-white text-xs font-bold cursor-pointer mt-2"
                 >
                   Valider et Lancer l'Affaire
                 </button>

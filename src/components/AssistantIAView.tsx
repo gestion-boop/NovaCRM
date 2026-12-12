@@ -350,11 +350,11 @@ const SortableQuickPrompt: React.FC<{
       {...listeners}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       onClick={onSelect}
-      className={`w-full px-3 py-2.5 sm:px-4 sm:py-3 rounded-2xl bg-white/80 hover:bg-white border border-white/90 shadow-sm hover:shadow text-left flex items-center gap-2.5 sm:gap-3 text-[#1a1230] text-xs sm:text-sm font-semibold transition-all touch-none cursor-grab active:cursor-grabbing group hover:scale-[1.01] ${
-        isDragging ? 'opacity-40 z-50 shadow-lg' : ''
+      className={`w-full px-3 py-2.5 sm:px-4 sm:py-3 rounded-2xl bg-white/80 hover:bg-white border border-white/90 hover:shadow text-left flex items-center gap-2.5 sm:gap-3 text-[#1a1230] text-xs sm:text-sm font-semibold transition-all touch-none cursor-grab active:cursor-grabbing group hover:scale-[1.01] ${
+        isDragging ? 'opacity-40 z-50' : ''
       }`}
     >
-      <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border transition-transform group-hover:scale-105 ${color || 'bg-[#F7BC5F]/20 text-[#B8863F] border-[#F7BC5F]/30'}`}>
+      <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border transition-transform ${color || 'bg-[#F7BC5F]/20 text-[#B8863F] border-[#F7BC5F]/30'}`}>
         <Icon className="w-4 h-4" />
       </div>
       {/* Demande explicite (30/08/2026) : "sur desktop, avoir les textes en
@@ -461,7 +461,7 @@ const SummaryDetails: React.FC<{ details: string }> = ({ details }) => {
         const cleanHeader = sec.header.replace(/^[📋📅⚠️✅]\s*/, '');
 
         return (
-          <div key={si} className="rounded-2xl border border-emerald-500/25 bg-white/75 backdrop-blur-md p-3.5 sm:p-4 shadow-sm space-y-3">
+          <div key={si} className="rounded-2xl border border-emerald-500/25 bg-white/75 backdrop-blur-md p-3.5 sm:p-4 space-y-3">
             <div className="flex items-center justify-between pb-2 border-b border-emerald-500/15">
               <div className="flex items-center gap-2">
                 <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border ${
@@ -3114,7 +3114,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
   // quelle que soit la vue active.
   const TabSwitcher = ({ light }: { light: boolean }) => (
     <div
-      className={`nova-readable-tabs z-20 inline-flex items-center gap-1 rounded-full p-1 border shadow-md ${
+      className={`nova-readable-tabs z-20 inline-flex items-center gap-1 rounded-full p-1 border ${
         light ? 'bg-white/80 backdrop-blur border-white/70' : 'bg-white/5 border-white/10'
       }`}
     >
@@ -3166,7 +3166,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
         onClick={() => setActiveTab('chat')}
         className="absolute inset-0 bg-black/10"
       />
-      <div className="relative w-full sm:w-[400px] h-full bg-[#081318]/97 backdrop-blur-xl border-l border-white/10 shadow-2xl overflow-y-auto text-white animate-fade-in">
+      <div className="relative w-full sm:w-[400px] h-full bg-[#081318]/97 backdrop-blur-xl border-l border-white/10 overflow-y-auto text-white animate-fade-in">
         {/* En-tête épinglé en haut du panneau : reste visible même en
             faisant défiler la galerie d'images, le bouton Valider ne
             disparaît donc plus jamais pendant le choix. Le panneau est un
@@ -3182,7 +3182,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
             <button
               type="button"
               onClick={() => setActiveTab('chat')}
-              className="px-4 py-2 rounded-xl font-bold text-xs bg-[#F7BC5F] hover:bg-[#F9C977] text-slate-950 flex items-center gap-1.5 shadow-lg active:scale-95 transition-all shrink-0"
+              className="px-4 py-2 rounded-xl font-bold text-xs bg-[#F7BC5F] hover:bg-[#F9C977] text-slate-950 flex items-center gap-1.5 active:scale-95 transition-all shrink-0"
             >
               <Check className="w-3.5 h-3.5" />
               Valider
@@ -3303,7 +3303,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
           onClick={onClose}
           title="Retour"
           aria-label="Retour au CRM"
-          className="nova-readable-back nova-readable-control absolute left-4 z-20 w-9 h-9 rounded-full bg-white/70 hover:bg-white/90 border border-white/80 shadow-sm text-[#1a1230] flex items-center justify-center transition-colors cursor-pointer"
+          className="nova-readable-back nova-readable-control absolute left-4 z-20 w-9 h-9 rounded-full bg-white/70 hover:bg-white/90 border border-white/80 text-[#1a1230] flex items-center justify-center transition-colors cursor-pointer"
           style={{ top: 'calc(1rem + env(safe-area-inset-top, 0px))' }}
         >
           <ChevronLeft className="w-5 h-5" />
@@ -3314,7 +3314,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
           mobile (Nova IA s'affiche en plein écran, sans la barre d'app qui
           gère habituellement cette zone) — padding de sécurité iOS ajouté. */}
       <div
-        className={`nova-readable-toolbar absolute z-20 flex items-center gap-1 sm:gap-1.5 p-1 rounded-2xl bg-white/85 hover:bg-white/95 backdrop-blur-md border border-white/90 shadow-md transition-all ${
+        className={`nova-readable-toolbar absolute z-20 flex items-center gap-1 sm:gap-1.5 p-1 rounded-2xl bg-white/85 hover:bg-white/95 backdrop-blur-md border border-white/90 transition-all ${
           isPopup ? 'right-3 top-3' : 'right-2 sm:right-6'
         }`}
         style={isPopup ? undefined : { top: 'calc(1rem + env(safe-area-inset-top, 0px))' }}
@@ -3376,7 +3376,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
                 <div className="nova-readable-mascot"><NovaMascotte taille={isPopup ? 78 : 115} /></div>
                 {activeClient ? (
                   <div className="space-y-1.5">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/95 border border-[#F7BC5F] text-[#1a1230] text-xs font-black shadow-md">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/95 border border-[#F7BC5F] text-[#1a1230] text-xs font-black">
                       <User className="w-3.5 h-3.5 text-[#B8863F]" />
                       <span>Fiche client · {activeClient.name}</span>
                       {activeClient.clientType && (
@@ -3386,7 +3386,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
                     <h1
                       className={`nova-readable-title ${isPopup ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'} font-black tracking-tight ${
                         darkWallpaperActive
-                          ? 'text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]'
+                          ? 'text-white'
                           : 'text-[#1a1230]'
                       }`}
                     >
@@ -3395,7 +3395,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
                     <p
                       className={`nova-readable-subtitle text-xs max-w-md mx-auto ${
                         darkWallpaperActive
-                          ? 'text-white/90 drop-shadow-[0_1px_8px_rgba(0,0,0,0.85)]'
+                          ? 'text-white/90'
                           : 'text-[#1a1230]/75'
                       }`}
                     >
@@ -3406,7 +3406,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
                   <h1
                     className={`nova-readable-title text-3xl sm:text-4xl font-black tracking-tight ${
                       darkWallpaperActive
-                        ? 'text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] nova-greeting-title on-dark-wallpaper'
+                        ? 'text-white nova-greeting-title on-dark-wallpaper'
                         : 'text-[#1a1230] nova-greeting-title'
                     }`}
                   >
@@ -3431,9 +3431,9 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
                             handleSendMessage(p.prompt);
                           }
                         }}
-                        className="nova-quick-prompt-btn w-full px-2.5 py-2.5 sm:px-3 sm:py-2.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/80 shadow-md hover:shadow-lg text-left flex items-center gap-2 text-slate-900 text-[11px] sm:text-xs font-semibold transition-all cursor-pointer group hover:scale-[1.01]"
+                        className="nova-quick-prompt-btn w-full px-2.5 py-2.5 sm:px-3 sm:py-2.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/80 hover:shadow-lg text-left flex items-center gap-2 text-slate-900 text-[11px] sm:text-xs font-semibold transition-all cursor-pointer group hover:scale-[1.01]"
                       >
-                        <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center shrink-0 border transition-transform group-hover:scale-105 ${p.color}`}>
+                        <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center shrink-0 border transition-transform ${p.color}`}>
                           <p.icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                         </div>
                         <span className="leading-snug font-bold text-slate-900">{p.label}</span>
@@ -3449,9 +3449,9 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
                           key={p.label}
                           type="button"
                           onClick={() => handleSendMessage(p.prompt)}
-                          className="nova-quick-prompt-btn w-full px-3 py-2.5 sm:px-4 sm:py-3 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/80 shadow-md hover:shadow-lg text-left flex items-center gap-2.5 sm:gap-3 text-slate-900 text-xs sm:text-sm font-semibold transition-all cursor-pointer group hover:scale-[1.01]"
+                          className="nova-quick-prompt-btn w-full px-3 py-2.5 sm:px-4 sm:py-3 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/80 hover:shadow-lg text-left flex items-center gap-2.5 sm:gap-3 text-slate-900 text-xs sm:text-sm font-semibold transition-all cursor-pointer group hover:scale-[1.01]"
                         >
-                          <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border transition-transform group-hover:scale-105 ${p.color || 'bg-[#F7BC5F]/20 text-[#B8863F] border-[#F7BC5F]/30'}`}>
+                          <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border transition-transform ${p.color || 'bg-[#F7BC5F]/20 text-[#B8863F] border-[#F7BC5F]/30'}`}>
                             <Icon className="w-4 h-4" />
                           </div>
                           <span className="leading-tight font-bold text-slate-900">{p.label}</span>
@@ -3477,7 +3477,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
                 {/* Avatar — logo Nova (mascotte statique) à côté de chaque
                     réponse IA, avatar utilisateur classique côté user. */}
                 <div
-                  className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 shadow-md overflow-hidden ${
+                  className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden ${
                     isUser
                       ? 'bg-[#F7BC5F] text-black font-black'
                       : 'bg-gradient-to-br from-[#F7BC5F] to-[#B8863F] text-slate-950 border border-[#FAD592]'
@@ -3497,8 +3497,8 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
                   <div
                     className={`nova-message-bubble p-4 sm:p-5 rounded-3xl text-xs sm:text-sm leading-relaxed ${
                       isUser
-                        ? 'nova-user-bubble bg-gradient-to-r from-[#F7BC5F] via-[#F9C977] to-[#E5A642] text-slate-950 font-bold rounded-tr-none shadow-[0_10px_25px_-5px_rgba(247,188,95,0.35)]'
-                        : 'nova-assistant-bubble bg-white/95 backdrop-blur-xl text-[#1a1230] border border-white/80 rounded-tl-none shadow-[0_15px_35px_-5px_rgba(0,0,0,0.12),0_0_15px_rgba(247,188,95,0.05)]'
+                        ? 'nova-user-bubble bg-gradient-to-r from-[#F7BC5F] via-[#F9C977] to-[#E5A642] text-slate-950 font-bold rounded-tr-none'
+                        : 'nova-assistant-bubble bg-white/95 backdrop-blur-xl text-[#1a1230] border border-white/80 rounded-tl-none'
                     }`}
                   >
                     <div className="markdown-body">
@@ -3547,7 +3547,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
                         {m.actionsExecuted.map((act, i) => (
                           <div
                             key={i}
-                            className="p-4 sm:p-5 rounded-2xl bg-gradient-to-b from-white/95 to-emerald-50/70 border border-emerald-500/25 text-emerald-950 text-sm sm:text-base flex items-start gap-3.5 shadow-sm"
+                            className="p-4 sm:p-5 rounded-2xl bg-gradient-to-b from-white/95 to-emerald-50/70 border border-emerald-500/25 text-emerald-950 text-sm sm:text-base flex items-start gap-3.5"
                           >
                             <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-500/10 border border-emerald-500/30 text-emerald-800 flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
                               {act.type === 'contact' && <UserPlus className="w-4 h-4" />}
@@ -3677,7 +3677,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
                               >
                                 <div
                                   onClick={(e) => e.stopPropagation()}
-                                  className="w-full max-w-2xl max-h-[90vh] bg-white text-sky-950 rounded-2xl shadow-2xl border border-sky-300 flex flex-col overflow-hidden"
+                                  className="w-full max-w-2xl max-h-[90vh] bg-white text-sky-950 rounded-2xl border border-sky-300 flex flex-col overflow-hidden"
                                 >
                                   <div className="flex items-center gap-2 p-4 border-b border-sky-200 shrink-0">
                                     <Mail className="w-4 h-4 text-sky-700 shrink-0" />
@@ -3922,7 +3922,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
                           key={p.id}
                           type="button"
                           onClick={() => { setSelectedProperty(p); setPropertyPhotoIndex(0); }}
-                          className="shrink-0 w-52 text-left rounded-xl overflow-hidden bg-[#0b1c1e] border border-[#F7BC5F]/25 shadow-lg hover:border-[#F7BC5F]/60 transition-colors"
+                          className="shrink-0 w-52 text-left rounded-xl overflow-hidden bg-[#0b1c1e] border border-[#F7BC5F]/25 hover:border-[#F7BC5F]/60 transition-colors"
                         >
                           <div className="w-full h-32 bg-black/30">
                             {p.image ? (
@@ -3954,7 +3954,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
                   {/* Ticket #250 : image générée par Nova (generate_image),
                       avec ses actions dédiées. */}
                   {m.generatedImage && (
-                    <div className="rounded-xl overflow-hidden bg-[#0b1c1e] border border-[#F7BC5F]/25 shadow-lg max-w-xs">
+                    <div className="rounded-xl overflow-hidden bg-[#0b1c1e] border border-[#F7BC5F]/25 max-w-xs">
                       <img
                         src={m.generatedImage.dataUrl}
                         alt={m.generatedImage.label}
@@ -4017,7 +4017,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
 
           {/* Loading Indicator */}
           {loading && (
-            <div className="flex items-center gap-3 p-3 rounded-2xl bg-white/85 border border-white/70 w-fit text-xs text-[#1a1230] animate-pulse shadow-md">
+            <div className="flex items-center gap-3 p-3 rounded-2xl bg-white/85 border border-white/70 w-fit text-xs text-[#1a1230] animate-pulse">
               <Bot className="w-4 h-4 animate-spin" />
               <span>Nova réfléchit...</span>
             </div>
@@ -4035,7 +4035,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
       )}
 
       {dicteeAgent && (
-        <div className="z-10 mb-3 w-full max-w-xl rounded-2xl bg-white/95 backdrop-blur-xl border border-rose-500/30 shadow-[0_15px_40px_-10px_rgba(225,29,72,0.35)] px-4 py-3 flex items-start gap-3">
+        <div className="z-10 mb-3 w-full max-w-xl rounded-2xl bg-white/95 backdrop-blur-xl border border-rose-500/30 px-4 py-3 flex items-start gap-3">
           <span className="mt-1 w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse shrink-0" />
           <div className="flex-1 min-w-0">
             <p className="text-[11px] font-black uppercase tracking-wider text-rose-600">Nova vous écoute</p>
@@ -4061,7 +4061,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
         // peu contrasté. border-black/15 reste discret mais délimite
         // vraiment la barre, dans les deux thèmes (cette carte reste
         // volontairement blanche quel que soit le mode, inchangé).
-        className="nova-input-pill z-10 w-full max-w-xl flex items-end gap-2 bg-white/95 backdrop-blur-xl rounded-full shadow-[0_15px_40px_-10px_rgba(0,0,0,0.18),0_0_20px_rgba(247,188,95,0.1)] border border-slate-200/90 px-3 py-2 transition-all ring-1 ring-black/5 focus-within:ring-2 focus-within:ring-[#F7BC5F]/70"
+        className="nova-input-pill z-10 w-full max-w-xl flex items-end gap-2 bg-white/95 backdrop-blur-xl rounded-full border border-slate-200/90 px-3 py-2 transition-all ring-1 ring-black/5 focus-within:ring-2 focus-within:ring-[#F7BC5F]/70"
       >
         <button
           type="button"
@@ -4112,7 +4112,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
             type="button"
             onClick={enterVoiceMode}
             title="Mode vocal — parler avec Nova en direct"
-            className="w-9 h-9 shrink-0 rounded-full overflow-hidden bg-gradient-to-br from-[#F7BC5F] to-[#B8863F] hover:brightness-110 shadow-md transition-all mb-0.5"
+            className="w-9 h-9 shrink-0 rounded-full overflow-hidden bg-gradient-to-br from-[#F7BC5F] to-[#B8863F] hover:brightness-110 transition-all mb-0.5"
           >
             <img src="/nova-mascotte.png" alt="Nova" className="w-full h-full object-cover scale-110" />
           </button>
@@ -4127,7 +4127,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
           data-listening={dicteeAgent}
           className={`nova-readable-control w-9 h-9 shrink-0 rounded-full flex items-center justify-center transition-all active:scale-95 cursor-pointer mb-0.5 ${
             dicteeAgent
-              ? 'bg-rose-600 text-white animate-pulse shadow-md'
+              ? 'bg-rose-600 text-white animate-pulse'
               : 'bg-black/5 hover:bg-black/10 text-[#1a1230]'
           }`}
         >
@@ -4138,7 +4138,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
           title="Envoyer"
           aria-label="Envoyer"
           disabled={!promptInput.trim()}
-          className="nova-readable-control nova-readable-send w-9 h-9 shrink-0 rounded-full bg-gradient-to-r from-[#F7BC5F] to-[#E5A642] hover:brightness-110 active:scale-95 disabled:opacity-40 disabled:cursor-default text-slate-950 flex items-center justify-center shadow-md transition-all cursor-pointer mb-0.5"
+          className="nova-readable-control nova-readable-send w-9 h-9 shrink-0 rounded-full bg-gradient-to-r from-[#F7BC5F] to-[#E5A642] hover:brightness-110 active:scale-95 disabled:opacity-40 disabled:cursor-default text-slate-950 flex items-center justify-center transition-all cursor-pointer mb-0.5"
         >
           <Send className="w-4 h-4" />
         </button>
@@ -4177,7 +4177,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-2xl max-h-[90vh] bg-[#0a1e20] border border-[#F7BC5F]/30 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+            className="w-full max-w-2xl max-h-[90vh] bg-[#0a1e20] border border-[#F7BC5F]/30 rounded-2xl flex flex-col overflow-hidden"
           >
             <div className="flex items-center gap-2 p-4 border-b border-[#144447]/60 shrink-0">
               <button
@@ -4437,7 +4437,7 @@ export const AssistantIAView: React.FC<AssistantIAViewProps> = ({ initialPrompt,
               logo Nova accompagne désormais le bouton micro dans une même
               rangée, plutôt qu'un bouton micro isolé. */}
           <div className="mt-6 flex items-center gap-4">
-            <div className="w-10 h-10 rounded-full overflow-hidden shadow-lg shrink-0">
+            <div className="w-10 h-10 rounded-full overflow-hidden shrink-0">
               <img src="/nova-mascotte.png" alt="Nova" className="w-full h-full object-cover scale-110" />
             </div>
             <button

@@ -560,7 +560,7 @@ export const NouveauLeadModal: React.FC<NouveauLeadModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/75 backdrop-blur-sm animate-fade-in overflow-y-auto">
-      <div className="relative w-full max-w-5xl bg-[#061a1d] border border-[#144447] rounded-2xl shadow-2xl my-auto overflow-hidden flex flex-col max-h-[92vh] h-full sm:h-auto">
+      <div className="relative w-full max-w-5xl bg-[#061a1d] border border-[#144447] rounded-2xl my-auto overflow-hidden flex flex-col max-h-[92vh] h-full sm:h-auto">
         
         {/* Modal Header */}
         <div className="flex items-center justify-between gap-2 px-4 sm:px-5 py-3.5 bg-[#07191b] border-b border-[#144447]/80 shrink-0">
@@ -588,7 +588,7 @@ export const NouveauLeadModal: React.FC<NouveauLeadModalProps> = ({
                 }
               }}
               disabled={submitting}
-              className="hidden sm:flex whitespace-nowrap px-3.5 py-1.5 bg-[#F7BC5F] hover:bg-[#d4a83b] text-slate-950 font-black text-xs rounded-xl items-center gap-1.5 shadow-md active:scale-95 transition-all cursor-pointer disabled:opacity-60"
+              className="hidden sm:flex whitespace-nowrap px-3.5 py-1.5 bg-[#F7BC5F] hover:bg-[#d4a83b] text-slate-950 font-black text-xs rounded-xl items-center gap-1.5 active:scale-95 transition-all cursor-pointer disabled:opacity-60"
               title={modification ? 'Enregistrer les modifications' : 'Créer un Lead'}
             >
               {submitting ? (
@@ -1290,7 +1290,7 @@ export const NouveauLeadModal: React.FC<NouveauLeadModalProps> = ({
         </div>
 
         {/* Modal Footer Actions - Toujours épinglé en bas */}
-        <div className="px-5 py-3.5 bg-[#07191b] border-t border-[#144447]/80 flex items-center justify-end gap-3 shrink-0 sticky bottom-0 z-20 shadow-[0_-10px_20px_rgba(0,0,0,0.4)]">
+        <div className="px-5 py-3.5 bg-[#07191b] border-t border-[#144447]/80 flex items-center justify-end gap-3 shrink-0 sticky bottom-0 z-20">
           <button
             type="button"
             onClick={onClose}
@@ -1309,7 +1309,7 @@ export const NouveauLeadModal: React.FC<NouveauLeadModalProps> = ({
               }
             }}
             disabled={submitting}
-            className="px-5 py-2.5 bg-[#F7BC5F] hover:bg-[#d4a83b] text-slate-950 font-black text-xs rounded-xl flex items-center gap-2 shadow-lg transition-all active:scale-95 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            className="px-5 py-2.5 bg-[#F7BC5F] hover:bg-[#d4a83b] text-slate-950 font-black text-xs rounded-xl flex items-center gap-2 transition-all active:scale-95 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {submitting ? <Loader2 className="w-4 h-4 stroke-[2.5] animate-spin" /> : modification ? <Save className="w-4 h-4 stroke-[2.5]" /> : <UserPlus className="w-4 h-4 stroke-[2.5]" />}
             <span>{submitting ? (modification ? 'Enregistrement…' : 'Création...') : modification ? 'Enregistrer' : 'Créer un Lead'}</span>

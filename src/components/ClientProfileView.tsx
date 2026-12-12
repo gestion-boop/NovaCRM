@@ -2898,7 +2898,7 @@ export default function ClientProfileView({
           type="button"
           disabled={quickDictationSaving || !quickDictationText.trim() || quickDictationListening || quickDictationFinishing}
           onClick={() => void saveQuickDictationAsNote()}
-          className={`px-3.5 py-1.5 rounded-xl bg-[#F7BC5F] hover:bg-[#f9c977] text-slate-950 text-xs font-extrabold flex items-center gap-1.5 disabled:opacity-40 shadow-sm transition-all cursor-pointer ${quickReportMode ? 'min-h-11' : ''}`}
+          className={`px-3.5 py-1.5 rounded-xl bg-[#F7BC5F] hover:bg-[#f9c977] text-slate-950 text-xs font-extrabold flex items-center gap-1.5 disabled:opacity-40 transition-all cursor-pointer ${quickReportMode ? 'min-h-11' : ''}`}
         >
           {quickDictationSaving ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -3534,7 +3534,7 @@ export default function ClientProfileView({
                   </div>
                   <button
                     onClick={() => { setEditingTask(null); setShowTaskModal(true); }}
-                    className="px-4 py-2 bg-[#F7BC5F] hover:bg-[#F9C977] text-slate-950 font-black text-xs rounded-xl flex items-center gap-2 shadow-lg transition-transform hover:scale-105"
+                    className="px-4 py-2 bg-[#F7BC5F] hover:bg-[#F9C977] text-slate-950 font-black text-xs rounded-xl flex items-center gap-2 transition-transform"
                   >
                     <Plus className="w-4 h-4 stroke-[3]" />
                     Ajouter
@@ -3690,7 +3690,7 @@ export default function ClientProfileView({
                         setNewApptDate(now.toISOString().slice(0, 10));
                         setShowNewAppointment(true);
                       }}
-                      className="px-4 py-2 bg-[#F7BC5F] hover:bg-[#F9C977] text-slate-950 font-black text-xs rounded-xl flex items-center gap-2 shadow-lg transition-transform hover:scale-105"
+                      className="px-4 py-2 bg-[#F7BC5F] hover:bg-[#F9C977] text-slate-950 font-black text-xs rounded-xl flex items-center gap-2 transition-transform"
                     >
                       <Plus className="w-4 h-4 stroke-[3]" />
                       Nouveau rendez-vous
@@ -3861,7 +3861,7 @@ export default function ClientProfileView({
                                   <div
                                     ref={providedDrag.innerRef}
                                     {...providedDrag.draggableProps}
-                                    className={`p-4 rounded-2xl bg-[#07191b] border ${n.isPinned ? 'border-[#F7BC5F]/70 bg-[#0b2427]' : 'border-[#144447]'} space-y-2 relative group hover:border-[#226368] transition-all shadow-md ${snapshot.isDragging ? 'shadow-2xl scale-[1.02] z-50 border-[#F9C977] bg-[#0d2a2d]' : ''}`}
+                                    className={`p-4 rounded-2xl bg-[#07191b] border ${n.isPinned ? 'border-[#F7BC5F]/70 bg-[#0b2427]' : 'border-[#144447]'} space-y-2 relative group hover:border-[#226368] transition-all ${snapshot.isDragging ? 'shadow-2xl scale-[1.02] z-50 border-[#F9C977] bg-[#0d2a2d]' : ''}`}
                                   >
                                     <div className="flex items-center justify-between gap-2">
                                       <div className="flex items-center gap-2">
@@ -3948,7 +3948,7 @@ export default function ClientProfileView({
             {/* Modal for adding or editing a note with Voice Dictation */}
             {showNewNoteModal && createPortal(
               <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
-                <div className="bg-[#07191b] border border-[#1b4e52] rounded-2xl max-w-lg w-full p-6 text-white shadow-2xl relative animate-scale-up">
+                <div className="bg-[#07191b] border border-[#1b4e52] rounded-2xl max-w-lg w-full p-6 text-white relative animate-scale-up">
                   {/* Modal Header */}
                   <div className="flex items-start justify-between mb-5">
                     <div className="flex items-center gap-3">
@@ -4018,7 +4018,7 @@ export default function ClientProfileView({
                         placeholder="Ajoutez une note... (utilisez @ pour mentionner)"
                         value={noteContent}
                         onChange={(e) => setNoteContent(e.target.value)}
-                        className="w-full bg-[#030d0f] border border-[#1d575b] rounded-xl p-3.5 text-xs text-white focus:outline-none focus:border-[#F7BC5F] resize-none leading-relaxed shadow-inner"
+                        className="w-full bg-[#030d0f] border border-[#1d575b] rounded-xl p-3.5 text-xs text-white focus:outline-none focus:border-[#F7BC5F] resize-none leading-relaxed"
                       />
                     </div>
 
@@ -4045,7 +4045,7 @@ export default function ClientProfileView({
                         <button
                           type="button"
                           onClick={toggleDictation}
-                          className="px-4 py-2.5 rounded-xl bg-[#0a2326] border border-[#184c50] hover:bg-[#113236] text-white font-semibold text-xs flex items-center gap-2 shadow-md transition-all cursor-pointer"
+                          className="px-4 py-2.5 rounded-xl bg-[#0a2326] border border-[#184c50] hover:bg-[#113236] text-white font-semibold text-xs flex items-center gap-2 transition-all cursor-pointer"
                         >
                           <Mic className="w-4 h-4 text-[#F9C977]" />
                           <span>Dicter</span>
@@ -4054,7 +4054,7 @@ export default function ClientProfileView({
                         <button
                           type="button"
                           onClick={toggleDictation}
-                          className="px-4 py-2.5 rounded-xl bg-rose-950/70 border border-rose-500/80 hover:bg-rose-900/80 font-bold text-xs flex items-center gap-2 shadow-lg transition-all cursor-pointer animate-pulse"
+                          className="px-4 py-2.5 rounded-xl bg-rose-950/70 border border-rose-500/80 hover:bg-rose-900/80 font-bold text-xs flex items-center gap-2 transition-all cursor-pointer animate-pulse"
                         >
                           <Square className="w-4 h-4 text-red-500 fill-red-500" />
                           <span className="text-red-500 font-extrabold tracking-wide">Arrêter</span>
@@ -4065,7 +4065,7 @@ export default function ClientProfileView({
                       <button
                         type="submit"
                         disabled={noteSaving}
-                        className="px-5 py-2.5 rounded-xl bg-[#cba135] hover:bg-[#b88f2d] text-slate-950 font-bold text-xs flex items-center gap-2 shadow-lg transition-all cursor-pointer disabled:opacity-50"
+                        className="px-5 py-2.5 rounded-xl bg-[#cba135] hover:bg-[#b88f2d] text-slate-950 font-bold text-xs flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
                       >
                         <Save className="w-4 h-4" />
                         <span>{noteSaving ? 'Sauvegarde...' : 'Sauvegarder'}</span>
@@ -4226,7 +4226,7 @@ export default function ClientProfileView({
 
                   <button
                     onClick={() => setShowDocModal(true)}
-                    className="px-4 py-2 bg-[#F7BC5F] hover:bg-[#F9C977] text-slate-950 font-black text-xs rounded-xl flex items-center gap-2 shadow-lg transition-transform hover:scale-105 cursor-pointer"
+                    className="px-4 py-2 bg-[#F7BC5F] hover:bg-[#F9C977] text-slate-950 font-black text-xs rounded-xl flex items-center gap-2 transition-transform cursor-pointer"
                   >
                     <Plus className="w-4 h-4 stroke-[3]" />
                     Ajouter un document
@@ -4245,7 +4245,7 @@ export default function ClientProfileView({
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {clientDocs.map((doc) => (
-                      <div key={doc.id} className="p-4 rounded-2xl bg-[#0a1e20] border border-[#144447]/60 hover:border-[#1d5c60] transition-all flex items-start justify-between gap-3 group shadow-md">
+                      <div key={doc.id} className="p-4 rounded-2xl bg-[#0a1e20] border border-[#144447]/60 hover:border-[#1d5c60] transition-all flex items-start justify-between gap-3 group">
                         <div className="flex items-start gap-3">
                           <div className="w-10 h-10 rounded-xl bg-[#143c3f] border border-[#1d5c60] flex items-center justify-center text-[#F9C977] shrink-0">
                             <FileText className="w-5 h-5" />
@@ -4317,7 +4317,7 @@ export default function ClientProfileView({
 
                 {showDocModal && createPortal(
                   <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4" onClick={() => setShowDocModal(false)}>
-                    <div onClick={(e) => e.stopPropagation()} className="bg-[#07191b] border border-[#1b4e52] rounded-2xl max-w-lg w-full p-6 sm:p-7 text-white shadow-2xl relative animate-scale-up">
+                    <div onClick={(e) => e.stopPropagation()} className="bg-[#07191b] border border-[#1b4e52] rounded-2xl max-w-lg w-full p-6 sm:p-7 text-white relative animate-scale-up">
                       <div className="flex items-start justify-between mb-6">
                         <div className="flex items-center gap-3">
                           <div className="w-11 h-11 rounded-2xl bg-[#F7BC5F]/10 border border-[#F7BC5F]/30 flex items-center justify-center text-[#F9C977] shrink-0">
@@ -4404,7 +4404,7 @@ export default function ClientProfileView({
                           <button
                             type="submit"
                             disabled={docSaving}
-                            className="px-5 py-2.5 rounded-xl bg-[#F7BC5F] hover:bg-[#F9C977] text-slate-950 font-black text-sm shadow-lg cursor-pointer disabled:opacity-50"
+                            className="px-5 py-2.5 rounded-xl bg-[#F7BC5F] hover:bg-[#F9C977] text-slate-950 font-black text-sm cursor-pointer disabled:opacity-50"
                           >
                             {docSaving ? 'Enregistrement...' : 'Enregistrer le document'}
                           </button>
@@ -4533,9 +4533,9 @@ export default function ClientProfileView({
                                     <Smile className="w-3.5 h-3.5" />
                                   </button>
                                   {showEmojiPickerFor === m.id && (
-                                    <div className={`absolute z-20 top-full mt-1 flex gap-1 bg-[#0a1e20] border border-[#144447]/60 rounded-xl p-1.5 shadow-xl ${mine ? 'right-0' : 'left-0'}`}>
+                                    <div className={`absolute z-20 top-full mt-1 flex gap-1 bg-[#0a1e20] border border-[#144447]/60 rounded-xl p-1.5 ${mine ? 'right-0' : 'left-0'}`}>
                                       {NOVA_QUICK_REACTIONS.map((e) => (
-                                        <button key={e} type="button" onClick={() => void handleToggleReaction(m, e)} className="text-lg hover:scale-125 transition-transform">
+                                        <button key={e} type="button" onClick={() => void handleToggleReaction(m, e)} className="text-lg transition-transform">
                                           {renderEmojiOrNova(e)}
                                         </button>
                                       ))}
@@ -4543,7 +4543,7 @@ export default function ClientProfileView({
                                           mini-expressions Nova et "les vrais" emojis. */}
                                       <div className="w-px self-stretch bg-[#144447]/60 mx-0.5" />
                                       {QUICK_EMOJIS.map((e) => (
-                                        <button key={e} type="button" onClick={() => void handleToggleReaction(m, e)} className="text-lg hover:scale-125 transition-transform">
+                                        <button key={e} type="button" onClick={() => void handleToggleReaction(m, e)} className="text-lg transition-transform">
                                           {e}
                                         </button>
                                       ))}
@@ -4613,7 +4613,7 @@ export default function ClientProfileView({
                                     <CheckCheck className={`w-3 h-3 ${otherRead ? 'text-[#F9C977]' : ''}`} />
                                   </button>
                                   {showReadByFor === m.id && (
-                                    <div className={`absolute z-20 bottom-full mb-1 bg-[#0b1c1e] border border-[#153c3f] rounded-lg px-2.5 py-1.5 shadow-xl text-[10px] text-slate-300 whitespace-nowrap max-w-[220px] overflow-hidden text-ellipsis ${mine ? 'right-0' : 'left-0'}`}>
+                                    <div className={`absolute z-20 bottom-full mb-1 bg-[#0b1c1e] border border-[#153c3f] rounded-lg px-2.5 py-1.5 text-[10px] text-slate-300 whitespace-nowrap max-w-[220px] overflow-hidden text-ellipsis ${mine ? 'right-0' : 'left-0'}`}>
                                       {lecteurs.length === 0
                                         ? 'Pas encore vu'
                                         : `Vu par ${lecteurs.map((r) => r.userName || 'Utilisateur').join(', ')}`}
@@ -4643,7 +4643,7 @@ export default function ClientProfileView({
                       <button type="button" onClick={() => void handleStopRecordingChat(true)} className="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 transition-colors" title="Annuler">
                         <X className="w-4 h-4" />
                       </button>
-                      <button type="button" onClick={() => void handleStopRecordingChat(false)} className="p-1.5 rounded-lg bg-rose-500 hover:bg-rose-600 text-white shadow-md shadow-rose-950/40 transition-all active:scale-95 flex items-center justify-center" title="Envoyer">
+                      <button type="button" onClick={() => void handleStopRecordingChat(false)} className="p-1.5 rounded-lg bg-rose-500 hover:bg-rose-600 text-white shadow-rose-950/40 transition-all active:scale-95 flex items-center justify-center" title="Envoyer">
                         <Square className="w-4 h-4 fill-current" />
                       </button>
                     </div>
@@ -4685,13 +4685,13 @@ export default function ClientProfileView({
                           <Smile className="w-5 h-5" />
                         </button>
                         {showComposerEmoji && createPortal(
-                          <div className="fixed z-[80] bottom-24 left-1/2 -translate-x-1/2 flex gap-1 bg-[#0a1e20] border border-[#144447]/60 rounded-xl p-2 shadow-2xl">
+                          <div className="fixed z-[80] bottom-24 left-1/2 -translate-x-1/2 flex gap-1 bg-[#0a1e20] border border-[#144447]/60 rounded-xl p-2">
                             {QUICK_EMOJIS.map((e) => (
                               <button
                                 key={e}
                                 type="button"
                                 onClick={() => { setChatInput((v) => v + e); setShowComposerEmoji(false); }}
-                                className="text-lg hover:scale-125 transition-transform"
+                                className="text-lg transition-transform"
                               >
                                 {e}
                               </button>
@@ -4706,7 +4706,7 @@ export default function ClientProfileView({
                       type="button"
                       onClick={() => (isRecordingChat ? void handleStopRecordingChat(false) : void handleStartRecordingChat())}
                       disabled={uploadingChatMedia}
-                      className={`justify-self-center w-16 h-16 rounded-full flex items-center justify-center shadow-lg transition-transform hover:scale-105 disabled:opacity-40 ${isRecordingChat ? 'bg-rose-500 text-white shadow-rose-500/40' : 'bg-rose-500/90 hover:bg-rose-500 text-white shadow-rose-500/30'}`}
+                      className={`justify-self-center w-16 h-16 rounded-full flex items-center justify-center transition-transform disabled:opacity-40 ${isRecordingChat ? 'bg-rose-500 text-white shadow-rose-500/40' : 'bg-rose-500/90 hover:bg-rose-500 text-white shadow-rose-500/30'}`}
                       title="Message vocal"
                     >
                       <Mic className="w-6 h-6" />
@@ -4716,7 +4716,7 @@ export default function ClientProfileView({
                       <button
                         type="submit"
                         disabled={chatSending || !chatInput.trim() || isRecordingChat}
-                        className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F7BC5F] hover:bg-[#F9C977] disabled:opacity-30 disabled:cursor-not-allowed text-slate-950 shadow-lg transition-transform hover:scale-105"
+                        className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F7BC5F] hover:bg-[#F9C977] disabled:opacity-30 disabled:cursor-not-allowed text-slate-950 transition-transform"
                       >
                         <Send className="w-4 h-4" />
                       </button>
@@ -4837,7 +4837,7 @@ export default function ClientProfileView({
                                   {leadMessageMenuId === m.id && (
                                     <>
                                       <div className="fixed inset-0 z-40" onClick={() => setLeadMessageMenuId(null)} />
-                                      <div className="absolute z-50 top-full right-0 mt-1 bg-[#0a1e20] border border-[#144447]/60 rounded-xl shadow-xl overflow-hidden w-32">
+                                      <div className="absolute z-50 top-full right-0 mt-1 bg-[#0a1e20] border border-[#144447]/60 rounded-xl overflow-hidden w-32">
                                         {m.kind === 'text' && (
                                           <button onClick={() => startEditingLeadMessage(m)} className="w-full px-3 py-2 flex items-center gap-2 text-xs text-white hover:bg-white/10">
                                             <Pencil className="w-3 h-3" /> Modifier
@@ -4885,9 +4885,9 @@ export default function ClientProfileView({
                     {leadEmojiPickerOpen && (
                       <>
                         <div className="fixed inset-0 z-40" onClick={() => setLeadEmojiPickerOpen(false)} />
-                        <div className="absolute z-50 bottom-full left-0 mb-2 bg-[#0a1e20] border border-[#144447]/60 rounded-2xl p-2 shadow-xl flex gap-1">
+                        <div className="absolute z-50 bottom-full left-0 mb-2 bg-[#0a1e20] border border-[#144447]/60 rounded-2xl p-2 flex gap-1">
                           {QUICK_EMOJIS.map((e) => (
-                            <button key={e} onClick={() => insertLeadEmoji(e)} className="text-xl hover:scale-125 transition-transform p-1">{e}</button>
+                            <button key={e} onClick={() => insertLeadEmoji(e)} className="text-xl transition-transform p-1">{e}</button>
                           ))}
                         </div>
                       </>
@@ -4941,7 +4941,7 @@ export default function ClientProfileView({
 
       {showQuestionnaireModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4" onClick={() => setShowQuestionnaireModal(false)}>
-          <div onClick={(e) => e.stopPropagation()} className="bg-[#07191b] border border-[#1b4e52] rounded-2xl max-w-lg w-full p-6 text-white shadow-2xl relative animate-scale-up max-h-[85vh] flex flex-col">
+          <div onClick={(e) => e.stopPropagation()} className="bg-[#07191b] border border-[#1b4e52] rounded-2xl max-w-lg w-full p-6 text-white relative animate-scale-up max-h-[85vh] flex flex-col">
             <div className="flex items-start justify-between mb-4 shrink-0">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-[#143c3f] border border-[#1a5155] flex items-center justify-center text-[#F9C977]">
@@ -4969,7 +4969,7 @@ export default function ClientProfileView({
               <button
                 onClick={() => void handleSendQuestionnaire()}
                 disabled={questionnaireSending || !questionnaireEmail.trim()}
-                className="px-4 py-2.5 rounded-xl bg-[#F7BC5F] hover:bg-[#F9C977] disabled:opacity-40 text-slate-950 font-bold text-xs shadow-lg flex items-center gap-2 shrink-0"
+                className="px-4 py-2.5 rounded-xl bg-[#F7BC5F] hover:bg-[#F9C977] disabled:opacity-40 text-slate-950 font-bold text-xs flex items-center gap-2 shrink-0"
               >
                 {questionnaireSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                 Envoyer
@@ -5058,7 +5058,7 @@ export default function ClientProfileView({
 
       {showShareModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
-          <div className="bg-[#07191b] border border-[#1b4e52] rounded-2xl max-w-md w-full p-6 text-white shadow-2xl relative animate-scale-up">
+          <div className="bg-[#07191b] border border-[#1b4e52] rounded-2xl max-w-md w-full p-6 text-white relative animate-scale-up">
             <div className="flex items-start justify-between mb-4">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-[#143c3f] border border-[#1a5155] flex items-center justify-center text-[#F9C977]">
@@ -5129,7 +5129,7 @@ export default function ClientProfileView({
                   type="button"
                   disabled={!shareTargetId || shareSaving}
                   onClick={() => void handleShareContact()}
-                  className="px-5 py-2 rounded-xl bg-[#F7BC5F] hover:bg-[#F9C977] disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-bold text-xs shadow-lg cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[#F7BC5F] hover:bg-[#F9C977] disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-bold text-xs cursor-pointer"
                 >
                   {shareSaving ? 'Partage...' : 'Partager'}
                 </button>
@@ -5167,7 +5167,7 @@ export default function ClientProfileView({
               <div className="w-full flex flex-col gap-2">
                 <iframe
                   src={lightboxUrl.replace('/view', '/preview')}
-                  className="w-full h-[75vh] rounded-xl shadow-2xl border-0 bg-white"
+                  className="w-full h-[75vh] rounded-xl border-0 bg-white"
                   allow="autoplay"
                 />
                 <a
@@ -5180,7 +5180,7 @@ export default function ClientProfileView({
                 </a>
               </div>
             ) : (
-              <img src={lightboxUrl} alt="Aperçu" className="max-w-full max-h-[85vh] rounded-xl object-contain shadow-2xl" />
+              <img src={lightboxUrl} alt="Aperçu" className="max-w-full max-h-[85vh] rounded-xl object-contain" />
             )}
           </div>
         </div>
@@ -5195,7 +5195,7 @@ export default function ClientProfileView({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-2xl max-h-[88vh] bg-[#0a1e20] border border-[#144447]/60 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+            className="w-full max-w-2xl max-h-[88vh] bg-[#0a1e20] border border-[#144447]/60 rounded-2xl flex flex-col overflow-hidden"
           >
             <div className="flex items-start justify-between gap-3 p-5 border-b border-[#144447]/60 shrink-0">
               <div className="min-w-0">
@@ -5230,7 +5230,7 @@ export default function ClientProfileView({
               {!emailReplyOpen ? (
                 <button
                   onClick={() => setEmailReplyOpen(true)}
-                  className="px-4 py-2.5 rounded-xl bg-[#F7BC5F] hover:bg-[#F9C977] text-slate-950 font-bold text-xs flex items-center gap-2 shadow-lg cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl bg-[#F7BC5F] hover:bg-[#F9C977] text-slate-950 font-bold text-xs flex items-center gap-2 cursor-pointer"
                 >
                   <Send className="w-4 h-4" />
                   Répondre
@@ -5255,7 +5255,7 @@ export default function ClientProfileView({
                     <button
                       onClick={() => void handleSendEmailReply()}
                       disabled={emailReplySending || !emailReplyBody.trim()}
-                      className="px-5 py-2 rounded-xl bg-[#F7BC5F] hover:bg-[#F9C977] text-slate-950 font-bold text-xs flex items-center gap-2 shadow-lg cursor-pointer disabled:opacity-50"
+                      className="px-5 py-2 rounded-xl bg-[#F7BC5F] hover:bg-[#F9C977] text-slate-950 font-bold text-xs flex items-center gap-2 cursor-pointer disabled:opacity-50"
                     >
                       <Send className="w-4 h-4" />
                       {emailReplySending ? 'Envoi...' : 'Envoyer'}
@@ -5365,7 +5365,7 @@ export default function ClientProfileView({
 
       {montantEtapePrompt && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4" onClick={() => setMontantEtapePrompt(null)}>
-          <div onClick={(e) => e.stopPropagation()} className="bg-[#07191b] border border-[#1b4e52] rounded-2xl max-w-sm w-full p-6 text-white shadow-2xl relative animate-scale-up">
+          <div onClick={(e) => e.stopPropagation()} className="bg-[#07191b] border border-[#1b4e52] rounded-2xl max-w-sm w-full p-6 text-white relative animate-scale-up">
             {/* Conciergerie : « ce sera le même système, le TTC sera
                 comptabilisé dans le chiffre d'affaires de l'agence ». Même
                 champ, même circuit — seul l'intitulé change. */}
@@ -5417,7 +5417,7 @@ export default function ClientProfileView({
 
       {showArchiveModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4" onClick={() => setShowArchiveModal(false)}>
-          <div onClick={(e) => e.stopPropagation()} className="bg-[#07191b] border border-[#1b4e52] rounded-2xl max-w-sm w-full p-6 text-white shadow-2xl relative animate-scale-up">
+          <div onClick={(e) => e.stopPropagation()} className="bg-[#07191b] border border-[#1b4e52] rounded-2xl max-w-sm w-full p-6 text-white relative animate-scale-up">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-9 h-9 rounded-xl bg-[#143c3f] border border-[#1a5155] flex items-center justify-center text-[#F9C977]">
                 <Archive className="w-5 h-5" />

@@ -163,7 +163,7 @@ const ReviewRow: React.FC<{
                 type="button"
                 disabled={busy}
                 onClick={() => void reviewReservation(res, true)}
-                className="h-11 sm:h-9 px-4 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-950/30 disabled:opacity-40 flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+                className="h-11 sm:h-9 px-4 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-950/30 disabled:opacity-40 flex items-center justify-center gap-1.5 active:scale-95 transition-all"
               >
                 <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                 <span>Valider</span>
@@ -281,7 +281,7 @@ export const ReserverCameraView: React.FC<ReserverCameraViewProps> = ({ onOpenMo
 
         <button
           onClick={handleTriggerOpen}
-          className="w-full sm:w-auto justify-center bg-gradient-to-r from-purple-600 via-fuchsia-600 to-pink-600 hover:opacity-95 text-white font-semibold text-sm px-5 py-3 rounded-2xl flex items-center gap-2 shadow-lg shadow-purple-900/30 transition-all cursor-pointer active:scale-95 shrink-0"
+          className="w-full sm:w-auto justify-center bg-gradient-to-r from-purple-600 via-fuchsia-600 to-pink-600 hover:opacity-95 text-white font-semibold text-sm px-5 py-3 rounded-2xl flex items-center gap-2 shadow-purple-900/30 transition-all cursor-pointer active:scale-95 shrink-0"
         >
           <Plus className="w-4 h-4 stroke-[3]" />
           <span>Nouvelle réservation</span>

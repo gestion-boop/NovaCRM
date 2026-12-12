@@ -631,7 +631,7 @@ export const SupportView: React.FC = () => {
       <div className="relative nv-card-hero rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 overflow-hidden backdrop-blur-xl">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#F7BC5F] to-transparent opacity-85" />
         <div className="relative z-10 flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl nv-bento-gold border border-[#F7BC5F]/40 text-[#FAD592] flex items-center justify-center font-bold shadow-sm">
+          <div className="w-10 h-10 rounded-xl nv-bento-gold border border-[#F7BC5F]/40 text-[#FAD592] flex items-center justify-center font-bold">
             <LifeBuoy className="w-5 h-5 text-[#F9C977]" />
           </div>
           <div>
@@ -653,7 +653,7 @@ export const SupportView: React.FC = () => {
               target="_blank"
               rel="noopener noreferrer"
               title="Ouvrir la version Test pour vérifier les correctifs de Nova avant de valider"
-              className="text-xs font-semibold px-3.5 py-2 rounded-xl border bg-purple-500/15 border-purple-500/30 text-purple-300 hover:bg-purple-500/25 flex items-center gap-1.5 transition-all shadow-sm"
+              className="text-xs font-semibold px-3.5 py-2 rounded-xl border bg-purple-500/15 border-purple-500/30 text-purple-300 hover:bg-purple-500/25 flex items-center gap-1.5 transition-all"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               Version Test
@@ -661,7 +661,7 @@ export const SupportView: React.FC = () => {
           )}
           <button
             onClick={() => setShowCreate(true)}
-            className="bg-gradient-to-r from-[#FDE047] via-[#F7BC5F] to-[#E5A642] text-slate-950 font-black text-xs px-4 py-2 rounded-xl flex items-center gap-2 shadow-md hover:brightness-110 active:scale-95 transition-all cursor-pointer"
+            className="bg-gradient-to-r from-[#FDE047] via-[#F7BC5F] to-[#E5A642] text-slate-950 font-black text-xs px-4 py-2 rounded-xl flex items-center gap-2 hover:brightness-110 active:scale-95 transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
             <span>Ouvrir un ticket</span>
@@ -671,7 +671,7 @@ export const SupportView: React.FC = () => {
             onClick={() => setShowArchived((v) => !v)}
             title={showArchived ? 'Voir les tickets actifs' : 'Tickets archivés'}
             className={`p-2 rounded-xl border transition-all cursor-pointer ${
-              showArchived ? 'bg-[#F7BC5F]/15 border-[#F7BC5F]/40 text-[#F7BC5F] shadow-sm' : 'bg-white/5 border-white/10 text-gray-400 hover:text-white hover:bg-white/10'
+              showArchived ? 'bg-[#F7BC5F]/15 border-[#F7BC5F]/40 text-[#F7BC5F]' : 'bg-white/5 border-white/10 text-gray-400 hover:text-white hover:bg-white/10'
             }`}
           >
             <Archive className="w-3.5 h-3.5" />
@@ -713,14 +713,14 @@ export const SupportView: React.FC = () => {
                 setDraggedTicketId(null);
                 if (ticket) void setTicketStatus(ticket, col.value);
               }}
-              className={`support-column nv-bento-dark border rounded-2xl p-3.5 space-y-2.5 min-h-[220px] transition-all shadow-md relative overflow-hidden ${
+              className={`support-column nv-bento-dark border rounded-2xl p-3.5 space-y-2.5 min-h-[220px] transition-all relative overflow-hidden ${
                 dragOverColumn === col.value ? 'border-[#F7BC5F] ring-2 ring-[#F7BC5F]/40 bg-[#F7BC5F]/20' : 'border-white/10'
               }`}
             >
               <div className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#F7BC5F]/50 to-transparent" />
               <div className="flex items-center justify-between px-1 pb-1.5 border-b border-white/[0.08]">
                 <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#F7BC5F] shadow-[0_0_8px_rgba(247,188,95,0.7)]" />
+                  <span className="w-2 h-2 rounded-full bg-[#F7BC5F]" />
                   <h3 className="text-xs font-bold text-white tracking-wide">{col.label}</h3>
                 </div>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-slate-300 border border-white/10">{ticketsByStatus(col.value).length}</span>
@@ -793,7 +793,7 @@ export const SupportView: React.FC = () => {
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#F7BC5F]/40 to-transparent" />
                 <div className="relative z-10">
                   <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/35 shadow-sm">
+                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/35">
                       {statusLabel(ticket.status)}
                     </span>
                     <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${pMeta.classes}`}>{pMeta.label}</span>
@@ -1121,7 +1121,7 @@ export const SupportView: React.FC = () => {
                                       )}
                                     </button>
                                     {showReadByFor === m.id && (
-                                      <div className="absolute z-20 bottom-full right-0 mb-1 bg-[#0b1c1e] border border-[#153c3f] rounded-lg px-2.5 py-1.5 shadow-xl text-[10px] text-slate-300 whitespace-nowrap max-w-[220px] overflow-hidden text-ellipsis">
+                                      <div className="absolute z-20 bottom-full right-0 mb-1 bg-[#0b1c1e] border border-[#153c3f] rounded-lg px-2.5 py-1.5 text-[10px] text-slate-300 whitespace-nowrap max-w-[220px] overflow-hidden text-ellipsis">
                                         {lecteurs.length === 0
                                           ? 'Pas encore vu'
                                           : `Vu par ${lecteurs.map((r) => r.userName || 'Utilisateur').join(', ')}`}
@@ -1206,7 +1206,7 @@ export const SupportView: React.FC = () => {
             src={previewImageUrl}
             alt="Aperçu"
             onClick={(e) => e.stopPropagation()}
-            className="max-w-full max-h-[85vh] rounded-xl object-contain shadow-2xl"
+            className="max-w-full max-h-[85vh] rounded-xl object-contain"
           />
         </div>
       )}
