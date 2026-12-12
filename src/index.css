@@ -2603,3 +2603,67 @@ h4 { font-size: 14px !important; line-height: 1.3 !important; }
 [class*="text-[14px]"] { font-size: 13px !important; }
 [class*="text-[13px]"] { font-size: 12.5px !important; }
 input, textarea, select { font-size: 14px; }
+
+/* ── Interface harmonisée complète (prototype validé, branche test) ──
+   Couche visuelle unique pour les écrans intérieurs : Clients, Pipeline,
+   Agenda, Rappels, Messages, Documents, Équipe, Paramètres, fiche client.
+   Aucun handler, aucune destination de clic, aucune logique modifiés.
+   Accueil d'origine préservé : les tuiles en dégradé ne sont pas touchées. */
+:root{
+  --nvh-fond:#0f2c34; --nvh-carte:#12323b; --nvh-carte2:#163a44;
+  --nvh-bordure:rgba(240,205,114,.22); --nvh-or:#f0cd72; --nvh-or2:#e8c87a;
+  --nvh-texte:#e7f0f2; --nvh-doux:#a9c2cb; --nvh-menthe:#7fd8c3;
+}
+/* Surfaces sombres anciennes -> pétrole harmonisé */
+main [class*="bg-[#071015]"], main [class*="bg-[#0b1e22]"], main [class*="bg-[#071317]"],
+main [class*="bg-[#051113]"], main [class*="bg-slate-900"], main [class*="bg-gray-900"],
+main [class*="bg-zinc-900"], main [class*="bg-neutral-900"]{
+  background-color:var(--nvh-fond)!important;
+}
+main [class*="bg-[#0e2229]"], main [class*="bg-[#10262e]"], main [class*="bg-[#122b33]"],
+main [class*="bg-slate-800"], main [class*="bg-gray-800"], main [class*="bg-white/5"],
+main [class*="bg-white/[0.03]"], main [class*="bg-white/[0.04]"]{
+  background-color:var(--nvh-carte)!important;
+}
+/* Cartes : coins, bordure dorée fine, ombre douce (hors dégradés accueil) */
+main [class*="rounded-2xl"]:not([class*="bg-gradient"]),
+main [class*="rounded-3xl"]:not([class*="bg-gradient"]),
+main [class*="rounded-xl"]:not([class*="bg-gradient"]){
+  border:1px solid var(--nvh-bordure);
+  box-shadow:0 10px 28px rgba(4,34,43,.35);
+}
+main [class*="rounded-2xl"]:not([class*="bg-gradient"]){border-radius:20px}
+main [class*="rounded-3xl"]:not([class*="bg-gradient"]){border-radius:24px}
+/* Titres et texte */
+main h1, main h2{color:var(--nvh-texte);letter-spacing:-.01em}
+main h3, main h4{color:#dbe7ea}
+main [class*="text-slate-400"], main [class*="text-gray-400"]{color:var(--nvh-doux)!important}
+main [class*="text-slate-500"], main [class*="text-gray-500"]{color:#8fb3ba!important}
+/* Champs pilule */
+main input:not([type="checkbox"]):not([type="radio"]), main select, main textarea{
+  background-color:rgba(231,240,242,.06)!important;
+  border:1px solid rgba(200,216,220,.25)!important;
+  border-radius:999px!important;color:var(--nvh-texte)!important;
+}
+main textarea{border-radius:18px!important}
+main input:focus, main select:focus, main textarea:focus{
+  border-color:var(--nvh-or)!important;outline:2px solid rgba(240,205,114,.35);outline-offset:1px;
+}
+/* Boutons : pilule, survol doré doux, pressé net (destinations inchangées) */
+main button{border-radius:999px;transition:background-color .15s,box-shadow .15s,transform .15s}
+main button:not(:disabled):hover{box-shadow:0 0 0 2px rgba(240,205,114,.45)}
+main button:not(:disabled):active{transform:scale(.98)}
+main [class*="bg-[#F7BC5F]"]{background-color:var(--nvh-or)!important;color:#241a04!important}
+/* Badges et pastilles d'état */
+main [class*="rounded-full"][class*="text-"]{letter-spacing:.01em}
+/* Tableaux et listes */
+main table{border-collapse:separate;border-spacing:0}
+main th{color:var(--nvh-or2);font-weight:600;text-align:left}
+main tr{border-color:rgba(200,216,220,.14)}
+/* Modales plein écran : même pétrole, coins harmonisés */
+[role="dialog"] [class*="rounded-2xl"], [role="dialog"] [class*="rounded-3xl"]{
+  border:1px solid var(--nvh-bordure);box-shadow:0 24px 60px rgba(4,34,43,.55);
+}
+/* Barre de défilement discrète */
+main ::-webkit-scrollbar{width:8px;height:8px}
+main ::-webkit-scrollbar-thumb{background:rgba(240,205,114,.35);border-radius:999px}
