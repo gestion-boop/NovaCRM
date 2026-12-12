@@ -352,7 +352,7 @@ function ChatImageCarousel({
       <button
         type="button"
         onClick={() => onOpenFullscreen(0)}
-        className="block cursor-pointer overflow-hidden rounded-2xl border border-white/10 hover:opacity-95 transition-all shadow-md group text-left"
+        className="block cursor-pointer overflow-hidden rounded-2xl border border-white/10 hover:opacity-95 transition-all group text-left"
         title="Agrandir l'image"
       >
         <img
@@ -369,7 +369,7 @@ function ChatImageCarousel({
 
   return (
     <div
-      className="relative group/carousel max-w-[260px] sm:max-w-[320px] rounded-2xl overflow-hidden border border-white/20 bg-black/40 shadow-xl select-none"
+      className="relative group/carousel max-w-[260px] sm:max-w-[320px] rounded-2xl overflow-hidden border border-white/20 bg-black/40 select-none"
       onClick={(e) => e.stopPropagation()}
     >
       {/* Photo affichée */}
@@ -388,7 +388,7 @@ function ChatImageCarousel({
         />
 
         {/* Badge compteur discret en haut à droite */}
-        <div className="absolute top-2 right-2 px-2.5 py-0.5 rounded-full bg-black/75 backdrop-blur-md text-[11px] font-black text-[#FAD592] border border-[#F7BC5F]/35 shadow-md">
+        <div className="absolute top-2 right-2 px-2.5 py-0.5 rounded-full bg-black/75 backdrop-blur-md text-[11px] font-black text-[#FAD592] border border-[#F7BC5F]/35">
           {index + 1} / {images.length}
         </div>
       </div>
@@ -400,7 +400,7 @@ function ChatImageCarousel({
           e.stopPropagation();
           setIndex((prev) => (prev - 1 + images.length) % images.length);
         }}
-        className="absolute left-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/70 hover:bg-[#F7BC5F] hover:text-slate-950 text-white border border-white/25 flex items-center justify-center transition-all opacity-85 hover:opacity-100 shadow-lg cursor-pointer hover:scale-110 active:scale-95"
+        className="absolute left-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/70 hover:bg-[#F7BC5F] hover:text-slate-950 text-white border border-white/25 flex items-center justify-center transition-all opacity-85 hover:opacity-100 cursor-pointer active:scale-95"
         title="Photo précédente de ce post"
       >
         <ChevronLeft className="w-5 h-5" />
@@ -413,7 +413,7 @@ function ChatImageCarousel({
           e.stopPropagation();
           setIndex((prev) => (prev + 1) % images.length);
         }}
-        className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/70 hover:bg-[#F7BC5F] hover:text-slate-950 text-white border border-white/25 flex items-center justify-center transition-all opacity-85 hover:opacity-100 shadow-lg cursor-pointer hover:scale-110 active:scale-95"
+        className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/70 hover:bg-[#F7BC5F] hover:text-slate-950 text-white border border-white/25 flex items-center justify-center transition-all opacity-85 hover:opacity-100 cursor-pointer active:scale-95"
         title="Photo suivante de ce post"
       >
         <ChevronRight className="w-5 h-5" />
@@ -425,7 +425,7 @@ function ChatImageCarousel({
           <span
             key={i}
             className={`h-1.5 rounded-full transition-all duration-200 ${
-              i === index ? "w-4 bg-[#F7BC5F] shadow-sm" : "w-1.5 bg-white/50"
+              i === index ? "w-4 bg-[#F7BC5F]" : "w-1.5 bg-white/50"
             }`}
           />
         ))}
@@ -3023,7 +3023,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
     if (!formatToolbar || formatToolbar.target !== context) return null;
     return (
       <div
-        className="absolute bottom-full mb-2 left-2 z-40 flex items-center gap-1 px-1.5 py-1 bg-[#071317]/95 border border-[#F7BC5F]/40 rounded-xl shadow-[0_12px_30px_rgba(0,0,0,0.85),0_0_15px_rgba(247,188,95,0.2)] backdrop-blur-md animate-in fade-in slide-in-from-bottom-2 duration-150"
+        className="absolute bottom-full mb-2 left-2 z-40 flex items-center gap-1 px-1.5 py-1 bg-[#071317]/95 border border-[#F7BC5F]/40 rounded-xl backdrop-blur-md animate-in fade-in slide-in-from-bottom-2 duration-150"
         onMouseDown={(e) => e.preventDefault()}
       >
         <span className="text-[10px] font-bold text-slate-400 px-1 hidden sm:inline uppercase tracking-wider">Style</span>
@@ -5186,7 +5186,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
             onClick={() => openChannel(c)}
             className={`flex-1 flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-left truncate transition-all ${
               activeChannel?.id === c.id
-                ? 'bg-[#F7BC5F]/20 text-[#FAD592] border border-[#F7BC5F]/40 shadow-[0_0_12px_rgba(247,188,95,0.15)] font-bold'
+                ? 'bg-[#F7BC5F]/20 text-[#FAD592] border border-[#F7BC5F]/40 font-bold'
                 : 'text-teal-200/80 hover:text-white hover:bg-white/5 border border-transparent'
             }`}
           >
@@ -5858,7 +5858,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
       {(!isMobile || !mobileShowingConversation) && (
       <div className={`relative nv-client-hero flex items-center justify-between gap-3 ${isMobile ? 'px-3' : 'px-5'} py-2.5 border-b border-white/10 shrink-0 overflow-hidden backdrop-blur-xl`}>
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#F7BC5F] to-transparent opacity-85" />
-        <div className={isMobile ? 'relative z-10 flex-1 min-w-0 grid grid-cols-3 gap-1 bg-black/50 p-1 rounded-xl border border-white/10 shadow-inner' : 'relative z-10 flex items-center min-w-0 bg-black/50 p-1 rounded-xl border border-white/10 gap-1 shadow-inner'}>
+        <div className={isMobile ? 'relative z-10 flex-1 min-w-0 grid grid-cols-3 gap-1 bg-black/50 p-1 rounded-xl border border-white/10' : 'relative z-10 flex items-center min-w-0 bg-black/50 p-1 rounded-xl border border-white/10 gap-1'}>
           {TABS.map((t) => {
             const tabUnread = t.id === 'conversations'
               ? Object.values(unreadByConversation).reduce((sum, n) => sum + n, 0)
@@ -5871,7 +5871,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                 onClick={() => setTab(t.id)}
                 className={`${isMobile ? 'w-full min-w-0 justify-center px-1.5 gap-1 text-xs' : 'shrink-0 px-3.5 gap-2 text-xs'} py-1.5 rounded-lg font-bold flex items-center transition-all cursor-pointer ${
                   tab === t.id
-                    ? 'bg-gradient-to-r from-[#FDE047] via-[#F7BC5F] to-[#E5A642] text-slate-950 shadow-md font-black'
+                    ? 'bg-gradient-to-r from-[#FDE047] via-[#F7BC5F] to-[#E5A642] text-slate-950 font-black'
                     : 'text-slate-300 hover:text-white hover:bg-white/5'
                 }`}
               >
@@ -5905,7 +5905,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
               onClick={() => { setShowNewConvModal(true); ensureProfilesLoaded(); }}
               aria-label="Nouvelle conversation"
               title="Nouvelle conversation"
-              className={`shrink-0 ${isMobile ? 'w-9 h-9 rounded-xl justify-center' : 'px-3.5 py-1.5 rounded-xl gap-1.5'} text-xs font-black bg-gradient-to-r from-[#FDE047] via-[#F7BC5F] to-[#E5A642] text-slate-950 hover:brightness-110 flex items-center shadow-md transition-all active:scale-95 cursor-pointer`}
+              className={`shrink-0 ${isMobile ? 'w-9 h-9 rounded-xl justify-center' : 'px-3.5 py-1.5 rounded-xl gap-1.5'} text-xs font-black bg-gradient-to-r from-[#FDE047] via-[#F7BC5F] to-[#E5A642] text-slate-950 hover:brightness-110 flex items-center transition-all active:scale-95 cursor-pointer`}
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />
               {!isMobile && 'Nouveau message'}
@@ -6061,7 +6061,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                             }}
                           />
                           <div
-                            className="absolute right-0 top-full mt-1 w-48 rounded-xl bg-[#0D1B22] border border-white/15 shadow-2xl p-1 z-50 text-xs animate-in fade-in zoom-in-95 duration-100"
+                            className="absolute right-0 top-full mt-1 w-48 rounded-xl bg-[#0D1B22] border border-white/15 p-1 z-50 text-xs animate-in fade-in zoom-in-95 duration-100"
                             onClick={(e) => e.stopPropagation()}
                           >
                             <button
@@ -6151,6 +6151,28 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
           </div>
         )}
 
+        {/* Partagés : accès aux documents échangés dans la messagerie.
+            Avant, cet onglet ne rendait rien (liste vide, clic mort). */}
+        {tab === 'partages' && (
+          <div className={`${isMobile ? 'w-full' : 'w-72 shrink-0'} border-r border-white/10 bg-black/35 overflow-y-auto custom-scrollbar p-3 space-y-2`}>
+            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-1">Documents partagés</p>
+            <p className="text-xs text-slate-400 leading-relaxed px-1">Retrouvez les fichiers échangés dans les projets et les conversations.</p>
+            {isSuperAdmin ? (
+              <button type="button" onClick={ouvrirDocuments} className="w-full min-h-[44px] rounded-xl bg-[#F7BC5F] text-slate-950 text-xs font-black flex items-center justify-center gap-2 cursor-pointer hover:brightness-110">
+                <FileText className="w-4 h-4" /> Tous les documents partagés
+              </button>
+            ) : (
+              <p className="text-xs text-slate-500 leading-relaxed px-1">Les pièces jointes restent accessibles dans chaque projet et chaque conversation.</p>
+            )}
+            <button type="button" onClick={() => setTab('projets')} className="w-full min-h-[44px] rounded-xl border border-white/10 text-slate-200 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer hover:bg-white/5">
+              <Folder className="w-4 h-4" /> Voir les projets
+            </button>
+            <button type="button" onClick={() => setTab('conversations')} className="w-full min-h-[44px] rounded-xl border border-white/10 text-slate-200 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer hover:bg-white/5">
+              <MessageSquare className="w-4 h-4" /> Voir les conversations
+            </button>
+          </div>
+        )}
+
         {/* Conversations list */}
         {tab === 'conversations' && (!isMobile || !activeConversationId) && (
           <div className={`${isMobile ? 'w-full' : 'w-72 shrink-0'} border-r border-white/10 bg-black/35 backdrop-blur-md overflow-y-auto custom-scrollbar p-3 space-y-1.5`}>
@@ -6232,7 +6254,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                     sans jamais reprendre ce padding — il se retrouvait sous
                     l'encoche/la barre de statut, invisible et inatteignable
                     sur mobile. */}
-                <div className={`relative nv-client-hero px-5 py-3.5 border-b border-white/10 shadow-sm flex items-center gap-2.5 overflow-hidden backdrop-blur-xl ${isMobile ? 'pt-[calc(env(safe-area-inset-top,0px)+0.875rem)]' : ''}`}>
+                <div className={`relative nv-client-hero px-5 py-3.5 border-b border-white/10 flex items-center gap-2.5 overflow-hidden backdrop-blur-xl ${isMobile ? 'pt-[calc(env(safe-area-inset-top,0px)+0.875rem)]' : ''}`}>
                   <div className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#F7BC5F]/60 to-transparent" />
                   {isMobile && (
                     <button onClick={goBackToList} aria-label="Revenir à la liste" className="p-3 -ml-2 mr-0.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 shrink-0">
@@ -6259,7 +6281,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                       }}
                       title="Inviter des participants"
                       aria-label="Inviter des participants"
-                      className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#092226] hover:bg-[#0c2e33] border border-teal-500/30 text-teal-200 hover:text-white shadow-sm transition-all active:scale-95"
+                      className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#092226] hover:bg-[#0c2e33] border border-teal-500/30 text-teal-200 hover:text-white transition-all active:scale-95"
                     >
                       <UserPlus className="w-3.5 h-3.5" />
                       {!isMobile && <span className="text-xs font-semibold">Inviter</span>}
@@ -6322,8 +6344,8 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                                 largeur ne change pas. */}
                             <div className={`px-3.5 py-2 rounded-[22px] text-sm leading-relaxed ${isEditing ? 'w-full' : ''} ${
                               mine
-                                ? 'bg-gradient-to-br from-[#F7BC5F]/40 via-[#E5A642]/28 to-[#C9992B]/22 ring-1 ring-[#F7BC5F]/45 text-white rounded-br-[6px] shadow-[0_8px_22px_-8px_rgba(247,188,95,0.45)]'
-                                : 'bg-white/[0.07] ring-1 ring-white/10 text-slate-100 rounded-bl-[6px] shadow-[0_8px_22px_-10px_rgba(0,0,0,0.6)] backdrop-blur-md'
+                                ? 'bg-gradient-to-br from-[#F7BC5F]/40 via-[#E5A642]/28 to-[#C9992B]/22 ring-1 ring-[#F7BC5F]/45 text-white rounded-br-[6px]'
+                                : 'bg-white/[0.07] ring-1 ring-white/10 text-slate-100 rounded-bl-[6px] backdrop-blur-md'
                             }`}>
                               {!mine && <p className="text-[10px] font-bold text-[#F7BC5F] mb-0.5">{author?.displayName || 'Utilisateur'}</p>}
 
@@ -6457,7 +6479,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                                     const pickerItems = (
                                       <>
                                         {NOVA_QUICK_REACTIONS.map((e) => (
-                                          <button key={e} type="button" onClick={() => void handleToggleConvReaction(m.id, e)} className={`${isMobile || isCoarsePointer ? 'text-4xl p-2' : 'text-3xl p-2'} leading-none hover:scale-110 transition-transform rounded-xl hover:bg-white/10`}>
+                                          <button key={e} type="button" onClick={() => void handleToggleConvReaction(m.id, e)} className={`${isMobile || isCoarsePointer ? 'text-4xl p-2' : 'text-3xl p-2'} leading-none transition-transform rounded-xl hover:bg-white/10`}>
                                             {/* Équilibre Novadji / emojis (31/08/2026 :
                                                 "les Novadji ne sont pas de la même taille,
                                                 équilibre le tout sur ordinateur et téléphone
@@ -6479,7 +6501,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                                             mini-expressions Nova et "les vrais" emojis. */}
                                         <div className={`${isMobile || isCoarsePointer ? 'col-span-5' : 'col-span-6'} h-px bg-[#153c3f] my-1`} />
                                         {QUICK_EMOJIS.map((e) => (
-                                          <button key={e} type="button" onClick={() => void handleToggleConvReaction(m.id, e)} className={`${isMobile || isCoarsePointer ? 'text-4xl p-2' : 'text-3xl p-2'} leading-none hover:scale-110 transition-transform rounded-xl hover:bg-white/10`}>
+                                          <button key={e} type="button" onClick={() => void handleToggleConvReaction(m.id, e)} className={`${isMobile || isCoarsePointer ? 'text-4xl p-2' : 'text-3xl p-2'} leading-none transition-transform rounded-xl hover:bg-white/10`}>
                                             {e}
                                           </button>
                                         ))}
@@ -6508,13 +6530,13 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                                           <div className="fixed inset-0 z-20 flex items-center justify-center p-6">
                                             <div
                                               ref={reactionPickerRef}
-                                              className="grid grid-cols-5 gap-2.5 bg-[#0b1c1e] border border-[#153c3f] rounded-2xl p-4 shadow-xl w-full max-w-[min(440px,calc(100vw-1.5rem))] max-h-[70vh] overflow-y-auto custom-scrollbar"
+                                              className="grid grid-cols-5 gap-2.5 bg-[#0b1c1e] border border-[#153c3f] rounded-2xl p-4 w-full max-w-[min(440px,calc(100vw-1.5rem))] max-h-[70vh] overflow-y-auto custom-scrollbar"
                                             >
                                               {pickerItems}
                                             </div>
                                           </div>
                                         ) : (
-                                          <div ref={reactionPickerRef} className={`absolute z-20 ${convReactionPickerUp ? 'bottom-full mb-1' : 'top-full mt-1'} grid grid-cols-6 gap-2 bg-[#0b1c1e] border border-[#153c3f] rounded-xl p-3 shadow-xl w-max max-w-[min(440px,calc(100vw-1.5rem))] max-h-[340px] overflow-y-auto custom-scrollbar ${mine ? 'right-0' : 'left-0'}`}>
+                                          <div ref={reactionPickerRef} className={`absolute z-20 ${convReactionPickerUp ? 'bottom-full mb-1' : 'top-full mt-1'} grid grid-cols-6 gap-2 bg-[#0b1c1e] border border-[#153c3f] rounded-xl p-3 w-max max-w-[min(440px,calc(100vw-1.5rem))] max-h-[340px] overflow-y-auto custom-scrollbar ${mine ? 'right-0' : 'left-0'}`}>
                                             {pickerItems}
                                           </div>
                                         )}
@@ -6631,7 +6653,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                                     )}
                                   </button>
                                   {showConvReadByFor === m.id && (
-                                    <div className="absolute z-20 bottom-full right-0 mb-1 bg-[#0b1c1e] border border-[#153c3f] rounded-lg px-2.5 py-1.5 shadow-xl text-[10px] text-slate-300 whitespace-nowrap max-w-[220px] overflow-hidden text-ellipsis">
+                                    <div className="absolute z-20 bottom-full right-0 mb-1 bg-[#0b1c1e] border border-[#153c3f] rounded-lg px-2.5 py-1.5 text-[10px] text-slate-300 whitespace-nowrap max-w-[220px] overflow-hidden text-ellipsis">
                                       {lecteurs.length === 0
                                         ? 'Pas encore vu'
                                         : `Vu par ${lecteurs.map((r) => profileByUid[r.userId]?.displayName || 'Utilisateur').join(', ')}`}
@@ -6660,7 +6682,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                     la justifiaient), inchangé sur ordinateur. */}
                 {/* Même correctif que côté canaux (11 septembre) : espace
                     réduit au strict nécessaire sous la barre de saisie. */}
-                <div className="relative p-3.5 max-sm:px-2 max-sm:pb-[env(safe-area-inset-bottom,0px)] border-t border-teal-500/20 bg-[#07171a]/85 backdrop-blur-xl space-y-2.5 shadow-lg" style={rembourrageBarre}>
+                <div className="relative p-3.5 max-sm:px-2 max-sm:pb-[env(safe-area-inset-bottom,0px)] border-t border-teal-500/20 bg-[#07171a]/85 backdrop-blur-xl space-y-2.5" style={rembourrageBarre}>
                   <input ref={convImageInputRef} type="file" accept="image/*" multiple hidden onChange={handleConvImageSelected} />
                   <input ref={convCameraInputRef} type="file" accept="image/*" capture="environment" hidden onChange={handleConvImageSelected} />
                   <input ref={convFileInputRef} type="file" accept="application/pdf" hidden onChange={handleConvFileSelected} />
@@ -6691,7 +6713,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                         <button
                           type="button"
                           onClick={() => void handleStopRecordingConv(false)}
-                          className="p-1.5 rounded-lg bg-rose-500 hover:bg-rose-600 text-white shadow-md shadow-rose-950/40 transition-all active:scale-95 flex items-center justify-center"
+                          className="p-1.5 rounded-lg bg-rose-500 hover:bg-rose-600 text-white shadow-rose-950/40 transition-all active:scale-95 flex items-center justify-center"
                           title="Arrêter et réécouter"
                         >
                           <Square className="w-4 h-4 fill-current" />
@@ -6863,7 +6885,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                     </div>
                   )}
 
-                  <div className="relative flex items-center gap-1.5 bg-[#081b1f] border border-white/15 focus-within:border-[#F7BC5F]/60 rounded-2xl px-2 py-1.5 shadow-inner transition-colors">
+                  <div className="relative flex items-center gap-1.5 bg-[#081b1f] border border-white/15 focus-within:border-[#F7BC5F]/60 rounded-2xl px-2 py-1.5 transition-colors">
                     {renderFormatToolbar('conv')}
                     {/* Téléphone : un seul « + » à gauche */}
                     <div className="sm:hidden shrink-0">
@@ -6885,7 +6907,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                             onClick={() => fermerFeuille(() => setShowConvPlus(false))}
                             className={`absolute inset-0 bg-black/60 backdrop-blur-sm duration-200 ${feuilleQuitte ? 'animate-out fade-out-0 fill-mode-forwards' : 'animate-in fade-in-0'}`}
                           />
-                          <div className={`relative bg-[#0b1c1e] border-t border-white/20 rounded-t-3xl p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] shadow-xl ease-out ${feuilleQuitte ? 'animate-out slide-out-to-bottom-full fill-mode-forwards duration-200' : 'animate-in slide-in-from-bottom-full duration-300'}`}>
+                          <div className={`relative bg-[#0b1c1e] border-t border-white/20 rounded-t-3xl p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] ease-out ${feuilleQuitte ? 'animate-out slide-out-to-bottom-full fill-mode-forwards duration-200' : 'animate-in slide-in-from-bottom-full duration-300'}`}>
                             <div className="mx-auto mt-1 mb-2 h-1 w-10 rounded-full bg-white/20" />
                             <button
                               type="button"
@@ -6964,13 +6986,13 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                         <Smile className="w-4 h-4" />
                       </button>
                       {showConvEmoji && createPortal(
-                        <div data-emoji-picker className="fixed z-[80] bottom-24 left-1/2 -translate-x-1/2 grid grid-cols-6 gap-2 bg-[#0b1c1e] border border-white/20 rounded-xl p-3 shadow-2xl w-max max-w-[calc(100vw-1.5rem)] max-h-[50vh] overflow-y-auto custom-scrollbar justify-items-center">
+                        <div data-emoji-picker className="fixed z-[80] bottom-24 left-1/2 -translate-x-1/2 grid grid-cols-6 gap-2 bg-[#0b1c1e] border border-white/20 rounded-xl p-3 w-max max-w-[calc(100vw-1.5rem)] max-h-[50vh] overflow-y-auto custom-scrollbar justify-items-center">
                           {QUICK_EMOJIS.map((e) => (
                             <button
                               key={e}
                               type="button"
                               onClick={() => setConvDraft((v) => v + e)}
-                              className={`${isMobile || isCoarsePointer ? 'text-4xl p-2' : 'text-3xl p-2'} leading-none hover:scale-110 transition-transform rounded-xl hover:bg-white/10`}
+                              className={`${isMobile || isCoarsePointer ? 'text-4xl p-2' : 'text-3xl p-2'} leading-none transition-transform rounded-xl hover:bg-white/10`}
                             >
                               {e}
                             </button>
@@ -6989,13 +7011,13 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                         <img src="/nova/expressions/nova-neutre.png" alt="Nova" className="w-5 h-5 object-contain" />
                       </button>
                       {showConvNovaPicker && (
-                        <div className="absolute z-20 bottom-full mb-2 left-0 grid grid-cols-3 gap-2.5 bg-[#0b1c1e] border border-white/20 rounded-xl p-3 shadow-xl w-max max-sm:w-auto max-sm:right-0 max-sm:justify-items-center">
+                        <div className="absolute z-20 bottom-full mb-2 left-0 grid grid-cols-3 gap-2.5 bg-[#0b1c1e] border border-white/20 rounded-xl p-3 w-max max-sm:w-auto max-sm:right-0 max-sm:justify-items-center">
                           {NOVA_QUICK_REACTIONS.map((src) => (
                             <button
                               key={src}
                               type="button"
                               onClick={() => { setShowConvNovaPicker(false); void insertConvMessage('image', src); }}
-                              className="w-20 h-20 hover:scale-110 transition-transform rounded-xl hover:bg-white/10 p-1.5"
+                              className="w-20 h-20 transition-transform rounded-xl hover:bg-white/10 p-1.5"
                             >
                               <img src={src} alt="Nova" className="w-full h-full object-contain" />
                             </button>
@@ -7066,7 +7088,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                         )}
                       </button>
                       {showConvSchedule && (
-                        <div className="absolute z-20 bottom-full mb-2 right-0 bg-[#0b1c1e] border border-white/20 rounded-xl p-3.5 shadow-2xl w-80 space-y-3.5">
+                        <div className="absolute z-20 bottom-full mb-2 right-0 bg-[#0b1c1e] border border-white/20 rounded-xl p-3.5 w-80 space-y-3.5">
                           {convScheduled.length > 0 && (
                             <div className="space-y-1.5 max-h-36 overflow-y-auto custom-scrollbar">
                               <p className="text-[11px] text-slate-400 font-semibold uppercase tracking-wide">
@@ -7248,7 +7270,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                     <button
                       onClick={sendConvMessage}
                       disabled={(!convDraft.trim() && !convVocalPret && !convPendingMedia) || isRecordingConv}
-                      className="w-9 h-9 rounded-xl flex items-center justify-center bg-[#F7BC5F] hover:bg-[#f9c978] active:scale-95 disabled:opacity-30 text-slate-950 shadow-sm transition-all shrink-0 cursor-pointer"
+                      className="w-9 h-9 rounded-xl flex items-center justify-center bg-[#F7BC5F] hover:bg-[#f9c978] active:scale-95 disabled:opacity-30 text-slate-950 transition-all shrink-0 cursor-pointer"
                     >
                       <Send className="w-4 h-4" />
                     </button>
@@ -7258,7 +7280,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
             ) : (
               <div className="flex-1 flex items-center justify-center p-6">
                 <div className="text-center max-w-sm">
-                  <div className="w-12 h-12 rounded-2xl nv-bento-gold border border-[#F7BC5F]/40 flex items-center justify-center mx-auto mb-3.5 shadow-md">
+                  <div className="w-12 h-12 rounded-2xl nv-bento-gold border border-[#F7BC5F]/40 flex items-center justify-center mx-auto mb-3.5">
                     <MessageSquare className="w-5 h-5 text-[#FAD592]" />
                   </div>
                   <h3 className="text-base font-bold text-white mb-1">Sélectionnez une discussion</h3>
@@ -7270,7 +7292,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
             )
           ) : activeChannel ? (
             <>
-              <div className={`relative nv-client-hero px-5 py-3.5 border-b border-white/10 shadow-sm flex items-center gap-2.5 overflow-hidden backdrop-blur-xl ${isMobile ? 'pt-[calc(env(safe-area-inset-top,0px)+0.875rem)]' : ''}`}>
+              <div className={`relative nv-client-hero px-5 py-3.5 border-b border-white/10 flex items-center gap-2.5 overflow-hidden backdrop-blur-xl ${isMobile ? 'pt-[calc(env(safe-area-inset-top,0px)+0.875rem)]' : ''}`}>
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#F7BC5F]/60 to-transparent" />
                 {isMobile && (
                   <button onClick={goBackToList} aria-label="Revenir à la liste" className="p-3 -ml-2 mr-0.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 shrink-0">
@@ -7290,7 +7312,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                     en lecture au minimum. */}
                 <button
                   onClick={() => openChannelMembersModal(activeChannel.id)}
-                  className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#092226] hover:bg-[#0c2e33] border border-teal-500/30 text-teal-200 hover:text-white shadow-sm transition-all active:scale-95 shrink-0"
+                  className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#092226] hover:bg-[#0c2e33] border border-teal-500/30 text-teal-200 hover:text-white transition-all active:scale-95 shrink-0"
                   title="Voir les participants de ce canal"
                 >
                   <Users className="w-3.5 h-3.5" />
@@ -7326,8 +7348,8 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                           doré, plus d'aplat jaune sur les longs messages. */}
                       <div className={`px-3.5 py-2 rounded-[22px] text-sm leading-relaxed ${isEditing ? 'w-full' : ''} ${
                         mine
-                          ? 'bg-gradient-to-br from-[#F7BC5F]/40 via-[#E5A642]/28 to-[#C9992B]/22 ring-1 ring-[#F7BC5F]/45 text-white rounded-br-[6px] shadow-[0_8px_22px_-8px_rgba(247,188,95,0.45)]'
-                          : 'bg-white/[0.07] ring-1 ring-white/10 text-slate-100 rounded-bl-[6px] shadow-[0_8px_22px_-10px_rgba(0,0,0,0.6)] backdrop-blur-md'
+                          ? 'bg-gradient-to-br from-[#F7BC5F]/40 via-[#E5A642]/28 to-[#C9992B]/22 ring-1 ring-[#F7BC5F]/45 text-white rounded-br-[6px]'
+                          : 'bg-white/[0.07] ring-1 ring-white/10 text-slate-100 rounded-bl-[6px] backdrop-blur-md'
                       }`}>
                         {!mine && (
                           <p className="text-[10px] font-bold text-[#F7BC5F] mb-0.5">{m.data?.sender_name || 'Collaborateur'}</p>
@@ -7481,13 +7503,13 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                               const pickerItems = (
                                 <>
                                   {NOVA_QUICK_REACTIONS.map((e) => (
-                                    <button key={e} type="button" onClick={() => void handleToggleChannelReaction(m.id, e)} className={`${isMobile || isCoarsePointer ? 'text-4xl p-2' : 'text-3xl p-2'} leading-none hover:scale-110 transition-transform rounded-xl hover:bg-white/10`}>
+                                    <button key={e} type="button" onClick={() => void handleToggleChannelReaction(m.id, e)} className={`${isMobile || isCoarsePointer ? 'text-4xl p-2' : 'text-3xl p-2'} leading-none transition-transform rounded-xl hover:bg-white/10`}>
                                       {renderEmojiOrNova(e, isMobile || isCoarsePointer ? 'w-14 h-14' : 'w-12 h-12')}
                                     </button>
                                   ))}
                                   <div className={`${isMobile || isCoarsePointer ? 'col-span-5' : 'col-span-6'} h-px bg-[#153c3f] my-1`} />
                                   {QUICK_EMOJIS.map((e) => (
-                                    <button key={e} type="button" onClick={() => void handleToggleChannelReaction(m.id, e)} className={`${isMobile || isCoarsePointer ? 'text-4xl p-2' : 'text-3xl p-2'} leading-none hover:scale-110 transition-transform rounded-xl hover:bg-white/10`}>
+                                    <button key={e} type="button" onClick={() => void handleToggleChannelReaction(m.id, e)} className={`${isMobile || isCoarsePointer ? 'text-4xl p-2' : 'text-3xl p-2'} leading-none transition-transform rounded-xl hover:bg-white/10`}>
                                       {e}
                                     </button>
                                   ))}
@@ -7497,13 +7519,13 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                                 <div className="fixed inset-0 z-20 flex items-center justify-center p-6">
                                   <div
                                     ref={channelReactionPickerRef}
-                                    className="grid grid-cols-5 gap-2.5 bg-[#0b1c1e] border border-[#153c3f] rounded-2xl p-4 shadow-xl w-full max-w-[min(440px,calc(100vw-1.5rem))] max-h-[70vh] overflow-y-auto custom-scrollbar"
+                                    className="grid grid-cols-5 gap-2.5 bg-[#0b1c1e] border border-[#153c3f] rounded-2xl p-4 w-full max-w-[min(440px,calc(100vw-1.5rem))] max-h-[70vh] overflow-y-auto custom-scrollbar"
                                   >
                                     {pickerItems}
                                   </div>
                                 </div>
                               ) : (
-                                <div ref={channelReactionPickerRef} className={`absolute z-20 ${channelReactionPickerUp ? 'bottom-full mb-1' : 'top-full mt-1'} grid grid-cols-6 gap-2 bg-[#0b1c1e] border border-[#153c3f] rounded-xl p-3 shadow-xl w-max max-w-[min(440px,calc(100vw-1.5rem))] max-h-[340px] overflow-y-auto custom-scrollbar ${mine ? 'right-0' : 'left-0'}`}>
+                                <div ref={channelReactionPickerRef} className={`absolute z-20 ${channelReactionPickerUp ? 'bottom-full mb-1' : 'top-full mt-1'} grid grid-cols-6 gap-2 bg-[#0b1c1e] border border-[#153c3f] rounded-xl p-3 w-max max-w-[min(440px,calc(100vw-1.5rem))] max-h-[340px] overflow-y-auto custom-scrollbar ${mine ? 'right-0' : 'left-0'}`}>
                                   {pickerItems}
                                 </div>
                               );
@@ -7620,7 +7642,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                                 )}
                               </button>
                               {showChannelReadByFor === m.id && (
-                                <div className="absolute z-20 bottom-full right-0 mb-1 bg-[#0b1c1e] border border-[#153c3f] rounded-lg px-2.5 py-1.5 shadow-xl text-[10px] text-slate-300 whitespace-nowrap max-w-[220px] overflow-hidden text-ellipsis">
+                                <div className="absolute z-20 bottom-full right-0 mb-1 bg-[#0b1c1e] border border-[#153c3f] rounded-lg px-2.5 py-1.5 text-[10px] text-slate-300 whitespace-nowrap max-w-[220px] overflow-hidden text-ellipsis">
                                   {lecteurs.length === 0
                                     ? 'Pas encore vu'
                                     : `Vu par ${lecteurs.map((r) => r.userName || profileByUid[r.userId]?.displayName || 'Utilisateur').join(', ')}`}
@@ -7647,7 +7669,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                   : espace visible sous la barre de saisie sur mobile —
                   réduit au strict nécessaire (juste la zone sûre du bas,
                   sans marge ajoutée) plutôt que 1.5rem + zone sûre. */}
-              <div className="relative p-3.5 max-sm:px-2 max-sm:pb-[env(safe-area-inset-bottom,0px)] border-t border-teal-500/20 bg-[#07171a]/85 backdrop-blur-xl space-y-2.5 shadow-lg" style={rembourrageBarre}>
+              <div className="relative p-3.5 max-sm:px-2 max-sm:pb-[env(safe-area-inset-bottom,0px)] border-t border-teal-500/20 bg-[#07171a]/85 backdrop-blur-xl space-y-2.5" style={rembourrageBarre}>
                 {isRecordingChannel && (
                   <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-500/30 backdrop-blur-md animate-in fade-in slide-in-from-bottom-1 duration-150">
                     <span className="relative flex h-2.5 w-2.5 shrink-0">
@@ -7673,7 +7695,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                       <button
                         type="button"
                         onClick={() => void handleStopRecordingChannel(false)}
-                        className="p-1.5 rounded-lg bg-rose-500 hover:bg-rose-600 text-white shadow-md shadow-rose-950/40 transition-all active:scale-95 flex items-center justify-center"
+                        className="p-1.5 rounded-lg bg-rose-500 hover:bg-rose-600 text-white shadow-rose-950/40 transition-all active:scale-95 flex items-center justify-center"
                         title="Arrêter et réécouter"
                       >
                         <Square className="w-4 h-4 fill-current" />
@@ -7821,7 +7843,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                   </div>
                 )}
 
-                <div className="relative flex items-center gap-1.5 bg-[#081b1f] border border-white/15 focus-within:border-[#F7BC5F]/60 rounded-2xl px-2 py-1.5 shadow-inner transition-colors">
+                <div className="relative flex items-center gap-1.5 bg-[#081b1f] border border-white/15 focus-within:border-[#F7BC5F]/60 rounded-2xl px-2 py-1.5 transition-colors">
                   {renderFormatToolbar('channel')}
                 <div className="sm:hidden shrink-0">
                   <button
@@ -7842,7 +7864,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                         onClick={() => fermerFeuille(() => setShowChannelPlus(false))}
                         className={`absolute inset-0 bg-black/60 backdrop-blur-sm duration-200 ${feuilleQuitte ? 'animate-out fade-out-0 fill-mode-forwards' : 'animate-in fade-in-0'}`}
                       />
-                      <div className={`relative bg-[#0b1c1e] border-t border-white/20 rounded-t-3xl p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] shadow-xl ease-out ${feuilleQuitte ? 'animate-out slide-out-to-bottom-full fill-mode-forwards duration-200' : 'animate-in slide-in-from-bottom-full duration-300'}`}>
+                      <div className={`relative bg-[#0b1c1e] border-t border-white/20 rounded-t-3xl p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] ease-out ${feuilleQuitte ? 'animate-out slide-out-to-bottom-full fill-mode-forwards duration-200' : 'animate-in slide-in-from-bottom-full duration-300'}`}>
                         <div className="mx-auto mt-1 mb-2 h-1 w-10 rounded-full bg-white/20" />
                         <button
                           type="button"
@@ -7927,13 +7949,13 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                     <Smile className="w-4 h-4" />
                   </button>
                   {showChannelEmoji && createPortal(
-                    <div data-emoji-picker className="fixed z-[80] bottom-24 left-1/2 -translate-x-1/2 grid grid-cols-6 gap-2 bg-[#0b1c1e] border border-white/20 rounded-xl p-3 shadow-2xl w-max max-w-[calc(100vw-1.5rem)] max-h-[50vh] overflow-y-auto custom-scrollbar justify-items-center">
+                    <div data-emoji-picker className="fixed z-[80] bottom-24 left-1/2 -translate-x-1/2 grid grid-cols-6 gap-2 bg-[#0b1c1e] border border-white/20 rounded-xl p-3 w-max max-w-[calc(100vw-1.5rem)] max-h-[50vh] overflow-y-auto custom-scrollbar justify-items-center">
                       {QUICK_EMOJIS.map((e) => (
                         <button
                           key={e}
                           type="button"
                           onClick={() => setDraft((v) => v + e)}
-                          className={`${isMobile || isCoarsePointer ? 'text-4xl p-2' : 'text-3xl p-2'} leading-none hover:scale-110 transition-transform rounded-xl hover:bg-white/10`}
+                          className={`${isMobile || isCoarsePointer ? 'text-4xl p-2' : 'text-3xl p-2'} leading-none transition-transform rounded-xl hover:bg-white/10`}
                         >
                           {e}
                         </button>
@@ -7952,13 +7974,13 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                     <img src="/nova/expressions/nova-neutre.png" alt="Nova" className="w-5 h-5 object-contain" />
                   </button>
                   {showChannelNovaPicker && (
-                    <div className="absolute z-20 bottom-full mb-2 left-0 grid grid-cols-3 gap-2.5 bg-[#0b1c1e] border border-white/20 rounded-xl p-3 shadow-xl w-max max-sm:w-auto max-sm:right-0 max-sm:justify-items-center">
+                    <div className="absolute z-20 bottom-full mb-2 left-0 grid grid-cols-3 gap-2.5 bg-[#0b1c1e] border border-white/20 rounded-xl p-3 w-max max-sm:w-auto max-sm:right-0 max-sm:justify-items-center">
                       {NOVA_QUICK_REACTIONS.map((src) => (
                         <button
                           key={src}
                           type="button"
                           onClick={() => void sendNovaChannelMessage(src)}
-                          className="w-20 h-20 hover:scale-110 transition-transform rounded-xl hover:bg-white/10 p-1.5"
+                          className="w-20 h-20 transition-transform rounded-xl hover:bg-white/10 p-1.5"
                         >
                           <img src={src} alt="Nova" className="w-full h-full object-contain" />
                         </button>
@@ -8038,7 +8060,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                     )}
                   </button>
                   {showChannelSchedule && (
-                    <div className="absolute z-20 bottom-full mb-2 right-0 bg-[#0b1c1e] border border-white/20 rounded-xl p-3.5 shadow-2xl w-80 space-y-3.5">
+                    <div className="absolute z-20 bottom-full mb-2 right-0 bg-[#0b1c1e] border border-white/20 rounded-xl p-3.5 w-80 space-y-3.5">
                       {channelScheduled.length > 0 && (
                         <div className="space-y-1.5 max-h-36 overflow-y-auto custom-scrollbar">
                           <p className="text-[11px] text-slate-400 font-semibold uppercase tracking-wide">
@@ -8235,7 +8257,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                 <button
                   onClick={sendMessage}
                   disabled={(!draft.trim() && !channelVocalPret && !channelPendingMedia) || isRecordingChannel}
-                  className="w-9 h-9 rounded-xl flex items-center justify-center bg-[#F7BC5F] hover:bg-[#f9c978] active:scale-95 disabled:opacity-30 text-slate-950 shadow-sm transition-all shrink-0 cursor-pointer"
+                  className="w-9 h-9 rounded-xl flex items-center justify-center bg-[#F7BC5F] hover:bg-[#f9c978] active:scale-95 disabled:opacity-30 text-slate-950 transition-all shrink-0 cursor-pointer"
                 >
                   <Send className="w-4 h-4" />
                 </button>
@@ -8640,7 +8662,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
           onClick={() => !deletingProject && setProjectToDelete(null)}
         >
           <div
-            className="bg-[#0E1A20] border border-red-500/30 rounded-2xl max-w-md w-full p-6 text-white space-y-4 shadow-2xl"
+            className="bg-[#0E1A20] border border-red-500/30 rounded-2xl max-w-md w-full p-6 text-white space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-3">
@@ -8678,7 +8700,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                 type="button"
                 onClick={() => void handleDeleteProject(projectToDelete)}
                 disabled={deletingProject}
-                className="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 shadow-lg shadow-red-900/40"
+                className="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 shadow-red-900/40"
               >
                 {deletingProject ? (
                   <>
@@ -8704,7 +8726,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
           onClick={() => !renamingProject && setProjectToRename(null)}
         >
           <div
-            className="bg-[#0E1A20] border border-white/10 rounded-2xl max-w-md w-full p-6 text-white space-y-4 shadow-2xl"
+            className="bg-[#0E1A20] border border-white/10 rounded-2xl max-w-md w-full p-6 text-white space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -9006,7 +9028,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-3 min-w-0">
-              <span className="px-3.5 py-1 rounded-full text-xs sm:text-sm font-extrabold bg-[#F7BC5F]/20 text-[#FAD592] border border-[#F7BC5F]/40 shadow-sm shrink-0">
+              <span className="px-3.5 py-1 rounded-full text-xs sm:text-sm font-extrabold bg-[#F7BC5F]/20 text-[#FAD592] border border-[#F7BC5F]/40 shrink-0">
                 {(carouselState?.index ?? 0) + 1} / {carouselState?.images.length || 1}
               </span>
               {carouselState?.images[carouselState.index]?.senderName && (
@@ -9063,7 +9085,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                   e.stopPropagation();
                   handlePrevImage();
                 }}
-                className="absolute left-2 sm:left-6 z-30 w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-black/70 hover:bg-[#F7BC5F] hover:text-slate-950 text-white border-2 border-white/20 hover:border-[#F7BC5F] shadow-2xl flex items-center justify-center transition-all duration-200 cursor-pointer hover:scale-110 active:scale-95 group"
+                className="absolute left-2 sm:left-6 z-30 w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-black/70 hover:bg-[#F7BC5F] hover:text-slate-950 text-white border-2 border-white/20 hover:border-[#F7BC5F] flex items-center justify-center transition-all duration-200 cursor-pointer active:scale-95 group"
                 title="Image précédente (Flèche gauche ←)"
                 aria-label="Image précédente"
               >
@@ -9088,7 +9110,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                 }}
                 onPointerUp={() => { if (lightboxPressTimer.current) window.clearTimeout(lightboxPressTimer.current); }}
                 onPointerLeave={() => { if (lightboxPressTimer.current) window.clearTimeout(lightboxPressTimer.current); }}
-                className="max-w-[calc(100vw-3rem)] sm:max-w-[calc(100vw-12rem)] max-h-[70vh] sm:max-h-[76vh] rounded-2xl object-contain shadow-[0_25px_60px_rgba(0,0,0,0.9)] border border-white/15 animate-in zoom-in-95 duration-200 select-none"
+                className="max-w-[calc(100vw-3rem)] sm:max-w-[calc(100vw-12rem)] max-h-[70vh] sm:max-h-[76vh] rounded-2xl object-contain border border-white/15 animate-in zoom-in-95 duration-200 select-none"
               />
             </div>
 
@@ -9100,7 +9122,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                   e.stopPropagation();
                   handleNextImage();
                 }}
-                className="absolute right-2 sm:right-6 z-30 w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-black/70 hover:bg-[#F7BC5F] hover:text-slate-950 text-white border-2 border-white/20 hover:border-[#F7BC5F] shadow-2xl flex items-center justify-center transition-all duration-200 cursor-pointer hover:scale-110 active:scale-95 group"
+                className="absolute right-2 sm:right-6 z-30 w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-black/70 hover:bg-[#F7BC5F] hover:text-slate-950 text-white border-2 border-white/20 hover:border-[#F7BC5F] flex items-center justify-center transition-all duration-200 cursor-pointer active:scale-95 group"
                 title="Image suivante (Flèche droite →)"
                 aria-label="Image suivante"
               >
@@ -9126,7 +9148,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                   }}
                   className={`w-12 h-12 sm:w-16 sm:h-16 rounded-xl overflow-hidden shrink-0 border-2 transition-all cursor-pointer ${
                     i === carouselState.index
-                      ? 'border-[#F7BC5F] scale-110 shadow-[0_0_16px_rgba(247,188,95,0.7)]'
+                      ? 'border-[#F7BC5F] scale-110'
                       : 'border-white/20 opacity-50 hover:opacity-90 hover:border-white/50'
                   }`}
                   title={`Aller à l'image ${i + 1}`}
@@ -9154,7 +9176,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-[#0b1c1e] border border-[#153c3f] rounded-2xl w-full max-w-sm max-h-[70vh] flex flex-col shadow-2xl"
+            className="bg-[#0b1c1e] border border-[#153c3f] rounded-2xl w-full max-w-sm max-h-[70vh] flex flex-col"
           >
             <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[#153c3f] shrink-0">
               <h3 className="text-sm font-bold text-white flex items-center gap-2 min-w-0">
@@ -9205,7 +9227,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-[#0b1c1e] border border-[#F7BC5F]/35 rounded-2xl w-full max-w-lg shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden text-slate-100"
+            className="bg-[#0b1c1e] border border-[#F7BC5F]/35 rounded-2xl w-full max-w-lg flex flex-col overflow-hidden text-slate-100"
           >
             {/* Header */}
             <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-white/10 bg-white/[0.02]">
@@ -9370,7 +9392,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                 type="button"
                 onClick={() => void sauvegarderMessageProgramme()}
                 disabled={(!editingScheduled.text.trim() && !editingScheduled.media) || editingScheduled.loadingMedia || editingScheduled.isSaving}
-                className="px-5 py-2 rounded-xl bg-[#F7BC5F] hover:bg-[#d4a83b] disabled:opacity-40 text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-md active:scale-98 cursor-pointer"
+                className="px-5 py-2 rounded-xl bg-[#F7BC5F] hover:bg-[#d4a83b] disabled:opacity-40 text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-98 cursor-pointer"
               >
                 {editingScheduled.isSaving ? (
                   <>
@@ -9393,7 +9415,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
       {/* Modale de réorganisation de photos sur un carrousel existant */}
       {reorderingMsg && createPortal(
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="bg-[#0b1c1e] border border-[#F7BC5F]/40 rounded-2xl p-5 max-w-lg w-full shadow-2xl space-y-4">
+          <div className="bg-[#0b1c1e] border border-[#F7BC5F]/40 rounded-2xl p-5 max-w-lg w-full space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div>
                 <h3 className="text-base font-bold text-white flex items-center gap-2">
@@ -9460,7 +9482,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
               <button
                 type="button"
                 onClick={() => void saveReorderedImages()}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-[#F7BC5F] hover:bg-[#f9c978] text-slate-950 transition-colors shadow-sm"
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-[#F7BC5F] hover:bg-[#f9c978] text-slate-950 transition-colors"
               >
                 Enregistrer l'ordre
               </button>

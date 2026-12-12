@@ -965,7 +965,7 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
           )}
         </div>
 
-        <div className="relative rounded-3xl bg-gradient-to-b from-[#081e22]/95 via-[#061719]/95 to-[#041214]/98 backdrop-blur-2xl border border-teal-500/25 p-3 sm:p-4 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.85)] overflow-hidden">
+        <div className="relative rounded-3xl bg-gradient-to-b from-[#081e22]/95 via-[#061719]/95 to-[#041214]/98 backdrop-blur-2xl border border-teal-500/25 p-3 sm:p-4 overflow-hidden">
           {/* Liseré supérieur doré discret */}
           <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#F7BC5F]/70 to-transparent pointer-events-none" />
 
@@ -1067,7 +1067,7 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
                         onClick={() => setShowAllSpaces(true)}
                         className={`${SPACE_TILE_CLASS} text-[#F9C977] hover:text-white active:scale-95 transition-all`}
                       >
-                        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#122e33] to-[#0a1c1f] border border-[#F7BC5F]/35 flex items-center justify-center shrink-0 shadow-[0_6px_16px_-4px_rgba(0,0,0,0.5)] relative overflow-hidden">
+                        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#122e33] to-[#0a1c1f] border border-[#F7BC5F]/35 flex items-center justify-center shrink-0 relative overflow-hidden">
                           <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/15 to-transparent pointer-events-none" />
                           <ChevronDown className="w-6 h-6 text-[#F7BC5F]" />
                         </div>
@@ -1084,7 +1084,7 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
                     onClick={() => setShowAllSpaces(false)}
                     className={`${SPACE_TILE_CLASS} text-slate-400 hover:text-white active:scale-95 transition-all`}
                   >
-                    <div className="w-16 h-16 rounded-2xl bg-[#0b2125] border border-teal-500/25 flex items-center justify-center shrink-0 relative overflow-hidden shadow-[0_6px_16px_-4px_rgba(0,0,0,0.5)]">
+                    <div className="w-16 h-16 rounded-2xl bg-[#0b2125] border border-teal-500/25 flex items-center justify-center shrink-0 relative overflow-hidden">
                       <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/10 to-transparent pointer-events-none" />
                       <ChevronUp className="w-6 h-6 text-slate-300" />
                     </div>
@@ -1135,7 +1135,7 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
           onClick={() => setOpenLockedFolder(null)}
         >
           <div
-            className="w-full max-w-md bg-gradient-to-b from-[#081e22] via-[#061719] to-[#041214] border border-teal-500/30 rounded-3xl p-6 max-h-[75vh] flex flex-col shadow-[0_25px_60px_-15px_rgba(0,0,0,0.9)] animate-drawer-up-center relative overflow-hidden"
+            className="w-full max-w-md bg-gradient-to-b from-[#081e22] via-[#061719] to-[#041214] border border-teal-500/30 rounded-3xl p-6 max-h-[75vh] flex flex-col animate-drawer-up-center relative overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#F7BC5F]/70 to-transparent pointer-events-none" />
@@ -1167,9 +1167,9 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
                     }}
                     className="flex flex-col items-center justify-start gap-2 py-3 rounded-2xl bg-white/5 hover:bg-white/10 active:scale-95 transition-all cursor-pointer group"
                   >
-                    <div className={`w-12 h-12 shrink-0 rounded-2xl bg-gradient-to-br ${c.gradient} flex items-center justify-center shadow-md relative overflow-hidden border border-white/10 group-hover:border-white/20 transition-all`}>
+                    <div className={`w-12 h-12 shrink-0 rounded-2xl bg-gradient-to-br ${c.gradient} flex items-center justify-center relative overflow-hidden border border-white/10 group-hover:border-white/20 transition-all`}>
                       <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/20 to-transparent pointer-events-none" />
-                      <c.icon className="w-5 h-5 text-white drop-shadow-sm" />
+                      <c.icon className="w-5 h-5 text-white" />
                     </div>
                     <span className="text-xs font-bold text-slate-200 text-center leading-tight line-clamp-2 min-h-[2rem] w-full px-1 group-hover:text-white transition-colors">{c.label}</span>
                   </button>
@@ -1244,7 +1244,7 @@ const SpaceTile: React.FC<SpaceTileProps> = ({ space, index, editMode, onActivat
         editMode && !isDragging ? 'animate-jiggle' : ''
       } ${
         isDragging
-          ? 'opacity-95 z-30 shadow-[0_12px_28px_-6px_rgba(0,0,0,0.7)] ring-2 ring-[#F7BC5F] bg-[#0f2a2d]'
+          ? 'opacity-95 z-30 ring-2 ring-[#F7BC5F] bg-[#0f2a2d]'
           : 'hover:bg-white/[0.04] transition-all'
       }`}
     >
@@ -1255,7 +1255,7 @@ const SpaceTile: React.FC<SpaceTileProps> = ({ space, index, editMode, onActivat
           // que sur AccueilGrid où une tuile verrouillée ne peut pas être
           // retirée par un utilisateur normal.
           <span
-            className="absolute top-1 left-1 w-6 h-6 rounded-full bg-slate-700/90 text-white flex items-center justify-center shadow-md z-10 border border-white/10"
+            className="absolute top-1 left-1 w-6 h-6 rounded-full bg-slate-700/90 text-white flex items-center justify-center z-10 border border-white/10"
             title="Imposée par l'administrateur"
           >
             <Lock className="w-3 h-3 text-[#F7BC5F]" />
@@ -1263,14 +1263,14 @@ const SpaceTile: React.FC<SpaceTileProps> = ({ space, index, editMode, onActivat
         ) : (
           <button
             onClick={(e) => { e.stopPropagation(); onHide(); }}
-            className="absolute top-1 left-1 w-6 h-6 rounded-full bg-rose-500 text-white flex items-center justify-center text-sm font-black shadow-md z-10 active:scale-90 transition-transform"
+            className="absolute top-1 left-1 w-6 h-6 rounded-full bg-rose-500 text-white flex items-center justify-center text-sm font-black z-10 active:scale-90 transition-transform"
             title="Masquer"
           >
             −
           </button>
         )
       )}
-      <div className={`w-16 h-16 shrink-0 rounded-2xl bg-gradient-to-br ${space.gradient} flex items-center justify-center relative shadow-[0_8px_20px_-6px_rgba(0,0,0,0.6)] border border-white/10 overflow-hidden`}>
+      <div className={`w-16 h-16 shrink-0 rounded-2xl bg-gradient-to-br ${space.gradient} flex items-center justify-center relative border border-white/10 overflow-hidden`}>
         <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/20 to-transparent pointer-events-none" />
         {space.isFolder && space.children?.length ? (
           // Aperçu façon dossier iPhone : mini-grille des 4 premières icônes
@@ -1278,11 +1278,11 @@ const SpaceTile: React.FC<SpaceTileProps> = ({ space, index, editMode, onActivat
           <div className="grid grid-cols-2 gap-1.5 p-2.5">
             {space.children.slice(0, 4).map((c, ci) => {
               const ChildIcon = c.icon;
-              return <ChildIcon key={ci} className="w-3.5 h-3.5 text-white/90 drop-shadow-sm" />;
+              return <ChildIcon key={ci} className="w-3.5 h-3.5 text-white/90" />;
             })}
           </div>
         ) : (
-          <Icon className="w-7 h-7 text-white drop-shadow-sm" />
+          <Icon className="w-7 h-7 text-white" />
         )}
         {!!space.badge && space.badge > 0 && (
           <span className="absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[10px] font-black min-w-5 h-5 px-1 rounded-full flex items-center justify-center ring-2 ring-[#071317] shadow-xs">

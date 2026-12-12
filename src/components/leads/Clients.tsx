@@ -478,7 +478,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
               className={cn(
                 "flex-1 py-1.5 px-2 rounded-xl text-xs font-bold text-center transition-all cursor-pointer",
                 scopeEffectif === s
-                  ? "bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] text-[#1a1230] shadow-sm font-extrabold"
+                  ? "bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] text-[#1a1230] font-extrabold"
                   : "text-slate-400 hover:text-slate-200"
               )}
             >
@@ -496,7 +496,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Rechercher nom, e-mail, téléphone..."
-              className="w-full bg-[#0a1e20]/95 border border-[#144447] focus:border-[#F7BC5F] rounded-2xl pl-10 pr-9 py-2.5 text-xs text-white placeholder-slate-400 outline-none shadow-sm"
+              className="w-full bg-[#0a1e20]/95 border border-[#144447] focus:border-[#F7BC5F] rounded-2xl pl-10 pr-9 py-2.5 text-xs text-white placeholder-slate-400 outline-none"
             />
             {search && (
               <button
@@ -511,7 +511,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
           <button
             type="button"
             onClick={() => { setEditing(null); setOpen(true); }}
-            className="h-9 px-3 rounded-2xl bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] text-[#1a1230] text-xs font-black flex items-center gap-1.5 shrink-0 shadow-md active:scale-95"
+            className="h-9 px-3 rounded-2xl bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] text-[#1a1230] text-xs font-black flex items-center gap-1.5 shrink-0 active:scale-95"
             title="Nouveau client / lead"
           >
             <Plus className="w-4 h-4 stroke-[3]" />
@@ -556,7 +556,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
       <div className="hidden md:block rounded-2xl border border-border bg-card/95 px-4 py-4 shadow-card backdrop-blur-sm">
         <div className="flex items-center gap-4">
           <div className="flex-1 min-w-0">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground drop-shadow-sm">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
               Clients
             </h1>
             <p className="text-muted-foreground text-sm mt-1">
@@ -598,7 +598,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
             <button
               type="button"
               onClick={() => { setEditing(null); setOpen(true); }}
-              className="h-11 px-5 rounded-xl bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] text-[#1a1230] font-extrabold text-sm flex items-center gap-2 justify-center shadow-md hover:brightness-110 active:scale-95 transition whitespace-nowrap"
+              className="h-11 px-5 rounded-xl bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] text-[#1a1230] font-extrabold text-sm flex items-center gap-2 justify-center hover:brightness-110 active:scale-95 transition whitespace-nowrap"
               title="Nouveau client / lead"
               aria-label="Nouveau client / lead"
             >
@@ -621,7 +621,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
                 // bordure (quasi invisible sur le fond sombre). Remplacé par
                 // le même dégradé doré déjà utilisé ailleurs dans ce fichier.
                 scopeEffectif === s
-                  ? "bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] text-[#1a1230] border-transparent shadow-lg shadow-[#F7BC5F]/30"
+                  ? "bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] text-[#1a1230] border-transparent shadow-[#F7BC5F]/30"
                   : "bg-background/70 border-border hover:bg-accent",
               )}
             >
@@ -672,7 +672,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
                 // fond ni bordure. Signalé le 7 octobre (« celui sélectionné
                 // n'est pas avec un fond jaune »).
                 filter === f
-                  ? "bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] text-[#1a1230] border-transparent shadow-lg shadow-[#F7BC5F]/30"
+                  ? "bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] text-[#1a1230] border-transparent shadow-[#F7BC5F]/30"
                   : "border-border hover:bg-accent",
               )}
             >
@@ -691,7 +691,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
               className={cn(
                 "px-4 py-1.5 rounded-full text-sm font-semibold border transition-all duration-150 cursor-pointer",
                 typeFilter === t
-                  ? "bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] text-[#1a1230] border-transparent shadow-lg shadow-[#F7BC5F]/30"
+                  ? "bg-gradient-to-r from-[#FAD592] via-[#F9C977] to-[#D9A34E] text-[#1a1230] border-transparent shadow-[#F7BC5F]/30"
                   : "border-border hover:bg-accent",
               )}
             >
@@ -714,7 +714,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
                 data-lead-id={l.id}
                 onClick={() => openContact(l.id)}
                 className={cn(
-                  "group relative flex flex-col overflow-hidden rounded-2xl border border-[#144447] bg-[#0a1e20]/95 shadow-md cursor-pointer p-3.5 pl-4 transition-all duration-150 active:scale-[0.99] [content-visibility:auto] [contain-intrinsic-size:0_140px]",
+                  "group relative flex flex-col overflow-hidden rounded-2xl border border-[#144447] bg-[#0a1e20]/95 cursor-pointer p-3.5 pl-4 transition-all duration-150 active:scale-[0.99] [content-visibility:auto] [contain-intrinsic-size:0_140px]",
                   l.archived_at && "opacity-40 grayscale border-dashed"
                 )}
               >
@@ -812,12 +812,12 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
                 // Ticket #4 (nouvelle base) : fond de carte plus marqué, moins
                 // transparent (bg-card/96 laissait trop transparaître le fond).
                 "group relative flex h-full min-h-[175px] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card cursor-pointer [content-visibility:auto] [contain-intrinsic-size:0_175px]",
-                "hover:border-[hsl(43_55%_40%/0.42)] hover:shadow-[0_16px_40px_hsl(43_70%_28%/0.13)] hover:-translate-y-0.5 transition-all duration-200",
+                "hover:border-[hsl(43_55%_40%/0.42)] hover:shadow-[0_16px_40px_hsl(43_70%_28%/0.13)] transition-all duration-200",
                 l.archived_at && "opacity-35 grayscale border-dashed",
               )}
             >
               {/* Barre or gauche */}
-              <div className="absolute inset-y-0 left-0 w-[3px] bg-gradient-to-b from-[#FAD592] via-[#F9C977] to-[#D9A34E] opacity-90 shadow-[0_0_14px_rgba(251,191,36,0.30)] transition-opacity group-hover:opacity-100 pointer-events-none" />
+              <div className="absolute inset-y-0 left-0 w-[3px] bg-gradient-to-b from-[#FAD592] via-[#F9C977] to-[#D9A34E] opacity-90 transition-opacity group-hover:opacity-100 pointer-events-none" />
 
               <div className="flex-1 pl-5 pr-4 pt-4 pb-3.5">
                 {/* ── Ligne 1 : nom + actions ── */}
@@ -1014,7 +1014,7 @@ const Clients = ({ onSelectContact }: ClientsProps) => {
           <button
             type="button"
             onClick={() => startTransition(() => setVisibleCount((prev) => Math.min(prev + BATCH_SIZE, displayedLeads.length)))}
-            className="px-5 py-2.5 rounded-xl bg-card border border-border hover:bg-accent text-xs font-bold text-foreground transition-all cursor-pointer shadow-sm active:scale-95"
+            className="px-5 py-2.5 rounded-xl bg-card border border-border hover:bg-accent text-xs font-bold text-foreground transition-all cursor-pointer active:scale-95"
           >
             Afficher plus de clients ({displayedLeads.length - visibleCount} restants)
           </button>

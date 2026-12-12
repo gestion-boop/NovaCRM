@@ -900,12 +900,12 @@ const SortableTile: React.FC<SortableTileProps> = ({ tile, count, isDragTarget, 
       // maintenant AUSSI au survol (hover:shadow-[...] remplace l'ancien
       // hover:shadow-lg générique, qui n'utilisait pas la couleur propre
       // à la tuile).
-      className={`relative group aspect-[1.34] w-full rounded-[28px] bg-gradient-to-br ${tile.gradient} p-[22px_14px] gap-4 flex flex-col items-center justify-center text-center cursor-pointer transition-all duration-200 border border-white/10 shadow-[0_22px_44px_rgba(0,0,0,0.42),inset_0_1px_0_rgba(255,255,255,0.20)] select-none overflow-hidden ${
+      className={`relative group aspect-[1.34] w-full rounded-[28px] bg-gradient-to-br ${tile.gradient} p-[22px_14px] gap-4 flex flex-col items-center justify-center text-center cursor-pointer transition-all duration-200 border border-white/10 select-none overflow-hidden ${
         isDragging || dragEnCours
           ? 'z-10 pointer-events-none'
           : isDragTarget
             ? 'border-[#F7BC5F] ring-4 ring-[#F7BC5F]/30 scale-105 z-40'
-            : 'active:scale-[0.97] active:shadow-[0_0_0_3px_var(--tile-glow),0_0_22px_8px_var(--tile-glow)] hover:brightness-[1.09] hover:-translate-y-0.5 z-10'
+            : 'active:scale-[0.97] active:shadow-[0_0_0_3px_var(--tile-glow),0_0_22px_8px_var(--tile-glow)] hover:brightness-[1.09] z-10'
       }`}
     >
       {/* 3D Glass Specular Reflection & Relief */}
@@ -946,7 +946,7 @@ const SortableTile: React.FC<SortableTileProps> = ({ tile, count, isDragTarget, 
         <div className="hidden sm:flex absolute top-2 right-2 sm:top-3 sm:right-3 opacity-0 group-hover:opacity-100 transition-opacity z-20">
           <button
             onClick={(e) => { e.stopPropagation(); onOpenActionsMenu(e); }}
-            className="p-1 rounded-lg bg-black/60 hover:bg-[#F7BC5F] text-white/80 hover:text-[#20170a] transition-colors border border-white/10 shadow-md cursor-pointer"
+            className="p-1 rounded-lg bg-black/60 hover:bg-[#F7BC5F] text-white/80 hover:text-[#20170a] transition-colors border border-white/10 cursor-pointer"
             title={canModify ? 'Options (modifier, couleur, verrouiller, déplacer, supprimer...)' : 'Changer la couleur'}
           >
             {/* Ticket #223 : "+" remplacé par les 3 petits points — ce
@@ -968,7 +968,7 @@ const SortableTile: React.FC<SortableTileProps> = ({ tile, count, isDragTarget, 
       {tile.isFolder ? (
         <div className="flex flex-col items-center w-full px-1 z-20">
           {/* Mini 2x2 Grid Preview of contained icons */}
-          <div className="p-3 gap-[7px] rounded-[20px] bg-black/[0.26] grid grid-cols-2 items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] overflow-hidden">
+          <div className="p-3 gap-[7px] rounded-[20px] bg-black/[0.26] grid grid-cols-2 items-center justify-center overflow-hidden">
             {(tile.children || []).slice(0, 4).map((subItem, i) => {
               const SubIcon = ICON_MAP[subItem.iconName] || LayoutGrid;
               return (
@@ -1007,7 +1007,7 @@ const SortableTile: React.FC<SortableTileProps> = ({ tile, count, isDragTarget, 
               <img
                 src={tile.imageUrl}
                 alt={tile.title}
-                className="w-full h-full object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.65)]"
+                className="w-full h-full object-contain"
               />
             ) : (
               <Icon className="w-[clamp(46px,4.2vw,66px)] h-[clamp(46px,4.2vw,66px)] stroke-[1.45]" />
@@ -1040,11 +1040,11 @@ const TuileFantome: React.FC<{ tile: TileItemNode; sousTuile?: boolean }> = ({ t
   const Icon = ICON_MAP[tile.iconName] || LayoutGrid;
   return (
     <div
-      className={`rounded-[28px] p-[22px_14px] gap-4 w-full h-full bg-gradient-to-br ${tile.gradient} flex flex-col items-center justify-center text-center border border-white/10 shadow-[0_22px_44px_rgba(0,0,0,0.42),inset_0_1px_0_rgba(255,255,255,0.20)] cursor-grabbing overflow-hidden relative`}
+      className={`rounded-[28px] p-[22px_14px] gap-4 w-full h-full bg-gradient-to-br ${tile.gradient} flex flex-col items-center justify-center text-center border border-white/10 cursor-grabbing overflow-hidden relative`}
     >
       {tile.isFolder ? (
         <div className="flex flex-col items-center w-full px-1 z-20">
-          <div className="p-3 gap-[7px] rounded-[20px] bg-black/[0.26] grid grid-cols-2 items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] overflow-hidden">
+          <div className="p-3 gap-[7px] rounded-[20px] bg-black/[0.26] grid grid-cols-2 items-center justify-center overflow-hidden">
             {(tile.children || []).slice(0, 4).map((subItem, i) => {
               const SubIcon = ICON_MAP[subItem.iconName] || LayoutGrid;
               return (
@@ -1063,7 +1063,7 @@ const TuileFantome: React.FC<{ tile: TileItemNode; sousTuile?: boolean }> = ({ t
         <div className="flex flex-col items-center w-full px-1 z-20">
           <div className="w-12 h-12 sm:w-18 sm:h-18 flex items-center justify-center mb-2 text-white">
             {tile.imageUrl ? (
-              <img src={tile.imageUrl} alt={tile.title} className="w-full h-full object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.65)]" />
+              <img src={tile.imageUrl} alt={tile.title} className="w-full h-full object-contain" />
             ) : (
               <Icon className="w-[clamp(46px,4.2vw,66px)] h-[clamp(46px,4.2vw,66px)] stroke-[1.45]" />
             )}
@@ -1111,19 +1111,19 @@ const SortableSubTile: React.FC<SortableSubTileProps> = ({ subItem, count, isDra
         transition: isDragging ? 'none' : transform ? (transition || 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)') : undefined,
         opacity: isDragging ? 0 : undefined,
       }}
-      className={`relative group aspect-[1.34] w-full rounded-[28px] bg-gradient-to-br ${subItem.gradient} p-[22px_14px] gap-4 flex flex-col items-center justify-center text-center cursor-pointer transition-all duration-200 border border-white/10 shadow-[0_22px_44px_rgba(0,0,0,0.42),inset_0_1px_0_rgba(255,255,255,0.20)] select-none overflow-hidden ${
+      className={`relative group aspect-[1.34] w-full rounded-[28px] bg-gradient-to-br ${subItem.gradient} p-[22px_14px] gap-4 flex flex-col items-center justify-center text-center cursor-pointer transition-all duration-200 border border-white/10 select-none overflow-hidden ${
         isDragging || dragEnCours
           ? 'z-10 pointer-events-none'
           : isDragTarget
             ? 'border-[#F7BC5F] ring-4 ring-[#F7BC5F]/30 scale-105 z-40'
-            : 'active:scale-[0.97] hover:brightness-[1.09] hover:-translate-y-0.5 z-10'
+            : 'active:scale-[0.97] hover:brightness-[1.09] z-10'
       }`}
     >
       {/* 3D Glass Specular Reflection & Relief */}
 
       {subItem.locked && (
         <div
-          className="absolute top-2 left-2 flex items-center justify-center p-1 rounded-lg bg-black/60 text-[#F7BC5F] border border-[#F7BC5F]/30 shadow-md z-30"
+          className="absolute top-2 left-2 flex items-center justify-center p-1 rounded-lg bg-black/60 text-[#F7BC5F] border border-[#F7BC5F]/30 z-30"
           title="Verrouillée par le super admin"
         >
           <Lock className="w-3 h-3" />
@@ -1138,7 +1138,7 @@ const SortableSubTile: React.FC<SortableSubTileProps> = ({ subItem, count, isDra
         <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity z-30">
           <button
             onClick={(e) => { e.stopPropagation(); onOpenActionsMenu(e); }}
-            className="p-1 rounded-lg bg-black/60 hover:bg-[#F7BC5F] text-white/80 hover:text-[#20170a] transition-colors border border-white/10 shadow-md cursor-pointer"
+            className="p-1 rounded-lg bg-black/60 hover:bg-[#F7BC5F] text-white/80 hover:text-[#20170a] transition-colors border border-white/10 cursor-pointer"
             title={canModify ? 'Options (modifier, couleur, verrouiller, déplacer, supprimer...)' : 'Changer la couleur'}
           >
             {/* Ticket #223 : "+" remplacé par les 3 petits points — ce
@@ -1152,14 +1152,14 @@ const SortableSubTile: React.FC<SortableSubTileProps> = ({ subItem, count, isDra
 
       {subItem.isFolder ? (
         <div className="flex flex-col items-center w-full px-1 z-20">
-          <Folder className="w-10 h-10 sm:w-14 sm:h-14 text-[#F7BC5F] mb-2 drop-shadow-sm" />
+          <Folder className="w-10 h-10 sm:w-14 sm:h-14 text-[#F7BC5F] mb-2" />
           <span className="text-white font-extrabold text-[clamp(14px,1.05vw,16.5px)] leading-[1.2]">{subItem.title}</span>
         </div>
       ) : (
         <div className="flex flex-col items-center w-full px-1 z-20">
           <div className="w-12 h-12 sm:w-18 sm:h-18 flex items-center justify-center mb-1.5 sm:mb-2.5 text-white transition-transform duration-300 ">
             {subItem.imageUrl ? (
-              <img src={subItem.imageUrl} alt={subItem.title} className="w-full h-full object-contain drop-shadow-md" />
+              <img src={subItem.imageUrl} alt={subItem.title} className="w-full h-full object-contain" />
             ) : (
               <SubIcon className="w-[clamp(46px,4.2vw,66px)] h-[clamp(46px,4.2vw,66px)] text-white stroke-[1.45]" />
             )}
@@ -1170,7 +1170,7 @@ const SortableSubTile: React.FC<SortableSubTileProps> = ({ subItem, count, isDra
               <ExternalLink className="w-2.5 h-2.5" /> Web
             </span>
           ) : count > 0 ? (
-            <div className="mt-1 bg-black/60 backdrop-blur-md border border-white/10 text-white font-bold text-[10px] px-2.5 py-0.5 rounded-full shadow-inner">
+            <div className="mt-1 bg-black/60 backdrop-blur-md border border-white/10 text-white font-bold text-[10px] px-2.5 py-0.5 rounded-full">
               {count}
             </div>
           ) : null}
@@ -4159,11 +4159,11 @@ export const AccueilGrid: React.FC<AccueilGridProps> = ({
                   key={opt.id}
                   onClick={() => navigateToTile(opt.nav)}
                   style={{ ['--tile-glow' as string]: optAccent }}
-                  className="group p-3 sm:p-3.5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-t-white/20 border-l-white/15 border-r-white/5 border-b-black/40 shadow-[0_8px_20px_-6px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.15)] hover:border-[#F7BC5F]/50 hover:shadow-[0_12px_25px_-6px_rgba(0,0,0,0.6),0_0_14px_rgba(247,188,95,0.25)] transition-all duration-200 cursor-pointer flex items-center justify-between backdrop-blur-md active:scale-[0.98]"
+                  className="group p-3 sm:p-3.5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-t-white/20 border-l-white/15 border-r-white/5 border-b-black/40 hover:border-[#F7BC5F]/50 hover:shadow-[0_12px_25px_-6px_rgba(0,0,0,0.6),0_0_14px_rgba(247,188,95,0.25)] transition-all duration-200 cursor-pointer flex items-center justify-between backdrop-blur-md active:scale-[0.98]"
                   title={opt.label}
                 >
                   <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                    <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br ${opt.gradient || 'from-slate-600 to-slate-800'} border border-white/25 flex items-center justify-center text-white shrink-0 group-hover:scale-105 transition-transform shadow-md`}>
+                    <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br ${opt.gradient || 'from-slate-600 to-slate-800'} border border-white/25 flex items-center justify-center text-white shrink-0 transition-transform`}>
                       <OptIcon className="w-4 h-4 sm:w-5 sm:h-5 text-white drop-shadow" />
                     </div>
                     <div className="truncate text-left min-w-0">
@@ -4174,7 +4174,7 @@ export const AccueilGrid: React.FC<AccueilGridProps> = ({
                     </div>
                   </div>
                   {hasAlert ? (
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0 ml-1.5 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0 ml-1.5" />
                   ) : (
                     <span className="w-2 h-2 rounded-full bg-white/20 group-hover:bg-[#F7BC5F]/60 transition-colors shrink-0 ml-1.5" />
                   )}
@@ -4372,7 +4372,7 @@ export const AccueilGrid: React.FC<AccueilGridProps> = ({
                 onNavigate('assistant-ia');
               }
             }}
-            className="group relative w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#0a2528]/95 hover:bg-[#0e3338] border-2 border-[#F7BC5F] hover:border-[#F9C977] ring-2 ring-[#F7BC5F]/35 hover:ring-[#F7BC5F]/60 shadow-[0_8px_30px_rgba(0,0,0,0.6),0_0_20px_rgba(247,188,95,0.45)] hover:shadow-[0_8px_35px_rgba(247,188,95,0.85)] backdrop-blur-md flex items-center justify-center hover:scale-110 active:scale-95 transition-all duration-300 cursor-pointer"
+            className="group relative w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#0a2528]/95 hover:bg-[#0e3338] border-2 border-[#F7BC5F] hover:border-[#F9C977] ring-2 ring-[#F7BC5F]/35 hover:ring-[#F7BC5F]/60 hover:shadow-[0_8px_35px_rgba(247,188,95,0.85)] backdrop-blur-md flex items-center justify-center active:scale-95 transition-all duration-300 cursor-pointer"
             title="Ouvrir l'Assistant Nova IA"
             aria-label="Assistant Nova IA"
           >
@@ -4380,7 +4380,7 @@ export const AccueilGrid: React.FC<AccueilGridProps> = ({
               <img
                 src="/nova-mascotte.png"
                 alt="Nova"
-                className="w-9 h-9 sm:w-11 sm:h-11 object-contain drop-shadow group-hover:scale-105 transition-transform duration-300"
+                className="w-9 h-9 sm:w-11 sm:h-11 object-contain drop-shadow transition-transform duration-300"
               />
             </div>
             {/* Indicateur de statut en ligne */}
@@ -4408,7 +4408,7 @@ export const AccueilGrid: React.FC<AccueilGridProps> = ({
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.8, opacity: 0, y: 20 }}
               transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              className="bg-[#0E1A20]/90 border border-white/20 rounded-3xl max-w-4xl w-full p-6 sm:p-8 shadow-2xl text-white relative overflow-hidden backdrop-blur-2xl"
+              className="bg-[#0E1A20]/90 border border-white/20 rounded-3xl max-w-4xl w-full p-6 sm:p-8 text-white relative overflow-hidden backdrop-blur-2xl"
             >
               {/* Top Navigation in Folder */}
               <div className="flex items-center justify-between pb-6 border-b border-white/10 mb-6">
@@ -4537,7 +4537,7 @@ export const AccueilGrid: React.FC<AccueilGridProps> = ({
             // Élargi à max-w-3xl — les grilles ci-dessous passent de 4 à 6
             // colonnes pour profiter de cette largeur, tenant désormais sans
             // défilement interne dans la plupart des cas.
-            className="bg-[#05191c] border border-[#17464b] rounded-3xl max-w-3xl w-full p-4 sm:p-5 shadow-2xl text-white relative max-h-[90vh] overflow-y-auto custom-scrollbar"
+            className="bg-[#05191c] border border-[#17464b] rounded-3xl max-w-3xl w-full p-4 sm:p-5 text-white relative max-h-[90vh] overflow-y-auto custom-scrollbar"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
@@ -4580,7 +4580,7 @@ export const AccueilGrid: React.FC<AccueilGridProps> = ({
                 onClick={() => setAddMode('shortcut')}
                 className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all ${
                   addMode === 'shortcut' 
-                    ? 'bg-[#F7BC5F] text-black shadow-md' 
+                    ? 'bg-[#F7BC5F] text-black' 
                     : 'text-gray-300 hover:text-white hover:bg-white/5'
                 }`}
               >
@@ -4606,7 +4606,7 @@ export const AccueilGrid: React.FC<AccueilGridProps> = ({
                   }}
                   className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all ${
                     addMode === 'folder'
-                      ? 'bg-[#F7BC5F] text-black shadow-md'
+                      ? 'bg-[#F7BC5F] text-black'
                       : 'text-gray-300 hover:text-white hover:bg-white/5'
                   }`}
                 >
@@ -4623,7 +4623,7 @@ export const AccueilGrid: React.FC<AccueilGridProps> = ({
                   onClick={() => setAddMode('existing')}
                   className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all ${
                     addMode === 'existing'
-                      ? 'bg-[#F7BC5F] text-black shadow-md'
+                      ? 'bg-[#F7BC5F] text-black'
                       : 'text-gray-300 hover:text-white hover:bg-white/5'
                   }`}
                 >
@@ -4830,8 +4830,8 @@ export const AccueilGrid: React.FC<AccueilGridProps> = ({
                           key={p.name}
                           type="button"
                           onClick={() => setNewGradient(p.value)}
-                          className={`h-9 rounded-lg bg-gradient-to-br ${p.value} border relative overflow-hidden transition-all shadow-md cursor-pointer ${
-                            isSelected ? 'ring-2 ring-[#F7BC5F] border-white scale-105 z-10' : 'border-white/20 hover:scale-105'
+                          className={`h-9 rounded-lg bg-gradient-to-br ${p.value} border relative overflow-hidden transition-all cursor-pointer ${
+                            isSelected ? 'ring-2 ring-[#F7BC5F] border-white scale-105 z-10' : 'border-white/20'
                           }`}
                           title={p.name}
                         >
@@ -4855,7 +4855,7 @@ export const AccueilGrid: React.FC<AccueilGridProps> = ({
                 <button
                   type="submit"
                   disabled={!newTitle.trim()}
-                  className="px-6 py-2.5 rounded-xl text-xs font-bold text-black bg-[#F7BC5F] hover:bg-[#d9ab38] disabled:opacity-50 transition-colors shadow-lg cursor-pointer flex items-center gap-1.5"
+                  className="px-6 py-2.5 rounded-xl text-xs font-bold text-black bg-[#F7BC5F] hover:bg-[#d9ab38] disabled:opacity-50 transition-colors cursor-pointer flex items-center gap-1.5"
                 >
                   <Plus className="w-4 h-4" />
                   <span>{editingShortcutId ? 'Enregistrer les modifications' : 'Créer le raccourci'}</span>
@@ -4870,7 +4870,7 @@ export const AccueilGrid: React.FC<AccueilGridProps> = ({
       {/* Rename Folder Modal */}
       {renamingFolderId && (
         <div className="fixed inset-0 bg-black/75 backdrop-blur-md z-50 flex items-center justify-center p-4">
-          <div className="bg-[#0E1A20] border border-white/15 rounded-2xl max-w-sm w-full p-6 shadow-2xl text-white">
+          <div className="bg-[#0E1A20] border border-white/15 rounded-2xl max-w-sm w-full p-6 text-white">
             <h3 className="text-base font-bold mb-3 text-[#F7BC5F]">Renommer le dossier</h3>
             <form onSubmit={handleRenameFolder} className="space-y-4">
               <input
@@ -4911,7 +4911,7 @@ export const AccueilGrid: React.FC<AccueilGridProps> = ({
             onClick={() => setPaletteTileId(null)}
           >
             <div 
-              className="bg-[#0b1c1e] border border-[#1a4a4e] rounded-3xl p-5 sm:p-6 shadow-2xl max-w-lg w-full text-white relative animate-slide-up"
+              className="bg-[#0b1c1e] border border-[#1a4a4e] rounded-3xl p-5 sm:p-6 max-w-lg w-full text-white relative animate-slide-up"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between pb-3.5 border-b border-white/10 mb-4">
@@ -4936,9 +4936,9 @@ export const AccueilGrid: React.FC<AccueilGridProps> = ({
               {/* Live Preview of Selected Tile */}
               <div className="mb-4 flex flex-col items-center justify-center">
                 <p className="text-[11px] text-gray-400 mb-2 uppercase tracking-wider font-bold">Aperçu en direct</p>
-                <div className={`w-48 h-24 sm:w-56 sm:h-28 rounded-2xl bg-gradient-to-br ${selectedTile.gradient} p-3 flex flex-col items-center justify-center text-center shadow-[0_12px_28px_-6px_rgba(0,0,0,0.7),inset_0_1.5px_2px_rgba(255,255,255,0.45)] border border-t-white/30 border-l-white/20 border-b-black/50 relative overflow-hidden transition-all duration-300`}>
+                <div className={`w-48 h-24 sm:w-56 sm:h-28 rounded-2xl bg-gradient-to-br ${selectedTile.gradient} p-3 flex flex-col items-center justify-center text-center border border-t-white/30 border-l-white/20 border-b-black/50 relative overflow-hidden transition-all duration-300`}>
                   <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/30 to-transparent pointer-events-none" />
-                  <span className="text-white font-extrabold text-sm sm:text-base drop-shadow-md z-10">{selectedTile.title}</span>
+                  <span className="text-white font-extrabold text-sm sm:text-base z-10">{selectedTile.title}</span>
                   <span className="text-[10px] text-white/80 font-medium mt-1 z-10 bg-black/30 px-2 py-0.5 rounded-full border border-white/10">Effet Relief 3D</span>
                 </div>
               </div>
@@ -4956,13 +4956,13 @@ export const AccueilGrid: React.FC<AccueilGridProps> = ({
                     <button
                       key={p.name}
                       onClick={() => handleUpdateColor(selectedTile.id, p.value)}
-                      className={`group relative h-12 rounded-xl bg-gradient-to-br ${p.value} border transition-all duration-200 flex flex-col items-center justify-end p-1.5 cursor-pointer shadow-md hover:scale-[1.05] ${
+                      className={`group relative h-12 rounded-xl bg-gradient-to-br ${p.value} border transition-all duration-200 flex flex-col items-center justify-end p-1.5 cursor-pointer hover:scale-[1.05] ${
                         isSelected ? 'ring-2 ring-[#F9C977] border-white scale-105 z-10' : 'border-white/20 hover:border-white'
                       }`}
                       title={p.name}
                     >
                       <div className="absolute inset-x-0 top-0 h-1/2 bg-white/25 rounded-t-xl pointer-events-none" />
-                      <span className="text-[10px] font-bold text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] truncate max-w-full z-10">
+                      <span className="text-[10px] font-bold text-white truncate max-w-full z-10">
                         {p.name}
                       </span>
                       {isSelected && (
@@ -5028,7 +5028,7 @@ export const AccueilGrid: React.FC<AccueilGridProps> = ({
             onClick={() => { setActionsMenuTileId(null); setShowFolderPickerFor(null); }}
           >
             <div
-              className="bg-[#0b1c1e] border border-[#1a4a4e] rounded-3xl p-5 shadow-2xl max-w-xs w-full text-white relative animate-slide-up"
+              className="bg-[#0b1c1e] border border-[#1a4a4e] rounded-3xl p-5 max-w-xs w-full text-white relative animate-slide-up"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-3">

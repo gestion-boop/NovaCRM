@@ -64,12 +64,12 @@ export const DesktopTopStatusBar: React.FC<Props> = ({ currentNav, onNavigate, r
             onClick={onRetour}
             title="Retour"
             aria-label="Retour"
-            className="shrink-0 flex items-center justify-center w-12 h-12 rounded-full bg-gradient-to-b from-[#16262b]/95 via-[#0d181c]/95 to-[#070e11]/95 border border-[#F7BC5F]/55 text-slate-200 hover:text-[#F7BC5F] shadow-[0_10px_22px_-6px_rgba(0,0,0,0.9),inset_0_2px_3px_rgba(255,255,255,0.2)] cursor-pointer active:scale-95 transition-all"
+            className="shrink-0 flex items-center justify-center w-12 h-12 rounded-full bg-gradient-to-b from-[#16262b]/95 via-[#0d181c]/95 to-[#070e11]/95 border border-[#F7BC5F]/55 text-slate-200 hover:text-[#F7BC5F] cursor-pointer active:scale-95 transition-all"
           >
             <ArrowLeft className="w-6 h-6" strokeWidth={2.4} />
           </button>
         )}
-      <div className="grid grid-cols-2 min-[761px]:grid-cols-3 min-[1181px]:grid-cols-5 gap-[clamp(10px,1.1vw,18px)] flex-1 min-w-0 p-[clamp(10px,1vw,14px)] rounded-[24px] bg-[rgba(10,22,19,0.72)] border border-[rgba(216,178,106,0.34)] shadow-[0_18px_44px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.05)]">
+      <div className="grid grid-cols-2 min-[761px]:grid-cols-3 min-[1181px]:grid-cols-5 gap-[clamp(10px,1.1vw,18px)] flex-1 min-w-0 p-[clamp(10px,1vw,14px)] rounded-[24px] bg-[rgba(10,22,19,0.72)] border border-[rgba(216,178,106,0.34)]">
         {items.map(({ nav, label, statut, alerte, Icon, gradient }) => (
           <button
             key={nav}
@@ -81,7 +81,7 @@ export const DesktopTopStatusBar: React.FC<Props> = ({ currentNav, onNavigate, r
             }`}
           >
             <div className="flex items-center gap-2 min-w-0">
-              <div className={`w-[47px] h-[47px] rounded-[14px] bg-gradient-to-br ${gradient} border border-white/25 flex items-center justify-center shrink-0 shadow-md`}>
+              <div className={`w-[47px] h-[47px] rounded-[14px] bg-gradient-to-br ${gradient} border border-white/25 flex items-center justify-center shrink-0`}>
                 <Icon className="w-[23px] h-[23px] text-white" />
               </div>
               <div className="truncate text-left min-w-0">
@@ -89,7 +89,7 @@ export const DesktopTopStatusBar: React.FC<Props> = ({ currentNav, onNavigate, r
                 <p className="text-[13.5px] font-extrabold text-white truncate">{statut}</p>
               </div>
             </div>
-            <span className={`w-[9px] h-[9px] rounded-full shrink-0 ml-1.5 ${alerte ? 'bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)]' : 'bg-white/20'}`} />
+            <span className={`w-[9px] h-[9px] rounded-full shrink-0 ml-1.5 ${alerte ? 'bg-emerald-400 animate-pulse' : 'bg-white/20'}`} />
           </button>
         ))}
       </div>

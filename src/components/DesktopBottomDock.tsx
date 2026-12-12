@@ -35,7 +35,7 @@ export const DesktopBottomDock: React.FC<DesktopBottomDockProps> = ({
   // Un choix dans la barre dépliée la referme.
   const ap = <A extends unknown[]>(f: (...a: A) => void) => (...a: A) => { f(...a); };
   const pilule = (
-    <div className="pointer-events-auto flex items-center justify-between w-full rounded-full bg-[rgba(13,24,21,0.94)] backdrop-blur-[14px] border border-[rgba(216,178,106,0.42)] shadow-[0_24px_54px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.07)] px-[clamp(14px,2.4vw,30px)] py-2.5">
+    <div className="pointer-events-auto flex items-center justify-between w-full rounded-full bg-[rgba(13,24,21,0.94)] backdrop-blur-[14px] border border-[rgba(216,178,106,0.42)] px-[clamp(14px,2.4vw,30px)] py-2.5">
 
       <button onClick={ap(() => onNavigate('accueil'))} title="Accueil" aria-label="Accueil" className={`${btn} ${currentNav === 'accueil' ? actif : ''}`}>
         <Home className="w-[27px] h-[27px]" strokeWidth={1.8} />
@@ -47,7 +47,7 @@ export const DesktopBottomDock: React.FC<DesktopBottomDockProps> = ({
         <Plus className="w-[27px] h-[27px]" strokeWidth={1.8} />
       </button>
       <button onClick={ap(onOpenNova)} title="Nova" aria-label="Nova" className="relative flex items-center justify-center w-[62px] h-[62px] active:scale-90 transition-transform cursor-pointer group">
-        <span className={`flex items-center justify-center w-13 h-13 rounded-full bg-[#0a2528]/95 border-2 border-[#F7BC5F] ring-2 ring-[#F7BC5F]/30 shadow-[0_0_14px_rgba(247,188,95,0.4)] group-hover:scale-105 transition-transform ${actifs.nova ? 'bg-[#F7BC5F]/35' : ''}`} style={{ width: 62, height: 62 }}>
+        <span className={`flex items-center justify-center w-13 h-13 rounded-full bg-[#0a2528]/95 border-2 border-[#F7BC5F] ring-2 ring-[#F7BC5F]/30 transition-transform ${actifs.nova ? 'bg-[#F7BC5F]/35' : ''}`} style={{ width: 62, height: 62 }}>
           <svg viewBox="0 0 48 48" fill="none" stroke="#e8c87a" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="w-9 h-9" aria-hidden="true"><path d="M24 6v6"/><circle cx="24" cy="5" r="2.4" fill="#e8c87a"/><rect x="9" y="13" width="30" height="24" rx="8"/><circle cx="18" cy="24" r="2.2" fill="#fff7e0" stroke="none"/><circle cx="30" cy="24" r="2.2" fill="#fff7e0" stroke="none"/><path d="M18 31c2 2 10 2 12 0"/></svg>
         </span>
       </button>

@@ -390,7 +390,7 @@ export const Header: React.FC<
         />
 
         <div className="hidden xl:flex items-center gap-1 shrink-0">
-          <span className="text-[10px] sm:text-xs bg-[#F7BC5F]/20 text-[#F7BC5F] border border-[#F7BC5F]/40 px-2 py-0.5 rounded-full font-bold flex items-center gap-1 shadow-sm shrink-0">
+          <span className="text-[10px] sm:text-xs bg-[#F7BC5F]/20 text-[#F7BC5F] border border-[#F7BC5F]/40 px-2 py-0.5 rounded-full font-bold flex items-center gap-1 shrink-0">
             <Users className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
             <span>{contacts.length}</span>
           </span>
@@ -404,7 +404,7 @@ export const Header: React.FC<
           onClick={() => {
             setIsSearchModalOpen(true);
           }}
-          className="w-full flex items-center justify-between gap-2.5 h-9 sm:h-10 px-3.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-[#F7BC5F]/50 text-gray-400 hover:text-white transition-all shadow-inner group cursor-pointer"
+          className="w-full flex items-center justify-between gap-2.5 h-9 sm:h-10 px-3.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-[#F7BC5F]/50 text-gray-400 hover:text-white transition-all group cursor-pointer"
           title="Ouvrir la recherche globale (⌘K ou Ctrl+K)"
         >
           <div className="flex items-center gap-2.5 min-w-0">
@@ -413,7 +413,7 @@ export const Header: React.FC<
               Rechercher partout dans NovaCRM…
             </span>
           </div>
-          <kbd className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-black/50 border border-white/10 text-[10px] font-mono font-bold text-gray-400 group-hover:text-[#F7BC5F] shrink-0 shadow-sm">
+          <kbd className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-black/50 border border-white/10 text-[10px] font-mono font-bold text-gray-400 group-hover:text-[#F7BC5F] shrink-0">
             <span>⌘</span>K
           </kbd>
         </button>
@@ -425,7 +425,7 @@ export const Header: React.FC<
           data-tour="header-nouveau-lead"
           onClick={onOpenNouveauLead}
           title="Nouveau lead"
-          className="w-9 h-9 rounded-xl bg-gradient-to-r from-[#c68e36] to-[#a36f20] hover:from-[#d49b3f] hover:to-[#b07b27] text-slate-950 font-black flex items-center justify-center shadow-md border border-[#F7BC5F]/30 active:scale-95 transition-all shrink-0 cursor-pointer"
+          className="w-9 h-9 rounded-xl bg-gradient-to-r from-[#c68e36] to-[#a36f20] hover:from-[#d49b3f] hover:to-[#b07b27] text-slate-950 font-black flex items-center justify-center border border-[#F7BC5F]/30 active:scale-95 transition-all shrink-0 cursor-pointer"
         >
           <Plus className="w-5 h-5 stroke-[2.5]" />
         </button>
@@ -470,8 +470,8 @@ export const Header: React.FC<
           onClick={handleNotificationsClick}
           className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all border relative shrink-0 cursor-pointer ${
             hasRedAlert
-              ? 'bg-rose-500/20 text-rose-400 border-rose-500/50 hover:bg-rose-500/30 hover:text-white shadow-[0_0_12px_rgba(244,63,94,0.35)] animate-pulse'
-              : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/35 hover:bg-emerald-500/25 hover:text-emerald-300 shadow-[0_0_8px_rgba(16,185,129,0.2)]'
+              ? 'bg-rose-500/20 text-rose-400 border-rose-500/50 hover:bg-rose-500/30 hover:text-white animate-pulse'
+              : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/35 hover:bg-emerald-500/25 hover:text-emerald-300'
           }`}
           title={bellTitle}
         >
@@ -480,7 +480,7 @@ export const Header: React.FC<
           {/* Badge pour état Rouge ou Orange */}
           {bellBadgeText && (
             <span
-              className={`absolute -top-1 -right-1 font-bold text-[9px] min-w-3.5 h-3.5 px-1 rounded-full flex items-center justify-center shadow-md ${
+              className={`absolute -top-1 -right-1 font-bold text-[9px] min-w-3.5 h-3.5 px-1 rounded-full flex items-center justify-center ${
                 'bg-rose-500 text-white'
               }`}
             >
@@ -491,7 +491,7 @@ export const Header: React.FC<
           {/* Point vert discret pour état Vert (Tout est sous contrôle) */}
           {isAllGood && (
             <span className="absolute -top-0.5 -right-0.5 flex h-2 w-2">
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.9)]" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
             </span>
           )}
         </button>
@@ -507,7 +507,7 @@ export const Header: React.FC<
           onClick={() => setIsSearchModalOpen(false)}
         >
           <div
-            className="w-full max-w-2xl nv-card-hero rounded-2xl shadow-2xl border border-[#F7BC5F]/40 overflow-hidden relative flex flex-col max-h-[78vh] backdrop-blur-2xl"
+            className="w-full max-w-2xl nv-card-hero rounded-2xl border border-[#F7BC5F]/40 overflow-hidden relative flex flex-col max-h-[78vh] backdrop-blur-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Liseré supérieur lumineux doré */}
@@ -595,13 +595,13 @@ export const Header: React.FC<
                               onClick={() => ouvrirResultat(r)}
                               className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                                 isSelected
-                                  ? 'bg-[#F7BC5F]/15 border-[#F7BC5F]/40 shadow-sm'
+                                  ? 'bg-[#F7BC5F]/15 border-[#F7BC5F]/40'
                                   : 'bg-white/[0.02] border-white/5 hover:bg-white/[0.05] hover:border-white/10'
                               }`}
                             >
                               <div className="flex items-center gap-3 min-w-0 flex-1">
                                 <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
-                                  isSelected ? 'bg-[#F7BC5F]/20 border-[#F7BC5F]/40 shadow-sm' : 'bg-black/40 border-white/10'
+                                  isSelected ? 'bg-[#F7BC5F]/20 border-[#F7BC5F]/40' : 'bg-black/40 border-white/10'
                                 }`}>
                                   {getResultIcon(r.type)}
                                 </div>
