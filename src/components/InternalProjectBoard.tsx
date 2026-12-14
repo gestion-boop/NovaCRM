@@ -963,8 +963,19 @@ const TaskDetailModal: React.FC<{
   // "Aucun message pour l'instant." pendant le chargement lui-même,
   // indiscernable d'une conversation réellement vide (isLoading était
   // récupéré par le hook mais jamais utilisé ici).
-  const { messages: chatMessages, isLoading: chatMessagesLoading, send: sendChatMessage } = useTaskMessages(task.id);
+  const { messages: chatMessages, isLoading: chatMessagesLoading, send: sendChatMessage, edit: editChatMessage } = useTaskMessages(task.id);
   const [chatDraft, setChatDraft] = useState('');
+  const [chatEdit, setChatEdit] = useState<{ id: string; original: string; draft: string } | null>(null);
+  useEffect(() => { setChatEdit(null); }, [task.id]);
+  async function saveTaskMessageEdit() {
+    if (!chatEdit || !currentUser || editChatMessage.isPending || !chatEdit.draft.trim() || chatEdit.draft.trim() === chatEdit.original) return;
+    try {
+      await editChatMessage.mutateAsync({ messageId: chatEdit.id, userId: currentUser.uid, body: chatEdit.draft, previousBody: chatEdit.original });
+      setChatEdit(null);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'La modification n’a pas été enregistrée.');
+    }
+  }
   const [sendingChat, setSendingChat] = useState(false);
   const [uploadingChatMedia, setUploadingChatMedia] = useState(false);
   const [isRecordingChat, setIsRecordingChat] = useState(false);
@@ -1352,13 +1363,42 @@ const TaskDetailModal: React.FC<{
                           <div className="flex items-center gap-1.5">
                             <span className="text-[10px] font-semibold text-gray-400">{isMe ? 'Vous' : sender?.displayName || 'Quelqu\'un'}</span>
                             <span className="text-[9px] text-gray-600">{new Date(m.createdAt).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+                            {m.editedAt && <span className="text-[9px] text-gray-400">Modifié</span>}
+                            {isMe && m.kind === 'text' && m.body && chatEdit?.id !== m.id && (
+                              <button type="button" className="inline-flex min-h-7 min-w-7 items-center justify-center rounded-md text-gray-400 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F7BC5F] touch-manipulation" title="Modifier le message" aria-label="Modifier le message" disabled={editChatMessage.isPending}
+                                onClick={() => setChatEdit({ id: m.id, original: m.body!, draft: m.body! })}>
+                                <Pencil className="h-3 w-3" aria-hidden="true" />
+                              </button>
+                            )}
                           </div>
                           <div className={`rounded-2xl px-3 py-2 text-xs ${isMe ? 'bg-[#F7BC5F]/15 text-[#F9C977] border border-[#F7BC5F]/30' : 'bg-white/5 text-gray-200 border border-white/10'} ${highlightedMessageId === m.id ? 'message-highlight-flash' : ''}`}>
                             {/* select-text : la racine de l'appli (App.tsx) porte select-none
                                 pour tout le CRM, ce qui empêchait aussi de copier le texte d'un
                                 message — signalé (29/09/2026). Réactivé ici sans rien changer
                                 ailleurs. */}
-                            {m.kind === 'text' && <span className="whitespace-pre-wrap break-words select-text"><Linkified text={m.body || ''} /></span>}
+                            {m.kind === 'text' && (isMe && chatEdit?.id === m.id ? (
+                              <div className="space-y-2">
+                                <textarea autoFocus aria-label="Modifier ton message" maxLength={10000} rows={3}
+                                  className="w-full min-w-0 resize-y rounded-md border border-white/20 bg-black/20 px-2 py-1 text-inherit focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F7BC5F]"
+                                  value={chatEdit.draft} disabled={editChatMessage.isPending}
+                                  onChange={(event) => {
+                                    const draft = event.currentTarget.value;
+                                    setChatEdit((previous) => previous ? { ...previous, draft } : null);
+                                  }}
+                                  onKeyDown={(event) => {
+                                    if (event.key === 'Escape' && !editChatMessage.isPending) {
+                                      event.stopPropagation();
+                                      setChatEdit(null);
+                                    }
+                                  }} />
+                                <div className="flex flex-wrap justify-end gap-2">
+                                  <button type="button" className="rounded px-2 py-1 text-gray-300 hover:bg-white/10" disabled={editChatMessage.isPending} onClick={() => setChatEdit(null)}>Annuler</button>
+                                  <button type="button" className="rounded bg-[#F7BC5F] px-2 py-1 font-semibold text-slate-950 disabled:opacity-50"
+                                    disabled={editChatMessage.isPending || !chatEdit.draft.trim() || chatEdit.draft.trim() === chatEdit.original}
+                                    onClick={() => void saveTaskMessageEdit()}>Enregistrer</button>
+                                </div>
+                              </div>
+                            ) : <span className="whitespace-pre-wrap break-words select-text"><Linkified text={m.body || ''} /></span>)}
                             {m.kind === 'image' && m.attachmentUrl && (
                               <button
                                 type="button"

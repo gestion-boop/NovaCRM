@@ -20,6 +20,7 @@ export interface TaskMessage {
   attachmentMime: string | null;
   attachmentDuration: number | null;
   createdAt: string;
+  editedAt: string | null;
 }
 
 function rowToMessage(row: Record<string, unknown>): TaskMessage {
@@ -33,6 +34,7 @@ function rowToMessage(row: Record<string, unknown>): TaskMessage {
     attachmentMime: (row.attachment_mime as string) || null,
     attachmentDuration: (row.attachment_duration as number) ?? null,
     createdAt: (row.created_at as string) || new Date().toISOString(),
+    editedAt: (row.edited_at as string | null) ?? null,
   };
 }
 
@@ -191,7 +193,28 @@ export const useTaskMessages = (taskId: string | null) => {
     onSuccess: () => queryClient.invalidateQueries({ queryKey }),
   });
 
-  return { messages, isLoading, send };
+  const edit = useMutation({
+    mutationFn: async ({ messageId, userId, body, previousBody }: { messageId: string; userId: string; body: string; previousBody: string }) => {
+      const text = body.trim();
+      if (!taskId || !text || text.length > 10000) throw new Error('Saisis un message non vide de 10 000 caractères maximum.');
+      const { data, error } = await supabase
+        .from('messages')
+        .update({ body: text, edited_at: new Date().toISOString() })
+        .eq('id', messageId)
+        .eq('task_id', taskId)
+        .eq('user_id', userId)
+        .eq('kind', 'text')
+        .eq('body', previousBody)
+        .is('deleted_at', null)
+        .select('id')
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!data) throw new Error('Le message a changé ou ne peut plus être modifié. Rouvre son édition.');
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey }),
+  });
+
+  return { messages, isLoading, send, edit };
 };
 
 // Pour le badge "nombre de messages" sur les cartes du tableau — une seule
