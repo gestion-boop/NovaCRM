@@ -237,6 +237,44 @@ export default async function handler(req: any, res: any) {
     }
   }
 
+  if (q.get('intern_message_directory') === '1') {
+    res.setHeader('Cache-Control', 'private, no-store');
+    try {
+      const { id } = await getAuthedUser(req);
+      const [profile, role, access, membership] = await Promise.all([
+        supabaseAdmin.from('profiles').select('is_active, is_validated').eq('id', id).maybeSingle(),
+        supabaseAdmin.from('user_roles').select('expires_at').eq('user_id', id).eq('role', 'intern').maybeSingle(),
+        supabaseAdmin.from('intern_details').select('starts_at, allowed_modules').eq('user_id', id).maybeSingle(),
+        supabaseAdmin.from('agency_members').select('agency_id, agencies!inner(slug)').eq('user_id', id).eq('agencies.slug', 'novavisio').limit(1),
+      ]);
+      if ([profile, role, access, membership].some((r) => r.error)) throw new Error('Annuaire indisponible.');
+      const now = Date.now();
+      if (!profile.data?.is_active || !profile.data?.is_validated || !role.data ||
+          !access.data?.allowed_modules?.includes('messages') || !membership.data?.length ||
+          (role.data.expires_at && !(Date.parse(role.data.expires_at) > now)) ||
+          (access.data.starts_at && !(Date.parse(access.data.starts_at) <= now))) {
+        return res.status(403).json({ error: 'Messagerie non autorisée.' });
+      }
+      const [people, roles, memberships] = await Promise.all([
+        supabaseAdmin.from('profiles').select('id, full_name').eq('is_active', true).eq('is_validated', true),
+        supabaseAdmin.from('user_roles').select('user_id, role, expires_at'),
+        supabaseAdmin.from('agency_members').select('user_id, agency_id'),
+      ]);
+      if ([people, roles, memberships].some((r) => r.error)) throw new Error('Annuaire indisponible.');
+      const byUser = new Map<string, string[]>();
+      for (const { user_id, agency_id } of memberships.data || []) {
+        byUser.set(user_id, [...(byUser.get(user_id) || []), agency_id]);
+      }
+      const staff = new Set((roles.data || []).filter((r) => r.role !== 'client_guest' &&
+        (!r.expires_at || Date.parse(r.expires_at) > now)).map((r) => r.user_id));
+      return res.status(200).json({ contacts: (people.data || [])
+        .filter((p) => p.full_name?.trim() && staff.has(p.id) && byUser.has(p.id))
+        .map((p) => ({ id: p.id, name: p.full_name, agencies: byUser.get(p.id) })) });
+    } catch (e: any) {
+      return res.status(statusForError(e?.message || '')).json({ error: 'Annuaire indisponible.' });
+    }
+  }
+
   try {
     const authUser = await getAuthedUser(req);
     const email = (authUser.email || '').toLowerCase();

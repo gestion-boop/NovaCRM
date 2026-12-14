@@ -173,6 +173,7 @@ function FilEnAttente() {
 }
 
 interface ChatViewSupabaseProps {
+  conversationsOnly?: boolean;
   // Message ciblé par un clic sur une notification push/in-app — ouvre
   // automatiquement la bonne conversation et fait "rebondir" ce message
   // pendant 5 secondes pour l'identifier visuellement.
@@ -477,7 +478,7 @@ async function preparerFichierVideo(file: File, contextName: string): Promise<st
   return envoyerVideoChat(file, contextName);
 }
 
-export default function ChatViewSupabase({ initialHighlightMessageId, onHighlightConsumed, initialConversationId, onConversationTargetConsumed, initialChannelId, onChannelTargetConsumed, onExitMobile, isActive = true }: ChatViewSupabaseProps = {}) {
+export default function ChatViewSupabase({ initialHighlightMessageId, onHighlightConsumed, initialConversationId, onConversationTargetConsumed, initialChannelId, onChannelTargetConsumed, onExitMobile, isActive = true, conversationsOnly = false }: ChatViewSupabaseProps = {}) {
   const { currentUser, userProfile, activeAgency } = useAuth();
   const isSuperAdmin = userProfile?.role === 'super_admin';
   // Seuls les admins (super admin, admin, ou Sylvain & Mélanie) peuvent créer des dossiers et gérer les membres
@@ -504,7 +505,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
   const [renamingProject, setRenamingProject] = useState(false);
   const [projectMenuOpenId, setProjectMenuOpenId] = useState<string | null>(null);
 
-  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('projets');
+  const [tab, setTab] = useState<(typeof TABS)[number]['id']>(conversationsOnly ? 'conversations' : 'projets');
   const [projects, setProjects] = useState<ChatProject[]>([]);
   const [channelsByProject, setChannelsByProject] = useState<Record<string, ChatChannel[]>>({});
   const canauxRef = useRef(channelsByProject);
@@ -1113,6 +1114,25 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
   }, [documentsMessagerie, rechercheDocuments]);
 
   const ensureProfilesLoaded = async () => {
+    if (conversationsOnly) {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) throw new Error();
+        const response = await fetch('/api/settings/bootstrap?intern_message_directory=1', {
+          headers: { Authorization: `Bearer ${session.access_token}` },
+          cache: 'no-store',
+        });
+        if (!response.ok) throw new Error();
+        const { contacts } = await response.json() as { contacts: { id: string; name: string; agencies: string[] }[] };
+        setAgencyIdsByUid(Object.fromEntries(contacts.map((c) => [c.id, c.agencies])));
+        setAllProfiles(contacts.map((c) => ({ uid: c.id, displayName: c.name, email: '' })));
+      } catch {
+        setAllProfiles([]);
+        setAgencyIdsByUid({});
+        setConvCreateError("L’annuaire est indisponible. Réessaie d’ouvrir « Nouveau message ».");
+      }
+      return;
+    }
     if (allProfiles.length > 0) return;
     const [{ data }, { data: memberRows }] = await Promise.all([
       supabase.from('profiles').select('id, full_name, email'),
@@ -1310,7 +1330,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
   };
 
   useEffect(() => {
-    if (!currentUser) return;
+    if (!currentUser || conversationsOnly) return;
     loadUnreadByChannel();
     const channel = supabase
       .channel(`chat_channel_unread_${currentUser.uid}`)
@@ -1318,7 +1338,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
       .subscribe();
     return () => { supabase.removeChannel(channel); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentUser?.uid, channelsByProject]);
+  }, [currentUser?.uid, channelsByProject, conversationsOnly]);
 
   // Signalé (29/08/2026) : "quand on met des liens dans les discussions, ça
   // serait bien qu'on les souligne pour qu'on puisse y accéder directement
@@ -4467,9 +4487,9 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
   };
 
   useEffect(() => {
-    loadProjectsAndChannels();
+    if (!conversationsOnly) loadProjectsAndChannels();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeAgency.id, cleAgencesJoignables]);
+  }, [activeAgency.id, cleAgencesJoignables, conversationsOnly]);
 
   // ── Messages du canal actif, avec synchro temps réel ─────────────────────
   const loadMessages = async (channelId: string) => {
@@ -5859,7 +5879,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
       <div className={`relative nv-client-hero flex items-center justify-between gap-3 ${isMobile ? 'px-3' : 'px-5'} py-2.5 border-b border-white/10 shrink-0 overflow-hidden backdrop-blur-xl`}>
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#F7BC5F] to-transparent opacity-85" />
         <div className={isMobile ? 'relative z-10 flex-1 min-w-0 grid grid-cols-3 gap-1 bg-black/50 p-1 rounded-xl border border-white/10 shadow-inner' : 'relative z-10 flex items-center min-w-0 bg-black/50 p-1 rounded-xl border border-white/10 gap-1 shadow-inner'}>
-          {TABS.map((t) => {
+          {TABS.filter((t) => !conversationsOnly || t.id === 'conversations').map((t) => {
             const tabUnread = t.id === 'conversations'
               ? Object.values(unreadByConversation).reduce((sum, n) => sum + n, 0)
               : t.id === 'projets'
@@ -5902,7 +5922,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
           )}
           {tab === 'conversations' && (
             <button
-              onClick={() => { setShowNewConvModal(true); ensureProfilesLoaded(); }}
+              onClick={() => { setConvCreateError(null); setShowNewConvModal(true); ensureProfilesLoaded(); }}
               aria-label="Nouvelle conversation"
               title="Nouvelle conversation"
               className={`shrink-0 ${isMobile ? 'w-9 h-9 rounded-xl justify-center' : 'px-3.5 py-1.5 rounded-xl gap-1.5'} text-xs font-black bg-gradient-to-r from-[#FDE047] via-[#F7BC5F] to-[#E5A642] text-slate-950 hover:brightness-110 flex items-center shadow-md transition-all active:scale-95 cursor-pointer`}
@@ -8802,7 +8822,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
             {/* Demande explicite : "chaque utilisateur peut créer des
                 groupes aussi avec des utilisateurs de plusieurs agences
                 différentes" — bascule Discussion/Groupe. */}
-            <div className="inline-flex items-center gap-1 rounded-full p-1 bg-white/5 border border-white/10 self-start">
+            <div hidden={conversationsOnly} className={conversationsOnly ? "hidden" : "inline-flex items-center gap-1 rounded-full p-1 bg-white/5 border border-white/10 self-start"}>
               {[
                 { id: 'direct' as const, label: 'Discussion' },
                 { id: 'group' as const, label: 'Groupe' },
@@ -8837,7 +8857,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
             <input
               value={newConvQuery}
               onChange={(e) => setNewConvQuery(e.target.value)}
-              placeholder="Rechercher par nom ou email…"
+              placeholder={conversationsOnly ? "Rechercher par nom…" : "Rechercher par nom ou email…"}
               autoFocus
               className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#F7BC5F]"
             />
@@ -8934,7 +8954,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
             <input
               value={inviteConvQuery}
               onChange={(e) => setInviteConvQuery(e.target.value)}
-              placeholder="Rechercher par nom ou email…"
+              placeholder={conversationsOnly ? "Rechercher par nom…" : "Rechercher par nom ou email…"}
               autoFocus
               className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#F7BC5F]"
             />
