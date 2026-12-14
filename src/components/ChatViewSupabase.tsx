@@ -1563,6 +1563,14 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
         (r) => r.user_id !== currentUser.uid && !(readBy[r.id] || []).some((x) => x.userId === currentUser.uid)
       );
       if (toMarkRead.length > 0) {
+        if (conversationsOnly) {
+          // L'ancien déclencheur de production indexe l'alerte par conversation,
+          // et conserve l'identifiant du message dans le lien.
+          void supabase.from('notifications').update({ is_read: true })
+            .eq('user_id', currentUser.uid).eq('type', 'message').eq('entity_type', 'conversation')
+            .eq('is_read', false).in('link', toMarkRead.map((r) => `/messagerie?highlight=${r.id}`))
+            .then(({ data }) => { void data; });
+        }
         // Perf : ces deux écritures (accusé de lecture + pastille de
         // notification) ne conditionnent plus rien à l'écran une fois
         // lancées — plus besoin de les attendre (elles partent en

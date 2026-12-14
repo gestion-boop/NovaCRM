@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Home, LayoutGrid, LogOut, FileText, Calendar, FileEdit, Bell, MessagesSquare } from 'lucide-react';
+import { Home, LayoutGrid, LogOut, FileText, Calendar, FileEdit, MessagesSquare } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth, NovaSphereUserProfile } from '@/context/AuthContext';
 import { StagiaireHome } from './StagiaireHome';
@@ -8,6 +8,8 @@ import DocumentsView from './DocumentsView';
 import AgendaView from './AgendaView';
 import NotesView from './NotesView';
 import ChatView from './ChatViewSupabase';
+import StagiaireMessageBell from './StagiaireMessageBell';
+import type { CibleMessage } from '@/lib/lienNotification';
 
 // Ticket "Rôle Stagiaire" (phase 2) : interface entièrement séparée du
 // reste du CRM — pas de Sidebar générale, pas d'accès aux autres onglets.
@@ -33,30 +35,7 @@ export const StagiaireShell: React.FC = () => {
   const allowedExtraModules = (userProfile?.internAllowedModules || []).filter((id) => id in EXTRA_MODULES);
   const [tab, setTab] = useState<'accueil' | 'pipeline' | string>('accueil');
   const messagesAllowed = allowedExtraModules.includes('messages');
-  const [unread, setUnread] = useState(0);
-  useEffect(() => {
-    const uid = currentUser?.uid;
-    if (!messagesAllowed || !uid) return;
-    let alive = true;
-    const refresh = async () => {
-      const { count, error } = await supabase.from('message_receipts')
-        .select('message_id, messages!inner(conversation_id)', { count: 'exact', head: true })
-        .eq('user_id', uid).is('read_at', null).not('messages.conversation_id', 'is', null);
-      if (alive && !error) setUnread(count || 0);
-    };
-    void refresh();
-    const subscription = supabase.channel(`intern_message_bell_${uid}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'message_receipts', filter: `user_id=eq.${uid}` }, () => void refresh())
-      .subscribe((status) => { if (status === 'SUBSCRIBED') void refresh(); });
-    window.addEventListener('focus', refresh);
-    const timer = window.setInterval(refresh, 30000);
-    return () => {
-      alive = false;
-      window.removeEventListener('focus', refresh);
-      window.clearInterval(timer);
-      void supabase.removeChannel(subscription);
-    };
-  }, [currentUser?.uid, messagesAllowed]);
+  const [messageTarget, setMessageTarget] = useState<CibleMessage | null>(null);
   const [users, setUsers] = useState<NovaSphereUserProfile[]>([]);
 
   useEffect(() => {
@@ -92,14 +71,11 @@ export const StagiaireShell: React.FC = () => {
           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F7BC5F]/15 text-[#F9C977] border border-[#F7BC5F]/30 ml-1">Stagiaire</span>
         </div>
         <div className="flex items-center gap-2">
-        {messagesAllowed && (
-          <button type="button" onClick={() => setTab('messages')}
-            className="relative p-2 rounded-xl bg-white/5 hover:bg-white/10 text-gray-200"
-            title="Notifications de la messagerie"
-            aria-label={`Notifications de la messagerie : ${unread} non lu(s)`}>
-            <Bell className="w-4 h-4" />
-            {unread > 0 && <span aria-hidden="true" className="absolute -top-1 -right-1 min-w-4 rounded-full bg-[#F7BC5F] px-1 text-[10px] font-bold text-slate-950">{unread > 9 ? '9+' : unread}</span>}
-          </button>
+        {messagesAllowed && currentUser?.uid && (
+          <StagiaireMessageBell key={currentUser.uid} userId={currentUser.uid} onOpenMessage={(target) => {
+            setMessageTarget(target);
+            setTab('messages');
+          }} />
         )}
         <button onClick={() => void logout()} className="p-2 rounded-xl bg-white/5 hover:bg-rose-500/15 text-gray-400 hover:text-rose-300 transition-colors" title="Se déconnecter">
           <LogOut className="w-4 h-4" />
@@ -119,6 +95,10 @@ export const StagiaireShell: React.FC = () => {
               canCreateTasks={false}
             />
           </div>
+        ) : tab === 'messages' && messagesAllowed ? (
+          <ChatView conversationsOnly initialConversationId={messageTarget?.conversationId}
+            initialHighlightMessageId={messageTarget?.messageId}
+            onConversationTargetConsumed={() => setMessageTarget(null)} />
         ) : (
           (() => {
             const extra = EXTRA_MODULES[tab];
