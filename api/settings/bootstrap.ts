@@ -21,6 +21,50 @@ function parsedQuery(req: any): URLSearchParams {
   }
 }
 
+function parsedPathname(req: any): string {
+  try {
+    return new URL(req.url || '', 'http://x').pathname;
+  } catch {
+    return '';
+  }
+}
+
+// PATCH /api/settings/daily-reminders — bascule `profiles.push_daily_reminders`
+// pour l'utilisateur connecté.
+//
+// Consolidation (plafond de 12 fonctions serverless du plan Vercel Hobby,
+// atteint) : cette route vivait dans son propre fichier
+// api/settings/daily-reminders.ts ; elle est regroupée ici, comme
+// l'intégration kDrive du ticket #267, et vercel.json réécrit
+// /api/settings/daily-reminders vers cette fonction — `req.url` conserve le
+// chemin d'origine après un rewrite (même mécanisme que le callback kDrive
+// ci-dessous), ce qui permet de reconnaître la route et de lui appliquer
+// EXACTEMENT l'ancien comportement (méthode, réponses, erreurs).
+async function handleDailyReminders(req: any, res: any) {
+  if (req.method !== 'PATCH') {
+    res.status(405).json({ error: 'Méthode non autorisée.' });
+    return;
+  }
+
+  try {
+    const authUser = await getAuthedUser(req);
+    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+    const enabled = body.enabled === true;
+
+    const { error } = await supabaseAdmin
+      .from('profiles')
+      .update({ push_daily_reminders: enabled })
+      .eq('id', authUser.id);
+
+    if (error) throw new Error(error.message);
+
+    res.status(200).json({ ok: true, enabled });
+  } catch (e: any) {
+    console.error('[api/settings/daily-reminders] error:', e);
+    res.status(statusForError(e?.message || '')).json({ error: e?.message || 'Erreur inconnue.' });
+  }
+}
+
 // GET /api/settings/bootstrap?kdrive_authorize=1 (authentifié) — construit
 // l'URL d'autorisation Infomaniak avec `state` = l'id utilisateur COURANT,
 // déduit du jeton Supabase déjà vérifié (jamais fourni par le client), pour
@@ -181,6 +225,13 @@ async function handleKdriveCallback(req: any, res: any) {
  * fidèlement son ancienne route Express équivalente.
  */
 export default async function handler(req: any, res: any) {
+  // Route consolidée (voir handleDailyReminders ci-dessus) : le rewrite
+  // vercel.json de /api/settings/daily-reminders arrive ici avec le chemin
+  // d'origine dans req.url.
+  if (parsedPathname(req).endsWith('/daily-reminders')) {
+    return handleDailyReminders(req, res);
+  }
+
   if (req.method !== 'GET') {
     res.status(405).json({ error: 'Méthode non autorisée.' });
     return;

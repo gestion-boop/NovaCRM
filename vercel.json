@@ -8,6 +8,10 @@
       "destination": "/api/settings/bootstrap"
     },
     {
+      "source": "/api/settings/daily-reminders",
+      "destination": "/api/settings/bootstrap"
+    },
+    {
       "source": "/api/google/connect",
       "destination": "/api/admin/drive/google-connect"
     },
