@@ -20,6 +20,7 @@ import { pickVoiceMimeType } from '@/lib/audioRecording';
 // fichier sur le Drive Google de l'utilisateur et on ne stocke que le lien.
 import { isDriveEmbedUrl, envoyerVideoChat } from '@/lib/workspace';
 import { assemblerDictee } from '@/lib/dictee';
+import { insererAvecProgression } from '@/lib/envoiAvecProgression';
 import { ouvrirPieceJointe } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 import { TEAM_MEMBERS } from '@/data/teamMembers';
@@ -572,6 +573,17 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
   // et n'est inséré que sur un clic explicite.
   const [channelVocalPret, setChannelVocalPret] = useState<{ dataUrl: string; duree: number } | null>(null);
   const [uploadingChannelMedia, setUploadingChannelMedia] = useState(false);
+  // Envoi de média de canal en cours (ou en échec) : la bulle optimiste
+  // affiche la progression réelle de l'upload (voir insererAvecProgression)
+  // puis, en cas d'échec, un état d'erreur visible au lieu de disparaître.
+  // Le ref garde la même information lisible depuis les fermetures
+  // asynchrones (insertChannelMedia) sans dépendre du dernier rendu.
+  const [channelEnvoiMedia, setChannelEnvoiMedia] = useState<{ id: string; canalId: string; progression: number; erreur?: string } | null>(null);
+  const channelEnvoiMediaRef = useRef<{ id: string; canalId: string; progression: number; erreur?: string } | null>(null);
+  const majChannelEnvoiMedia = (valeur: { id: string; canalId: string; progression: number; erreur?: string } | null) => {
+    channelEnvoiMediaRef.current = valeur;
+    setChannelEnvoiMedia(valeur);
+  };
   const [newChannelFor, setNewChannelFor] = useState<string | null>(null);
   const [newChannelName, setNewChannelName] = useState('');
   // Sous-dossiers — même mécanique que `expanded`/`newChannelFor`, mais au
@@ -3514,6 +3526,15 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
   // `channelVocalPret` plus haut.
   const [convVocalPret, setConvVocalPret] = useState<{ dataUrl: string; duree: number } | null>(null);
   const [uploadingConvMedia, setUploadingConvMedia] = useState(false);
+  // Même suivi d'envoi que côté canal (voir channelEnvoiMedia) : progression
+  // réelle affichée dans la bulle optimiste, erreur visible sur la bulle en
+  // cas d'échec au lieu d'une disparition silencieuse.
+  const [convEnvoiMedia, setConvEnvoiMedia] = useState<{ id: string; convId: string; progression: number; erreur?: string } | null>(null);
+  const convEnvoiMediaRef = useRef<{ id: string; convId: string; progression: number; erreur?: string } | null>(null);
+  const majConvEnvoiMedia = (valeur: { id: string; convId: string; progression: number; erreur?: string } | null) => {
+    convEnvoiMediaRef.current = valeur;
+    setConvEnvoiMedia(valeur);
+  };
   const convImageInputRef = useRef<HTMLInputElement>(null);
   const convFileInputRef = useRef<HTMLInputElement>(null);
   const convVideoInputRef = useRef<HTMLInputElement>(null);
@@ -3571,6 +3592,14 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
     // renvoyer { error }, qui ressortait comme un rejet de promesse jamais
     // rattrapé (l'appelant n'a pas de .catch) : le bouton "Envoyer"
     // semblait n'avoir rien fait, sans le moindre message d'erreur.
+    // Un envoi précédent resté en échec garde sa bulle marquée en erreur
+    // (voir plus bas) : un nouvel envoi la remplace, elle ne doit pas
+    // rester affichée à côté du nouvel essai.
+    const envoiPrecedent = convEnvoiMediaRef.current;
+    if (envoiPrecedent?.erreur) {
+      retirerMessageDirect(envoiPrecedent.convId, envoiPrecedent.id);
+      majConvEnvoiMedia(null);
+    }
     const optimisticId = `optimistic-${crypto.randomUUID()}`;
     const messageBody = customBody?.trim() ? customBody.trim() : (fileName ?? null);
     integrerMessageDirect(convId, {
@@ -3585,9 +3614,17 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
       edited_at: null,
       created_at: new Date().toISOString(),
     });
+    // Signalé (15 décembre, capture à l'appui) : pendant l'envoi d'un
+    // vocal, rien ne montrait l'avancement, et la bulle envoyée pouvait se
+    // réduire à une minuscule pastille dorée illisible. La pièce jointe
+    // voyage DANS la ligne (data URL base64), donc l'upload à suivre est
+    // le corps de la requête d'insertion : on l'envoie par
+    // XMLHttpRequest (insererAvecProgression) pour obtenir la progression
+    // réelle, affichée dans la bulle optimiste (voir le rendu du fil).
+    majConvEnvoiMedia({ id: optimisticId, convId, progression: 0 });
     let error: { message: string } | null = null;
     try {
-      const res = await supabase.from('messages').insert({
+      const res = await insererAvecProgression('messages', {
         conversation_id: convId,
         user_id: currentUser.uid,
         kind,
@@ -3595,15 +3632,28 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
         attachment_url: attachmentUrl,
         attachment_mime: attachmentMime ?? null,
         attachment_duration: attachmentDuration ?? null,
-      } as any);
+      }, (pct) => {
+        const enCours = convEnvoiMediaRef.current;
+        if (enCours && enCours.id === optimisticId) {
+          majConvEnvoiMedia({ ...enCours, progression: pct });
+        }
+      });
       error = res.error;
     } catch (e) {
       error = { message: (e as Error)?.message || "Erreur réseau pendant l'envoi." };
     }
     if (error) {
-      retirerMessageDirect(convId, optimisticId);
+      // Échec : la bulle RESTE affichée, marquée en erreur (avant, elle
+      // disparaissait en silence et seul un toast passager prévenait). Le
+      // média reste en attente dans le composeur (convVocalPret /
+      // convPendingMedia restauré par l'appelant) pour réessayer.
+      const enCours = convEnvoiMediaRef.current;
+      if (enCours && enCours.id === optimisticId) {
+        majConvEnvoiMedia({ ...enCours, erreur: error.message });
+      }
       return error.message;
     }
+    majConvEnvoiMedia(null);
     await supabase.from('conversations').update({ last_message_at: new Date().toISOString() }).eq('id', convId);
     loadConversations(true);
     void loadConvMessages(convId);
@@ -3739,6 +3789,13 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
     // Audit (10 septembre) : même filet que insertConvMessage (voir son
     // commentaire) — sans lui, une coupure réseau ici devenait un rejet de
     // promesse jamais rattrapé au lieu de remonter un message d'erreur.
+    // Même remplacement d'un envoi précédent resté en échec que côté
+    // conversations directes (voir insertConvMessage).
+    const envoiPrecedentCanal = channelEnvoiMediaRef.current;
+    if (envoiPrecedentCanal?.erreur) {
+      retirerMessageCanal(envoiPrecedentCanal.canalId, envoiPrecedentCanal.id);
+      majChannelEnvoiMedia(null);
+    }
     const messageId = crypto.randomUUID();
     const creeLe = new Date().toISOString();
     const messageBody = customBody?.trim() ? customBody.trim() : (fileName ?? '');
@@ -3762,9 +3819,13 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
         created_at: creeLe,
       },
     });
+    // Même envoi suivi en progression que côté conversations directes
+    // (voir insertConvMessage) : XMLHttpRequest vers PostgREST pour la
+    // progression réelle de l'upload, affichée dans la bulle optimiste.
+    majChannelEnvoiMedia({ id: messageId, canalId, progression: 0 });
     let error: { message: string } | null = null;
     try {
-      const res = await supabase.from('chat_messages').insert({
+      const res = await insererAvecProgression('chat_messages', {
         id: messageId,
         channel: canalId,
         sender_id: currentUser.uid,
@@ -3782,15 +3843,26 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
           sender_name: displayName,
           created_at: creeLe,
         },
-      } as any);
+      }, (pct) => {
+        const enCours = channelEnvoiMediaRef.current;
+        if (enCours && enCours.id === messageId) {
+          majChannelEnvoiMedia({ ...enCours, progression: pct });
+        }
+      });
       error = res.error;
     } catch (e) {
       error = { message: (e as Error)?.message || "Erreur réseau pendant l'envoi." };
     }
     if (error) {
-      retirerMessageCanal(canalId, messageId);
+      // Échec : bulle conservée et marquée en erreur, comme côté
+      // conversations directes — plus de disparition silencieuse.
+      const enCours = channelEnvoiMediaRef.current;
+      if (enCours && enCours.id === messageId) {
+        majChannelEnvoiMedia({ ...enCours, erreur: error.message });
+      }
       return error.message;
     }
+    majChannelEnvoiMedia(null);
     await supabase.from('chat_channels').update({ last_message_at: new Date().toISOString() }).eq('id', canalId);
     return null;
   };
@@ -6432,7 +6504,14 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                                   )}
                                   {m.kind === 'voice' && m.attachment_url && (
                                     <div className="flex items-center gap-2">
-                                      <audio src={m.attachment_url} controls className="max-w-[220px] h-9" />
+                                      {/* Largeur explicite + shrink-0 (15 décembre) : en
+                                          simple max-w dans ce flex, le lecteur natif
+                                          pouvait être comprimé par le flex jusqu'à ne
+                                          plus montrer qu'une minuscule pastille dorée
+                                          (capture de l'envoi d'un vocal à Diane
+                                          Saussier). 220px = la taille déjà visée par
+                                          le max-w, le design ne change pas. */}
+                                      <audio src={m.attachment_url} controls className="w-[220px] max-w-full h-9 shrink-0" />
                                       {m.attachment_duration ? <span className="text-[10px] opacity-70">{m.attachment_duration}s</span> : null}
                                     </div>
                                   )}
@@ -6450,6 +6529,25 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                                         <p className="whitespace-pre-line select-text leading-normal mt-1">{linkifyText(m.body)}</p>
                                       )}
                                     </div>
+                                  )}
+                                  {/* Envoi du média en cours : barre de progression
+                                      réelle (0 à 100 %) sous le contenu de la bulle
+                                      optimiste ; en cas d'échec, l'erreur reste
+                                      affichée sur la bulle au lieu d'une disparition
+                                      silencieuse (voir insertConvMessage). */}
+                                  {convEnvoiMedia?.id === m.id && !convEnvoiMedia.erreur && (
+                                    <div className="mt-1.5 w-[220px] max-w-full" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={convEnvoiMedia.progression} aria-label="Envoi du message en cours">
+                                      <div className="h-1.5 rounded-full bg-white/15 overflow-hidden">
+                                        <div className="h-full rounded-full bg-[#F7BC5F] transition-[width] duration-150" style={{ width: `${convEnvoiMedia.progression}%` }} />
+                                      </div>
+                                      <p className="text-[10px] opacity-80 mt-1">Envoi en cours… {convEnvoiMedia.progression} %</p>
+                                    </div>
+                                  )}
+                                  {convEnvoiMedia?.id === m.id && convEnvoiMedia.erreur && (
+                                    <p className="mt-1.5 flex items-center gap-1 text-[11px] font-semibold text-rose-300">
+                                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                                      <span>Échec de l'envoi — le média est conservé dans le composeur, touchez Envoyer pour réessayer.</span>
+                                    </p>
                                   )}
                                   {m.edited_at && <span className="text-[9px] italic opacity-60 ml-1">(modifié)</span>}
                                 </>
@@ -7437,7 +7535,7 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                           if (voiceUrl) {
                             return (
                               <div className="flex items-center gap-2">
-                                <audio controls preload="none" src={voiceUrl} className="h-9 max-w-[220px]" />
+                                <audio controls preload="none" src={voiceUrl} className="h-9 w-[220px] max-w-full shrink-0" />
                                 {Boolean(m.data?.attachmentDuration) && (
                                   <span className="text-[10px] opacity-70">{m.data.attachmentDuration}s</span>
                                 )}
@@ -7469,6 +7567,24 @@ export default function ChatViewSupabase({ initialHighlightMessageId, onHighligh
                             <span className="text-xs italic opacity-60">Message multimédia en cours de traitement</span>
                           );
                         })()}
+                        {/* Même suivi d'envoi que côté conversations directes
+                            (voir insertChannelMedia) : progression réelle
+                            pendant l'upload, erreur visible sur la bulle en
+                            cas d'échec. */}
+                        {channelEnvoiMedia?.id === m.id && !channelEnvoiMedia.erreur && (
+                          <div className="mt-1.5 w-[220px] max-w-full" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={channelEnvoiMedia.progression} aria-label="Envoi du message en cours">
+                            <div className="h-1.5 rounded-full bg-white/15 overflow-hidden">
+                              <div className="h-full rounded-full bg-[#F7BC5F] transition-[width] duration-150" style={{ width: `${channelEnvoiMedia.progression}%` }} />
+                            </div>
+                            <p className="text-[10px] opacity-80 mt-1">Envoi en cours… {channelEnvoiMedia.progression} %</p>
+                          </div>
+                        )}
+                        {channelEnvoiMedia?.id === m.id && channelEnvoiMedia.erreur && (
+                          <p className="mt-1.5 flex items-center gap-1 text-[11px] font-semibold text-rose-300">
+                            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                            <span>Échec de l'envoi — le média est conservé dans le composeur, touchez Envoyer pour réessayer.</span>
+                          </p>
+                        )}
                       </div>
                       {/* Demande explicite (30/08/2026) : "chaque utilisateur qui
                           envoie un message [peut] le modifier ou le supprimer,
