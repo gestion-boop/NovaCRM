@@ -1353,7 +1353,7 @@ function App() {
             />
           )}
 
-          {currentNav === 'agenda' && <AgendaView createSignal={agendaCreateSignal} focusEvent={agendaFocus} onFocusConsumed={() => setAgendaFocus(null)} />}
+          {currentNav === 'agenda' && <AgendaView onBack={() => setCurrentNav('accueil')} createSignal={agendaCreateSignal} focusEvent={agendaFocus} onFocusConsumed={() => setAgendaFocus(null)} />}
 
           {/* Cloisonnement (31/08/2026) : « les statistiques ne doivent
               apparaître que dans Immosphera ». La TUILE était déjà filtrée par
