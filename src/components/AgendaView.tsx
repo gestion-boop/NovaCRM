@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Calendar as CalendarIcon, Plus, Clock, MapPin, User, ChevronLeft, ChevronRight, 
+  Calendar as CalendarIcon, Plus, Clock, MapPin, User, ChevronLeft, ChevronRight, ArrowLeft,
   Video, RefreshCw, Trash2, CheckCircle2, ExternalLink, CalendarDays, CalendarRange, List, Camera
 } from 'lucide-react';
 import {
@@ -1242,11 +1242,19 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ createSignal, focusEvent
           (même correctif que Notes/Documents/Caméra/Support). */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4 shrink-0 bg-[#0a1e20]/95 border border-white/10 rounded-2xl p-4">
         <div className="flex items-center gap-3">
+          {/* Flèche retour : la barre des modules (DesktopTopStatusBar), qui
+              porte ce bouton rond sur les autres panneaux (Chat compris), est
+              masquée sur l'Agenda — le bouton est donc repris ici, à
+              l'identique, en tête du panneau. */}
           {onBack && (
-            <button type="button" onClick={onBack} aria-label="Retour à l’accueil" title="Retour à l’accueil"
-              className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/5 px-2.5 text-sm font-semibold text-white hover:bg-white/15 active:bg-white/20 focus-visible:outline focus-visible:outline-2">
-              <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-              <span className="hidden sm:inline">Retour</span>
+            <button
+              type="button"
+              onClick={onBack}
+              title="Retour"
+              aria-label="Retour"
+              className="shrink-0 flex items-center justify-center w-12 h-12 rounded-full bg-gradient-to-b from-[#16262b]/95 via-[#0d181c]/95 to-[#070e11]/95 border border-[#F7BC5F]/55 text-slate-200 hover:text-[#F7BC5F] cursor-pointer active:scale-95 transition-all"
+            >
+              <ArrowLeft className="w-6 h-6" strokeWidth={2.4} />
             </button>
           )}
           <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 flex items-center justify-center font-bold">
