@@ -1,5 +1,5 @@
-import { timingSafeEqual } from 'crypto';
 import { statusForError, supabaseAdmin } from './_supabaseAdmin.js';
+import { authentifierCleEnv, extraireCle, resoudreClePersonne, type IdentiteAgent } from './_agentKeys.js';
 
 /**
  * POST /api/agent — API dédiée à l'agent Muse de Sylvain (chantier
@@ -10,14 +10,22 @@ import { statusForError, supabaseAdmin } from './_supabaseAdmin.js';
  * api/clients/guest.ts, pour rester sous la limite de fonctions
  * serverless du plan Vercel Hobby.
  *
- * Authentification : en-tête `x-agent-key` (ou `Authorization: Bearer
- * <clé>`) comparé en temps constant à la variable d'environnement
- * Vercel `AGENT_API_KEY`. Si la variable est absente ou la clé fausse,
- * l'endpoint refuse TOUT (aucune action, pas même `health` détaillée).
- * Révocation = changer/supprimer `AGENT_API_KEY` dans Vercel.
+ * Authentification (v2, 2026-12-16 — clés par personne, demande
+ * explicite de Sylvain) : en-tête `x-agent-key` (ou `Authorization:
+ * Bearer <clé>`). Deux sources acceptées, voir api/_agentKeys.ts :
+ *  1. la clé historique `AGENT_API_KEY` (variable d'environnement
+ *     Vercel, comparaison à temps constant), rattachée à Sylvain —
+ *     rétrocompatibilité, révocation = changer la variable ;
+ *  2. une clé personnelle : seule son empreinte SHA-256 est stockée
+ *     (table `agent_api_keys`) ; si elle est active, l'appel tourne
+ *     sous l'identité du détenteur. Révocation individuelle =
+ *     désactiver la ligne (is_active = false).
+ * Clé absente, inconnue ou désactivée : refus total (401), sans
+ * distinction. Aucune authentification configurée : 503.
  *
- * Identité d'action : les écritures portent l'identité de Sylvain
- * (`AGENT_ACTING_USER_ID`, ou à défaut le profil dont l'e-mail est
+ * Identité d'action : les écritures portent l'identité du détenteur
+ * de la clé (pour la clé historique : Sylvain, via
+ * `AGENT_ACTING_USER_ID` ou à défaut le profil dont l'e-mail est
  * celui du super_admin) dans `user_id` / `created_by` / `sender_id`,
  * pour déclencher les notifications existantes et respecter la
  * sémantique des tables (ex. scheduled_messages.user_id).
@@ -29,21 +37,9 @@ import { statusForError, supabaseAdmin } from './_supabaseAdmin.js';
 
 const AGENT_KEY = process.env.AGENT_API_KEY || '';
 const SUPER_ADMIN_EMAIL = 's.grazia@conseilfinances.fr';
-const API_VERSION = 'agent-v1-2026-12-15';
+const API_VERSION = 'agent-v2-2026-12-16';
 
 // ─── Utilitaires ────────────────────────────────────────────────────────────
-
-function cleValide(req: any): boolean {
-  if (!AGENT_KEY) return false;
-  const raw = req.headers?.['x-agent-key'] || req.headers?.authorization || '';
-  const fourni = String(Array.isArray(raw) ? raw[0] : raw).replace(/^Bearer\s+/i, '').trim();
-  if (!fourni || fourni.length !== AGENT_KEY.length) return false;
-  try {
-    return timingSafeEqual(Buffer.from(fourni), Buffer.from(AGENT_KEY));
-  } catch {
-    return false;
-  }
-}
 
 let actingUserCache: { id: string; full_name: string | null; email: string | null } | null = null;
 async function actingUser() {
@@ -654,7 +650,7 @@ async function messagesSend(res: any, params: any, user: { id: string; full_name
       body,
       kind: 'text',
       sender_id: user.id,
-      sender_name: user.full_name || 'Sylvain Grazia',
+      sender_name: user.full_name || 'NovaCRM',
       created_at: now,
     };
     const { data, error } = await supabaseAdmin
@@ -730,13 +726,33 @@ export default async function handler(req: any, res: any) {
     res.status(405).json({ ok: false, error: 'Méthode non autorisée.' });
     return;
   }
-  // Refus total tant que la clé n'est pas configurée côté serveur :
-  // l'endpoint est sûr par défaut, il ne s'active qu'avec AGENT_API_KEY.
-  if (!AGENT_KEY) {
+  // Authentification v2 : clé historique d'environnement (Sylvain) OU
+  // clé personnelle (table agent_api_keys, identité du détenteur).
+  // L'endpoint reste sûr par défaut : rien ne passe sans clé valide.
+  const cle = extraireCle(req);
+  let identite: IdentiteAgent | null = null;
+  let viaEnv = false;
+  if (cle && authentifierCleEnv(cle, AGENT_KEY)) {
+    viaEnv = true;
+  } else if (cle) {
+    const resolution = await resoudreClePersonne(supabaseAdmin, cle);
+    if (resolution.statut === 'ok') {
+      identite = resolution.identite;
+    } else if (resolution.statut === 'table_absente' && !AGENT_KEY) {
+      // Ni variable d'environnement ni table des clés personnelles :
+      // l'API n'est tout simplement pas configurée (comportement v1).
+      res.status(503).json({ ok: false, error: 'API agent non configurée.' });
+      return;
+    } else if (resolution.statut === 'erreur') {
+      // Panne base pendant la résolution : refus sec, jamais d'ouverture.
+      console.error('[api/agent] résolution de clé personnelle en échec:', resolution.message);
+    }
+    // 'inconnue' (ou table absente avec clé env configurée) : 401 ci-dessous.
+  } else if (!AGENT_KEY) {
     res.status(503).json({ ok: false, error: 'API agent non configurée.' });
     return;
   }
-  if (!cleValide(req)) {
+  if (!viaEnv && !identite) {
     res.status(401).json({ ok: false, error: 'Clé agent invalide.' });
     return;
   }
@@ -749,7 +765,9 @@ export default async function handler(req: any, res: any) {
     if (action === 'health') {
       return ok(res, { version: API_VERSION, status: 'ok' });
     }
-    user = await actingUser();
+    // Identité d'action : celle du détenteur de la clé présentée
+    // (clé personnelle), ou Sylvain pour la clé historique.
+    user = identite ? identite.user : await actingUser();
     // actingUser() lève déjà une erreur quand le profil est introuvable ;
     // ce garde-fou ne sert qu'à la vérification de types (user non null).
     if (!user) throw new Error("Profil d'action introuvable.");
