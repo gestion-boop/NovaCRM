@@ -1,5 +1,6 @@
 import { statusForError, supabaseAdmin } from './_supabaseAdmin.js';
 import { authentifierCleEnv, extraireCle, resoudreClePersonne, type IdentiteAgent } from './_agentKeys.js';
+import { resoudrePerimetre, agenceAutorisee, agenceDemandee, type PerimetreAgent } from './_agentScope.js';
 
 /**
  * POST /api/agent — API dédiée à l'agent Muse de Sylvain (chantier
@@ -30,6 +31,17 @@ import { authentifierCleEnv, extraireCle, resoudreClePersonne, type IdentiteAgen
  * pour déclencher les notifications existantes et respecter la
  * sémantique des tables (ex. scheduled_messages.user_id).
  *
+ * Cloisonnement (v2.1, 2026-12-16 — « il faut que ça concerne
+ * vraiment l'utilisateur ») : le périmètre de données d'une clé
+ * personnelle est celui de son détenteur, résolu par
+ * api/_agentScope.ts depuis `agency_members` (la table de
+ * rattachement que tout le CRM utilise) : lectures restreintes à ses
+ * agences, écritures refusées hors périmètre, `whoami` limité à ses
+ * agences. La clé historique et les super_admins gardent le
+ * périmètre complet. Les refus hors périmètre reprennent les
+ * messages « introuvable / inconnue » existants : aucune fuite sur
+ * l'existence des données des autres agences.
+ *
  * Chaque action est journalisée dans `nova_action_log`.
  * Aucune suppression physique de fiche client : corbeille
  * (`deleted_at`) et archivage (`archived_at`) seulement.
@@ -37,7 +49,7 @@ import { authentifierCleEnv, extraireCle, resoudreClePersonne, type IdentiteAgen
 
 const AGENT_KEY = process.env.AGENT_API_KEY || '';
 const SUPER_ADMIN_EMAIL = 's.grazia@conseilfinances.fr';
-const API_VERSION = 'agent-v2-2026-12-16';
+const API_VERSION = 'agent-v2.1-2026-12-16';
 
 // ─── Utilitaires ────────────────────────────────────────────────────────────
 
@@ -92,6 +104,38 @@ async function agenceValide(agencyId: string): Promise<boolean> {
   return Boolean(data);
 }
 
+// ─── Cloisonnement v2.1 : agence d'un enregistrement / d'un canal ──────────
+
+/** Agence d'un enregistrement portant une colonne `agency_id`
+ * (leads, reminders, notes, internal_project_tasks…). `trouve: false`
+ * si l'enregistrement n'existe pas. */
+async function agenceDe(table: string, id: string): Promise<{ trouve: boolean; agencyId: string | null }> {
+  const { data } = await supabaseAdmin.from(table).select('agency_id').eq('id', id).maybeSingle();
+  if (!data) return { trouve: false, agencyId: null };
+  return { trouve: true, agencyId: (data as any).agency_id ?? null };
+}
+
+/** Agence d'un canal de chat : chat_channels.project_id →
+ * chat_projects.agency_id (les messages portent l'id du canal). */
+async function agenceDuCanal(channelId: string): Promise<{ trouve: boolean; agencyId: string | null }> {
+  const { data: canal } = await supabaseAdmin.from('chat_channels').select('project_id').eq('id', channelId).maybeSingle();
+  if (!canal) return { trouve: false, agencyId: null };
+  const { data: projet } = await supabaseAdmin.from('chat_projects').select('agency_id').eq('id', (canal as any).project_id).maybeSingle();
+  if (!projet) return { trouve: false, agencyId: null };
+  return { trouve: true, agencyId: (projet as any).agency_id ?? null };
+}
+
+/** Garde d'écriture/lecture unitaire pour un périmètre restreint :
+ * renvoie true si l'accès doit être refusé (enregistrement absent ou
+ * hors périmètre — même réponse, aucune fuite). Ne fait rien (false)
+ * pour un périmètre illimité : le comportement historique est
+ * conservé à l'identique. */
+async function horsPerimetre(perimetre: PerimetreAgent, table: string, id: string): Promise<boolean> {
+  if (perimetre.illimite) return false;
+  const r = await agenceDe(table, id);
+  return !r.trouve || !agenceAutorisee(perimetre, r.agencyId);
+}
+
 function ok(res: any, data: unknown) {
   res.status(200).json({ ok: true, data });
 }
@@ -122,13 +166,17 @@ function extraireChampsLead(params: any): Record<string, unknown> {
   return out;
 }
 
-async function clientsList(res: any, params: any) {
+async function clientsList(res: any, params: any, perimetre: PerimetreAgent) {
   const limit = Math.min(Math.max(Number(params?.limit) || 50, 1), 200);
   const offset = Math.max(Number(params?.offset) || 0, 0);
   let q = supabaseAdmin.from('leads').select('*', { count: 'exact' });
   if (params?.agency_id) {
+    // Hors périmètre : même message qu'une agence inconnue (aucune fuite).
+    if (!agenceAutorisee(perimetre, String(params.agency_id))) return echec(res, 'Agence inconnue.');
     if (!(await agenceValide(String(params.agency_id)))) return echec(res, 'Agence inconnue.');
     q = q.eq('agency_id', String(params.agency_id));
+  } else if (!perimetre.illimite) {
+    q = q.in('agency_id', perimetre.agencyIds);
   }
   if (params?.pipeline_id) q = q.eq('pipeline_id', String(params.pipeline_id));
   if (params?.stage_id) q = q.eq('stage_id', String(params.stage_id));
@@ -144,17 +192,19 @@ async function clientsList(res: any, params: any) {
   return ok(res, { clients: data || [], total: count ?? (data || []).length, limit, offset });
 }
 
-async function clientsGet(res: any, params: any) {
+async function clientsGet(res: any, params: any, perimetre: PerimetreAgent) {
   const id = String(params?.id || '');
   if (!estUuid(id)) return echec(res, 'Identifiant de fiche manquant ou invalide.');
   const { data, error } = await supabaseAdmin.from('leads').select('*').eq('id', id).maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) return echec(res, 'Fiche client introuvable.', 404);
+  if (!agenceAutorisee(perimetre, (data as any).agency_id)) return echec(res, 'Fiche client introuvable.', 404);
   return ok(res, { client: data });
 }
 
-async function clientsCreate(res: any, params: any, userId: string) {
+async function clientsCreate(res: any, params: any, userId: string, perimetre: PerimetreAgent) {
   const agencyId = String(params?.agency_id || '');
+  if (!agenceAutorisee(perimetre, agencyId)) return echec(res, 'Agence inconnue ou manquante.');
   if (!(await agenceValide(agencyId))) return echec(res, 'Agence inconnue ou manquante.');
   const champs = extraireChampsLead(params);
   const first = nettoyer(params?.first_name, 80);
@@ -181,9 +231,10 @@ async function clientsCreate(res: any, params: any, userId: string) {
   return ok(res, { client: data });
 }
 
-async function clientsUpdate(res: any, params: any) {
+async function clientsUpdate(res: any, params: any, perimetre: PerimetreAgent) {
   const id = String(params?.id || '');
   if (!estUuid(id)) return echec(res, 'Identifiant de fiche manquant ou invalide.');
+  if (await horsPerimetre(perimetre, 'leads', id)) return echec(res, 'Fiche client introuvable.', 404);
   const champs = extraireChampsLead(params);
   if (Object.keys(champs).length === 0) return echec(res, 'Aucun champ à mettre à jour.');
   const { data, error } = await supabaseAdmin
@@ -196,9 +247,10 @@ async function clientsUpdate(res: any, params: any) {
   return ok(res, { client: data });
 }
 
-async function clientsSetFlag(res: any, params: any, champ: 'deleted_at' | 'archived_at', valeur: string | null, libelle: string) {
+async function clientsSetFlag(res: any, params: any, champ: 'deleted_at' | 'archived_at', valeur: string | null, libelle: string, perimetre: PerimetreAgent) {
   const id = String(params?.id || '');
   if (!estUuid(id)) return echec(res, 'Identifiant de fiche manquant ou invalide.');
+  if (await horsPerimetre(perimetre, 'leads', id)) return echec(res, 'Fiche client introuvable.', 404);
   const { error } = await supabaseAdmin
     .from('leads')
     .update({ [champ]: valeur, updated_at: new Date().toISOString() })
@@ -209,19 +261,23 @@ async function clientsSetFlag(res: any, params: any, champ: 'deleted_at' | 'arch
 
 // ─── Pipeline ───────────────────────────────────────────────────────────────
 
-async function pipelinesList(res: any, params: any) {
+async function pipelinesList(res: any, params: any, perimetre: PerimetreAgent) {
+  const demandee = agenceDemandee(perimetre, params?.agency_id);
+  if (!demandee.ok) return echec(res, 'Agence inconnue.');
   let q = supabaseAdmin.from('pipelines').select('*');
-  if (params?.agency_id) q = q.eq('agency_id', String(params.agency_id));
+  if (demandee.agencyId) q = q.eq('agency_id', demandee.agencyId);
+  else if (!perimetre.illimite) q = q.in('agency_id', perimetre.agencyIds);
   const { data: pipelines, error } = await q;
   if (error) throw new Error(error.message);
   let sq = supabaseAdmin.from('pipeline_stages').select('*');
-  if (params?.agency_id) sq = sq.eq('agency_id', String(params.agency_id));
+  if (demandee.agencyId) sq = sq.eq('agency_id', demandee.agencyId);
+  else if (!perimetre.illimite) sq = sq.in('agency_id', perimetre.agencyIds);
   const { data: stages, error: sErr } = await sq;
   if (sErr) throw new Error(sErr.message);
   return ok(res, { pipelines: pipelines || [], stages: stages || [] });
 }
 
-async function clientsMoveStage(res: any, params: any, userId: string) {
+async function clientsMoveStage(res: any, params: any, userId: string, perimetre: PerimetreAgent) {
   const leadId = String(params?.lead_id || '');
   if (!estUuid(leadId)) return echec(res, 'lead_id manquant ou invalide.');
   const { data: lead, error: leadErr } = await supabaseAdmin
@@ -231,6 +287,7 @@ async function clientsMoveStage(res: any, params: any, userId: string) {
     .maybeSingle();
   if (leadErr) throw new Error(leadErr.message);
   if (!lead) return echec(res, 'Fiche client introuvable.', 404);
+  if (!agenceAutorisee(perimetre, (lead as any).agency_id)) return echec(res, 'Fiche client introuvable.', 404);
 
   let stageId = String(params?.stage_id || '');
   if (!estUuid(stageId)) {
@@ -289,10 +346,17 @@ const PRIORITES_REMINDER: Record<string, string> = {
 const normaliserPriorite = (v: unknown, defaut = 'normal') =>
   PRIORITES_REMINDER[String(v || '').toLowerCase().trim()] || defaut;
 
-async function tasksList(res: any, params: any) {
+async function tasksList(res: any, params: any, perimetre: PerimetreAgent) {
   const limit = Math.min(Math.max(Number(params?.limit) || 100, 1), 500);
+  const demandee = agenceDemandee(perimetre, params?.agency_id);
+  if (!demandee.ok) return echec(res, 'Agence inconnue.');
+  // Ciblage par fiche : la fiche doit être dans le périmètre.
+  if (estUuid(params?.lead_id) && (await horsPerimetre(perimetre, 'leads', String(params.lead_id)))) {
+    return echec(res, 'Fiche client introuvable.', 404);
+  }
   let q = supabaseAdmin.from('reminders').select('*');
-  if (params?.agency_id) q = q.eq('agency_id', String(params.agency_id));
+  if (demandee.agencyId) q = q.eq('agency_id', demandee.agencyId);
+  else if (!perimetre.illimite) q = q.in('agency_id', perimetre.agencyIds);
   if (params?.lead_id) q = q.eq('lead_id', String(params.lead_id));
   if (params?.assigned_to) q = q.eq('assigned_to', String(params.assigned_to));
   if (params?.overdue) {
@@ -308,9 +372,14 @@ async function tasksList(res: any, params: any) {
   return ok(res, { tasks: data || [] });
 }
 
-async function tasksCreate(res: any, params: any, userId: string) {
+async function tasksCreate(res: any, params: any, userId: string, perimetre: PerimetreAgent) {
   const agencyId = String(params?.agency_id || '');
+  if (!agenceAutorisee(perimetre, agencyId)) return echec(res, 'Agence inconnue ou manquante.');
   if (!(await agenceValide(agencyId))) return echec(res, 'Agence inconnue ou manquante.');
+  // Fiche rattachée éventuelle : elle aussi doit être dans le périmètre.
+  if (estUuid(params?.lead_id) && (await horsPerimetre(perimetre, 'leads', String(params.lead_id)))) {
+    return echec(res, 'Fiche client introuvable.', 404);
+  }
   const title = nettoyer(params?.title, 300);
   if (!title) return echec(res, 'Titre de tâche requis.');
   if (!params?.due_at || Number.isNaN(Date.parse(String(params.due_at)))) return echec(res, "due_at (ISO) requis.");
@@ -331,9 +400,10 @@ async function tasksCreate(res: any, params: any, userId: string) {
   return ok(res, { task: data });
 }
 
-async function tasksUpdate(res: any, params: any) {
+async function tasksUpdate(res: any, params: any, perimetre: PerimetreAgent) {
   const id = String(params?.id || '');
   if (!estUuid(id)) return echec(res, 'Identifiant de tâche manquant ou invalide.');
+  if (await horsPerimetre(perimetre, 'reminders', id)) return echec(res, 'Tâche introuvable.', 404);
   const patch: Record<string, unknown> = {};
   if (params?.title !== undefined) {
     patch.title = nettoyer(params.title, 300);
@@ -353,9 +423,10 @@ async function tasksUpdate(res: any, params: any) {
   return ok(res, { task: data });
 }
 
-async function tasksDelete(res: any, params: any) {
+async function tasksDelete(res: any, params: any, perimetre: PerimetreAgent) {
   const id = String(params?.id || '');
   if (!estUuid(id)) return echec(res, 'Identifiant de tâche manquant ou invalide.');
+  if (await horsPerimetre(perimetre, 'reminders', id)) return echec(res, 'Tâche introuvable.', 404);
   const { error } = await supabaseAdmin.from('reminders').delete().eq('id', id);
   if (error) throw new Error(error.message);
   return ok(res, { id, deleted: true });
@@ -371,17 +442,25 @@ const PRIORITES_BOARD: Record<string, string> = {
 };
 const STATUTS_BOARD = ['a_faire', 'en_cours', 'a_verifier', 'termine'];
 
-async function boardsList(res: any, params: any) {
+async function boardsList(res: any, params: any, perimetre: PerimetreAgent) {
+  const demandee = agenceDemandee(perimetre, params?.agency_id);
+  if (!demandee.ok) return echec(res, 'Agence inconnue.');
   let q = supabaseAdmin.from('task_boards').select('*');
-  if (params?.agency_id) q = q.eq('agency_id', String(params.agency_id));
+  if (demandee.agencyId) q = q.eq('agency_id', demandee.agencyId);
+  else if (!perimetre.illimite) q = q.in('agency_id', perimetre.agencyIds);
   const { data, error } = await q;
   if (error) throw new Error(error.message);
   return ok(res, { boards: data || [] });
 }
 
-async function boardTasksList(res: any, params: any) {
+async function boardTasksList(res: any, params: any, perimetre: PerimetreAgent) {
   const limit = Math.min(Math.max(Number(params?.limit) || 200, 1), 500);
+  // Ciblage par projet : le projet doit être dans le périmètre.
+  if (estUuid(params?.board_id) && (await horsPerimetre(perimetre, 'task_boards', String(params.board_id)))) {
+    return echec(res, 'Projet interne introuvable.', 404);
+  }
   let q = supabaseAdmin.from('internal_project_tasks').select('*');
+  if (!perimetre.illimite && !params?.board_id) q = q.in('agency_id', perimetre.agencyIds);
   if (params?.board_id) q = q.eq('board_id', String(params.board_id));
   if (params?.status) q = q.eq('status', String(params.status));
   const { data, error } = await q.order('position', { ascending: true }).limit(limit);
@@ -389,11 +468,12 @@ async function boardTasksList(res: any, params: any) {
   return ok(res, { tasks: data || [] });
 }
 
-async function boardTasksCreate(res: any, params: any, userId: string) {
+async function boardTasksCreate(res: any, params: any, userId: string, perimetre: PerimetreAgent) {
   const boardId = String(params?.board_id || '');
   if (!estUuid(boardId)) return echec(res, 'board_id manquant ou invalide.');
   const { data: board } = await supabaseAdmin.from('task_boards').select('id, agency_id').eq('id', boardId).maybeSingle();
   if (!board) return echec(res, 'Projet interne introuvable.', 404);
+  if (!agenceAutorisee(perimetre, (board as any).agency_id)) return echec(res, 'Projet interne introuvable.', 404);
   const title = nettoyer(params?.title, 300);
   if (!title) return echec(res, 'Titre de tâche requis.');
   const { data: siblings } = await supabaseAdmin
@@ -426,9 +506,10 @@ async function boardTasksCreate(res: any, params: any, userId: string) {
   return ok(res, { task: data });
 }
 
-async function boardTasksUpdate(res: any, params: any) {
+async function boardTasksUpdate(res: any, params: any, perimetre: PerimetreAgent) {
   const id = String(params?.id || '');
   if (!estUuid(id)) return echec(res, 'Identifiant de tâche manquant ou invalide.');
+  if (await horsPerimetre(perimetre, 'internal_project_tasks', id)) return echec(res, 'Tâche introuvable.', 404);
   const patch: Record<string, unknown> = {};
   if (params?.title !== undefined) patch.title = nettoyer(params.title, 300);
   if (params?.description !== undefined) patch.description = nettoyer(params.description, 8000) || null;
@@ -458,9 +539,13 @@ async function boardTasksUpdate(res: any, params: any) {
 // fourni) ; la création d'un événement Google Agenda n'est PAS faite
 // ici (à valider séparément via les Edge Functions google-calendar).
 
-async function appointmentsCreate(res: any, params: any, userId: string) {
+async function appointmentsCreate(res: any, params: any, userId: string, perimetre: PerimetreAgent) {
   const agencyId = String(params?.agency_id || '');
+  if (!agenceAutorisee(perimetre, agencyId)) return echec(res, 'Agence inconnue ou manquante.');
   if (!(await agenceValide(agencyId))) return echec(res, 'Agence inconnue ou manquante.');
+  if (estUuid(params?.lead_id) && (await horsPerimetre(perimetre, 'leads', String(params.lead_id)))) {
+    return echec(res, 'Fiche client introuvable.', 404);
+  }
   const title = nettoyer(params?.title, 300);
   if (!title) return echec(res, 'Titre de rendez-vous requis.');
   if (!params?.due_at || Number.isNaN(Date.parse(String(params.due_at)))) return echec(res, 'due_at (ISO) requis.');
@@ -481,31 +566,38 @@ async function appointmentsCreate(res: any, params: any, userId: string) {
   return ok(res, { appointment: data, google_calendar: 'non synchronisé (rendez-vous = rappel CRM daté)' });
 }
 
-async function appointmentsList(res: any, params: any, userId: string) {
+async function appointmentsList(res: any, params: any, userId: string, perimetre: PerimetreAgent) {
   const now = new Date().toISOString();
+  const demandee = agenceDemandee(perimetre, params?.agency_id);
+  if (!demandee.ok) return echec(res, 'Agence inconnue.');
   let q = supabaseAdmin
     .from('reminders')
     .select('*')
     .eq('is_done', false)
     .gte('due_at', now);
-  if (params?.agency_id) q = q.eq('agency_id', String(params.agency_id));
+  if (demandee.agencyId) q = q.eq('agency_id', demandee.agencyId);
+  else if (!perimetre.illimite) q = q.in('agency_id', perimetre.agencyIds);
   const { data: reminders, error } = await q.order('due_at', { ascending: true }).limit(200);
   if (error) throw new Error(error.message);
-  const { data: followups } = await supabaseAdmin
+  let fq = supabaseAdmin
     .from('deal_followups')
     .select('*')
-    .eq('status', 'pending')
+    .eq('status', 'pending');
+  if (demandee.agencyId) fq = fq.eq('agency_id', demandee.agencyId);
+  else if (!perimetre.illimite) fq = fq.in('agency_id', perimetre.agencyIds);
+  const { data: followups } = await fq
     .order('due_at', { ascending: true })
     .limit(200);
   void userId;
   return ok(res, { appointments: reminders || [], followups_pending: followups || [] });
 }
 
-async function followupsCreate(res: any, params: any, userId: string) {
+async function followupsCreate(res: any, params: any, userId: string, perimetre: PerimetreAgent) {
   const leadId = String(params?.lead_id || '');
   if (!estUuid(leadId)) return echec(res, 'lead_id manquant ou invalide.');
   const { data: lead } = await supabaseAdmin.from('leads').select('id, agency_id, stage_id').eq('id', leadId).maybeSingle();
   if (!lead) return echec(res, 'Fiche client introuvable.', 404);
+  if (!agenceAutorisee(perimetre, (lead as any).agency_id)) return echec(res, 'Fiche client introuvable.', 404);
   if (!params?.due_at || Number.isNaN(Date.parse(String(params.due_at)))) return echec(res, 'due_at (ISO) requis.');
   const { data, error } = await supabaseAdmin
     .from('deal_followups')
@@ -531,18 +623,22 @@ async function followupsCreate(res: any, params: any, userId: string) {
 // si `lead_id` est fourni, on tente l'insert avec, et on réessaie sans
 // si la colonne n'existe pas (schéma de base hors migrations du repo).
 
-async function notesList(res: any, params: any) {
+async function notesList(res: any, params: any, perimetre: PerimetreAgent) {
   const limit = Math.min(Math.max(Number(params?.limit) || 100, 1), 500);
+  const demandee = agenceDemandee(perimetre, params?.agency_id);
+  if (!demandee.ok) return echec(res, 'Agence inconnue.');
   let q = supabaseAdmin.from('notes').select('*');
-  if (params?.agency_id) q = q.eq('agency_id', String(params.agency_id));
+  if (demandee.agencyId) q = q.eq('agency_id', demandee.agencyId);
+  else if (!perimetre.illimite) q = q.in('agency_id', perimetre.agencyIds);
   if (params?.folder_id) q = q.eq('folder_id', String(params.folder_id));
   const { data, error } = await q.order('updated_at', { ascending: false }).limit(limit);
   if (error) throw new Error(error.message);
   return ok(res, { notes: data || [] });
 }
 
-async function notesCreate(res: any, params: any, userId: string) {
+async function notesCreate(res: any, params: any, userId: string, perimetre: PerimetreAgent) {
   const agencyId = String(params?.agency_id || '');
+  if (!agenceAutorisee(perimetre, agencyId)) return echec(res, 'Agence inconnue ou manquante.');
   if (!(await agenceValide(agencyId))) return echec(res, 'Agence inconnue ou manquante.');
   const title = nettoyer(params?.title, 300);
   const body = nettoyer(params?.body ?? params?.content, 20000);
@@ -564,9 +660,10 @@ async function notesCreate(res: any, params: any, userId: string) {
   return ok(res, { note: data });
 }
 
-async function notesUpdate(res: any, params: any) {
+async function notesUpdate(res: any, params: any, perimetre: PerimetreAgent) {
   const id = String(params?.id || '');
   if (!estUuid(id)) return echec(res, 'Identifiant de note manquant ou invalide.');
+  if (await horsPerimetre(perimetre, 'notes', id)) return echec(res, 'Note introuvable.', 404);
   const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
   if (params?.title !== undefined) patch.title = nettoyer(params.title, 300);
   if (params?.body !== undefined || params?.content !== undefined) patch.body = nettoyer(params.body ?? params.content, 20000);
@@ -576,9 +673,10 @@ async function notesUpdate(res: any, params: any) {
   return ok(res, { note: data });
 }
 
-async function notesDelete(res: any, params: any) {
+async function notesDelete(res: any, params: any, perimetre: PerimetreAgent) {
   const id = String(params?.id || '');
   if (!estUuid(id)) return echec(res, 'Identifiant de note manquant ou invalide.');
+  if (await horsPerimetre(perimetre, 'notes', id)) return echec(res, 'Note introuvable.', 404);
   const { error } = await supabaseAdmin.from('notes').delete().eq('id', id);
   if (error) throw new Error(error.message);
   return ok(res, { id, deleted: true });
@@ -586,24 +684,43 @@ async function notesDelete(res: any, params: any) {
 
 // ─── Messages ───────────────────────────────────────────────────────────────
 
-async function conversationsList(res: any, params: any) {
+async function conversationsList(res: any, params: any, perimetre: PerimetreAgent) {
   const limit = Math.min(Math.max(Number(params?.limit) || 100, 1), 500);
-  const { data: convs, error } = await supabaseAdmin
+  let cq = supabaseAdmin
     .from('conversations')
     .select('*')
     .order('last_message_at', { ascending: false })
     .limit(limit);
+  // Périmètre restreint : seules les conversations rattachées à une
+  // de ses agences (les conversations sans agence sont hors périmètre).
+  if (!perimetre.illimite) cq = cq.in('agency_id', perimetre.agencyIds);
+  const { data: convs, error } = await cq;
   if (error) throw new Error(error.message);
   let channels: unknown[] = [];
   const ch = await supabaseAdmin.from('chat_channels').select('*').limit(limit);
-  if (!ch.error) channels = ch.data || [];
+  if (!ch.error) {
+    channels = ch.data || [];
+    if (!perimetre.illimite) {
+      // Ne garder que les canaux dont le projet est dans le périmètre.
+      const projectIds = [...new Set((channels as any[]).map((c) => c.project_id).filter(Boolean))];
+      const { data: projets } = await supabaseAdmin
+        .from('chat_projects')
+        .select('id, agency_id')
+        .in('id', projectIds.length ? projectIds : ['00000000-0000-0000-0000-000000000000']);
+      const agenceParProjet = new Map((projets || []).map((p: any) => [p.id, p.agency_id ?? null]));
+      channels = (channels as any[]).filter((c) => agenceAutorisee(perimetre, agenceParProjet.get(c.project_id) ?? null));
+    }
+  }
   void params;
   return ok(res, { conversations: convs || [], channels });
 }
 
-async function messagesList(res: any, params: any) {
+async function messagesList(res: any, params: any, perimetre: PerimetreAgent) {
   const limit = Math.min(Math.max(Number(params?.limit) || 100, 1), 500);
   if (estUuid(params?.conversation_id)) {
+    if (await horsPerimetre(perimetre, 'conversations', String(params.conversation_id))) {
+      return echec(res, 'Conversation introuvable.', 404);
+    }
     const { data, error } = await supabaseAdmin
       .from('messages')
       .select('*')
@@ -614,6 +731,13 @@ async function messagesList(res: any, params: any) {
     return ok(res, { messages: data || [] });
   }
   if (params?.channel) {
+    // Le canal doit être identifiable et dans le périmètre (fail
+    // closed pour un périmètre restreint si on ne peut pas le rattacher).
+    if (!perimetre.illimite) {
+      if (!estUuid(params.channel)) return echec(res, 'Canal introuvable.', 404);
+      const r = await agenceDuCanal(String(params.channel));
+      if (!r.trouve || !agenceAutorisee(perimetre, r.agencyId)) return echec(res, 'Canal introuvable.', 404);
+    }
     const { data, error } = await supabaseAdmin
       .from('chat_messages')
       .select('*')
@@ -626,12 +750,15 @@ async function messagesList(res: any, params: any) {
   return echec(res, 'conversation_id ou channel requis.');
 }
 
-async function messagesSend(res: any, params: any, user: { id: string; full_name: string | null }) {
+async function messagesSend(res: any, params: any, user: { id: string; full_name: string | null }, perimetre: PerimetreAgent) {
   const body = nettoyer(params?.body, 8000);
   if (!body) return echec(res, 'Corps de message requis.');
   // Conversation directe : insert dans `messages` (les déclencheurs
   // existants créent les notifications et mettent à jour la conversation).
   if (estUuid(params?.conversation_id)) {
+    if (await horsPerimetre(perimetre, 'conversations', String(params.conversation_id))) {
+      return echec(res, 'Conversation introuvable.', 404);
+    }
     const conversationId = String(params.conversation_id);
     const { data, error } = await supabaseAdmin
       .from('messages')
@@ -644,6 +771,11 @@ async function messagesSend(res: any, params: any, user: { id: string; full_name
   }
   // Canal de chat (dossiers/équipe) : format JSONB exact de l'UI.
   if (params?.channel) {
+    if (!perimetre.illimite) {
+      if (!estUuid(params.channel)) return echec(res, 'Canal introuvable.', 404);
+      const r = await agenceDuCanal(String(params.channel));
+      if (!r.trouve || !agenceAutorisee(perimetre, r.agencyId)) return echec(res, 'Canal introuvable.', 404);
+    }
     const channel = String(params.channel);
     const now = new Date().toISOString();
     const dataJson = {
@@ -664,7 +796,7 @@ async function messagesSend(res: any, params: any, user: { id: string; full_name
   return echec(res, 'conversation_id ou channel requis.');
 }
 
-async function messagesSchedule(res: any, params: any, userId: string) {
+async function messagesSchedule(res: any, params: any, userId: string, perimetre: PerimetreAgent) {
   const body = nettoyer(params?.body, 8000);
   if (!body) return echec(res, 'Corps de message requis.');
   if (!params?.scheduled_at || Number.isNaN(Date.parse(String(params.scheduled_at)))) {
@@ -675,6 +807,14 @@ async function messagesSchedule(res: any, params: any, userId: string) {
   // Contrainte CHECK de la table : une seule des deux destinations.
   if (Boolean(conversationId) === Boolean(channelId)) {
     return echec(res, 'Exactement une destination requise : conversation_id OU channel_id.');
+  }
+  // La destination doit appartenir au périmètre du détenteur.
+  if (conversationId && (await horsPerimetre(perimetre, 'conversations', conversationId))) {
+    return echec(res, 'Conversation introuvable.', 404);
+  }
+  if (channelId && !perimetre.illimite) {
+    const r = await agenceDuCanal(channelId);
+    if (!r.trouve || !agenceAutorisee(perimetre, r.agencyId)) return echec(res, 'Canal introuvable.', 404);
   }
   const { data, error } = await supabaseAdmin
     .from('scheduled_messages')
@@ -772,43 +912,48 @@ export default async function handler(req: any, res: any) {
     // ce garde-fou ne sert qu'à la vérification de types (user non null).
     if (!user) throw new Error("Profil d'action introuvable.");
     const userId = user.id;
+    // Périmètre de données v2.1 : celui du détenteur (agency_members),
+    // complet pour la clé historique et les super_admins.
+    const perimetre = await resoudrePerimetre(
+      supabaseAdmin,
+      identite ?? { source: 'env', user },
+    );
 
     switch (action) {
       case 'whoami': {
-        const { data: agencies } = await supabaseAdmin.from('agency_members').select('agency_id').eq('user_id', userId);
-        return ok(res, { user, agencies: (agencies || []).map((a: any) => a.agency_id) });
+        return ok(res, { user, agencies: perimetre.agencyIds });
       }
-      case 'clients.list': await clientsList(res, params); break;
-      case 'clients.get': await clientsGet(res, params); break;
-      case 'clients.create': await clientsCreate(res, params, userId); break;
-      case 'clients.update': await clientsUpdate(res, params); break;
+      case 'clients.list': await clientsList(res, params, perimetre); break;
+      case 'clients.get': await clientsGet(res, params, perimetre); break;
+      case 'clients.create': await clientsCreate(res, params, userId, perimetre); break;
+      case 'clients.update': await clientsUpdate(res, params, perimetre); break;
       case 'clients.trash':
-        await clientsSetFlag(res, params, 'deleted_at', new Date().toISOString(), 'trashed'); break;
+        await clientsSetFlag(res, params, 'deleted_at', new Date().toISOString(), 'trashed', perimetre); break;
       case 'clients.restore':
-        await clientsSetFlag(res, params, 'deleted_at', null, 'restored'); break;
+        await clientsSetFlag(res, params, 'deleted_at', null, 'restored', perimetre); break;
       case 'clients.archive':
-        await clientsSetFlag(res, params, 'archived_at', new Date().toISOString(), 'archived'); break;
-      case 'pipelines.list': await pipelinesList(res, params); break;
-      case 'clients.move_stage': await clientsMoveStage(res, params, userId); break;
-      case 'tasks.list': await tasksList(res, params); break;
-      case 'tasks.create': await tasksCreate(res, params, userId); break;
-      case 'tasks.update': await tasksUpdate(res, params); break;
-      case 'tasks.delete': await tasksDelete(res, params); break;
-      case 'boards.list': await boardsList(res, params); break;
-      case 'board_tasks.list': await boardTasksList(res, params); break;
-      case 'board_tasks.create': await boardTasksCreate(res, params, userId); break;
-      case 'board_tasks.update': await boardTasksUpdate(res, params); break;
-      case 'appointments.create': await appointmentsCreate(res, params, userId); break;
-      case 'appointments.list': await appointmentsList(res, params, userId); break;
-      case 'followups.create': await followupsCreate(res, params, userId); break;
-      case 'notes.list': await notesList(res, params); break;
-      case 'notes.create': await notesCreate(res, params, userId); break;
-      case 'notes.update': await notesUpdate(res, params); break;
-      case 'notes.delete': await notesDelete(res, params); break;
-      case 'conversations.list': await conversationsList(res, params); break;
-      case 'messages.list': await messagesList(res, params); break;
-      case 'messages.send': await messagesSend(res, params, user); break;
-      case 'messages.schedule': await messagesSchedule(res, params, userId); break;
+        await clientsSetFlag(res, params, 'archived_at', new Date().toISOString(), 'archived', perimetre); break;
+      case 'pipelines.list': await pipelinesList(res, params, perimetre); break;
+      case 'clients.move_stage': await clientsMoveStage(res, params, userId, perimetre); break;
+      case 'tasks.list': await tasksList(res, params, perimetre); break;
+      case 'tasks.create': await tasksCreate(res, params, userId, perimetre); break;
+      case 'tasks.update': await tasksUpdate(res, params, perimetre); break;
+      case 'tasks.delete': await tasksDelete(res, params, perimetre); break;
+      case 'boards.list': await boardsList(res, params, perimetre); break;
+      case 'board_tasks.list': await boardTasksList(res, params, perimetre); break;
+      case 'board_tasks.create': await boardTasksCreate(res, params, userId, perimetre); break;
+      case 'board_tasks.update': await boardTasksUpdate(res, params, perimetre); break;
+      case 'appointments.create': await appointmentsCreate(res, params, userId, perimetre); break;
+      case 'appointments.list': await appointmentsList(res, params, userId, perimetre); break;
+      case 'followups.create': await followupsCreate(res, params, userId, perimetre); break;
+      case 'notes.list': await notesList(res, params, perimetre); break;
+      case 'notes.create': await notesCreate(res, params, userId, perimetre); break;
+      case 'notes.update': await notesUpdate(res, params, perimetre); break;
+      case 'notes.delete': await notesDelete(res, params, perimetre); break;
+      case 'conversations.list': await conversationsList(res, params, perimetre); break;
+      case 'messages.list': await messagesList(res, params, perimetre); break;
+      case 'messages.send': await messagesSend(res, params, user, perimetre); break;
+      case 'messages.schedule': await messagesSchedule(res, params, userId, perimetre); break;
       case 'messages.scheduled.list': await messagesScheduledList(res, params, userId); break;
       case 'messages.scheduled.cancel': await messagesScheduledCancel(res, params, userId); break;
       default:
