@@ -32,6 +32,8 @@ const Clients = lazy(() => import('./components/leads/Clients'));
 const Pipeline = lazy(() => import('./components/Pipeline'));
 const ComptabiliteView = lazy(() => import('./components/ComptabiliteView'));
 import NouveauLeadModal from './components/NouveauLeadModal';
+import PlusMenuSheet from './components/PlusMenuSheet';
+import TaskModal from './components/TaskModal';
 import QuickClientDictationModal from './components/QuickClientDictationModal';
 import TutorialModal from './components/TutorialModal';
 import ProductTour, { TourStep } from './components/ProductTour';
@@ -114,7 +116,7 @@ function App() {
   }, [currentUser?.uid]);
   const { unreadNotificationsCount, unreadMobileNotificationsCount, unreadMessagesCount, unreadMailCount, openSupportTicketsCount, refreshUnreadNotifications, refreshUnreadMail } = useDashboardStats();
   const { addContact, contacts } = useContacts();
-  const { tasks = [], isLoading: remindersLoading, error: remindersError } = useTasks();
+  const { tasks = [], addTask, isLoading: remindersLoading, error: remindersError } = useTasks();
   const isMobile = useIsMobile();
 
   const isCoarsePointer = useIsCoarsePointer();
@@ -588,6 +590,12 @@ function App() {
 
   // Modals state
   const [showNouveauLead, setShowNouveauLead] = useState(false);
+  // Boutons « + » globaux (barre du bas mobile, dock et en-tête bureau) :
+  // ils ouvrent d'abord cette feuille de choix — « Ajouter un contact »
+  // (NouveauLeadModal) ou « Ajouter une alerte / rappel » (TaskModal
+  // globale ci-dessous) — au lieu du seul formulaire de lead.
+  const [showPlusMenu, setShowPlusMenu] = useState(false);
+  const [showNouvelleAlerte, setShowNouvelleAlerte] = useState(false);
   const [showQuickClientDictation, setShowQuickClientDictation] = useState(false);
   const [showTutorial, setShowTutorial] = useState(false);
   // Ticket #49 : visite guidée interactive (spotlight sur les vrais
@@ -1005,7 +1013,7 @@ function App() {
         />
       )}
       {!bannerAnnouncementActive && <div className={enteteMasquee ? 'hidden' : 'contents'}><Header
-        onOpenNouveauLead={() => setShowNouveauLead(true)}
+        onOpenNouveauLead={() => setShowPlusMenu(true)}
         onOpenClientDictation={() => setShowQuickClientDictation(true)}
         onOpenSqlImport={() => setShowSqlImport(true)}
         onOpenTutorial={() => setShowTutorial(true)}
@@ -1904,6 +1912,33 @@ function App() {
         selectedAgencyId={activeAgency.id}
       />
 
+      {/* Feuille de choix des boutons « + » globaux : contact ou alerte */}
+      <PlusMenuSheet
+        open={showPlusMenu}
+        onClose={() => setShowPlusMenu(false)}
+        onAddContact={() => {
+          setShowPlusMenu(false);
+          setShowNouveauLead(true);
+        }}
+        onAddReminder={() => {
+          setShowPlusMenu(false);
+          setShowNouvelleAlerte(true);
+        }}
+      />
+
+      {/* Alerte / rappel global : la même TaskModal que « Rappels & Alertes »
+          (une alerte est une tâche avec échéance), ouverte depuis le « + ». */}
+      {showNouvelleAlerte && (
+        <TaskModal
+          onClose={() => setShowNouvelleAlerte(false)}
+          onAddTask={(task) => addTask.mutateAsync(task)}
+          contacts={contacts ?? []}
+          allTasks={tasks}
+          titleOverride="Ajouter une alerte / rappel"
+          subtitleOverride="Fixez la date et l'heure : l'alerte apparaîtra dans Rappels & Alertes"
+        />
+      )}
+
       {/* Tutorial Modal */}
       <TutorialModal
         isOpen={showTutorial}
@@ -1958,14 +1993,14 @@ function App() {
           currentNav={currentNav}
           onNavigate={(nav) => { setNovaOpen(false); setCurrentNav(nav); setSelectedClientProfileId(null); }}
           onToggleMenu={() => setMobileMenuOpen((o) => !o)}
-          onOpenNouveauLead={() => setShowNouveauLead(true)}
+          onOpenNouveauLead={() => setShowPlusMenu(true)}
           onOpenSearch={() => window.dispatchEvent(new Event('novasphere:open-search'))}
           onOpenNova={() => openNovaFullscreen()}
           onOpenNotifications={() => setNotificationsPanelOpen((o) => !o)}
           unreadCount={unreadNotificationsCount || 0}
           teinte={bgImage ? (currentNav === 'accueil' ? 0.35 : 0.55) : 0}
           repliable={currentNav !== 'accueil'}
-          actifs={{ menu: mobileMenuOpen, plus: showNouveauLead, nova: novaOpen || novaPopupOpen, search: rechercheOuverte, bell: notificationsPanelOpen }}
+          actifs={{ menu: mobileMenuOpen, plus: showPlusMenu || showNouveauLead || showNouvelleAlerte, nova: novaOpen || novaPopupOpen, search: rechercheOuverte, bell: notificationsPanelOpen }}
         />
       )}
 
@@ -1984,9 +2019,9 @@ function App() {
             setSelectedClientProfileId(null);
           }}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
-          onOpenNouveauLead={() => setShowNouveauLead(true)}
+          onOpenNouveauLead={() => setShowPlusMenu(true)}
           onOpenSearch={() => window.dispatchEvent(new Event('novasphere:open-search'))}
-          actifs={{ plus: showNouveauLead, nova: novaOpen || novaPopupOpen, search: rechercheOuverte }}
+          actifs={{ plus: showPlusMenu || showNouveauLead || showNouvelleAlerte, nova: novaOpen || novaPopupOpen, search: rechercheOuverte }}
           onOpenNotifications={() => setNotificationsPanelOpen((open) => !open)}
           onOpenNova={() => openNovaFullscreen()}
           onOpenDictation={() => openNovaMobileWithDictation()}

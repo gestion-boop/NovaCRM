@@ -424,7 +424,7 @@ export const Header: React.FC<
         <button
           data-tour="header-nouveau-lead"
           onClick={onOpenNouveauLead}
-          title="Nouveau lead"
+          title="Ajouter un contact ou une alerte / rappel"
           className="w-9 h-9 rounded-xl bg-gradient-to-r from-[#c68e36] to-[#a36f20] hover:from-[#d49b3f] hover:to-[#b07b27] text-slate-950 font-black flex items-center justify-center shadow-md border border-[#F7BC5F]/30 active:scale-95 transition-all shrink-0 cursor-pointer"
         >
           <Plus className="w-5 h-5 stroke-[2.5]" />

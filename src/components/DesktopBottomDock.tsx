@@ -43,7 +43,7 @@ export const DesktopBottomDock: React.FC<DesktopBottomDockProps> = ({
       <button onClick={ap(onToggleMenu)} title="Menu" aria-label="Menu" className={`${btn} ${actifs.menu ? actif : ''}`}>
         <Menu className="w-7 h-7" strokeWidth={2} />
       </button>
-      <button onClick={ap(onOpenNouveauLead)} title="Créer un lead" aria-label="Créer un lead" className={`${btn} ${actifs.plus ? actif : ''}`}>
+      <button onClick={ap(onOpenNouveauLead)} title="Ajouter un contact ou une alerte / rappel" aria-label="Ajouter un contact ou une alerte / rappel" className={`${btn} ${actifs.plus ? actif : ''}`}>
         <Plus className="w-7 h-7" strokeWidth={2.4} />
       </button>
       <button onClick={ap(onOpenNova)} title="Nova" aria-label="Nova" className="relative flex items-center justify-center h-14 w-16 active:scale-90 transition-transform cursor-pointer group">

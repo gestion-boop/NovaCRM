@@ -136,8 +136,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
 
           <button
             onClick={onOpenNouveauLead}
-            title="Créer un lead"
-            aria-label="Créer un lead"
+            title="Ajouter un contact ou une alerte / rappel"
+            aria-label="Ajouter un contact ou une alerte / rappel"
             className={`flex items-center justify-center h-12 w-14 rounded-full transition-all cursor-pointer active:scale-95 ${actifs.plus ? 'bg-white/15 text-[#F7BC5F] shadow-[inset_0_1px_2px_rgba(255,255,255,0.25),0_2px_4px_rgba(0,0,0,0.5)]' : 'text-slate-300 hover:text-[#F7BC5F]'}`}
           >
             <Plus className="w-7 h-7" strokeWidth={2.4} />
