@@ -37,7 +37,9 @@ import { resoudrePerimetre, agenceAutorisee, agenceDemandee, type PerimetreAgent
  * api/_agentScope.ts depuis `agency_members` (la table de
  * rattachement que tout le CRM utilise) : lectures restreintes à ses
  * agences, écritures refusées hors périmètre, `whoami` limité à ses
- * agences. La clé historique et les super_admins gardent le
+ * agences. Durcissement v2.2 (2026-12-16) : une clé personnelle est
+ * TOUJOURS limitée aux `agency_members` de son détenteur, même s'il
+ * est super_admin sur le web — seule la clé historique garde le
  * périmètre complet. Les refus hors périmètre reprennent les
  * messages « introuvable / inconnue » existants : aucune fuite sur
  * l'existence des données des autres agences.
@@ -49,7 +51,7 @@ import { resoudrePerimetre, agenceAutorisee, agenceDemandee, type PerimetreAgent
 
 const AGENT_KEY = process.env.AGENT_API_KEY || '';
 const SUPER_ADMIN_EMAIL = 's.grazia@conseilfinances.fr';
-const API_VERSION = 'agent-v2.1-2026-12-16';
+const API_VERSION = 'agent-v2.2-2026-12-16';
 
 // ─── Utilitaires ────────────────────────────────────────────────────────────
 
@@ -912,8 +914,9 @@ export default async function handler(req: any, res: any) {
     // ce garde-fou ne sert qu'à la vérification de types (user non null).
     if (!user) throw new Error("Profil d'action introuvable.");
     const userId = user.id;
-    // Périmètre de données v2.1 : celui du détenteur (agency_members),
-    // complet pour la clé historique et les super_admins.
+    // Périmètre de données v2.2 : pour une clé personnelle, toujours
+    // les agency_members du détenteur (même s'il est super_admin sur
+    // le web) ; complet pour la seule clé historique.
     const perimetre = await resoudrePerimetre(
       supabaseAdmin,
       identite ?? { source: 'env', user },

@@ -9,10 +9,12 @@ import {
 import type { IdentiteAgent } from './_agentKeys.js';
 
 /**
- * Tests du périmètre de données v2.1 pour POST /api/agent :
+ * Tests du périmètre de données v2.2 pour POST /api/agent :
  * résolution depuis `agency_members` (la table de rattachement du
- * CRM), super_admin et clé historique en périmètre complet, refus
- * hors périmètre — avec un faux client Supabase injecté.
+ * CRM), clé historique seule en périmètre complet, clé personnelle
+ * TOUJOURS restreinte aux agences de son détenteur — même s'il est
+ * super_admin sur le web — et refus hors périmètre, avec un faux
+ * client Supabase injecté.
  */
 
 // ─── Fixtures ───────────────────────────────────────────────────────────────
@@ -30,10 +32,12 @@ const identitePersonne = (user: typeof MELANIE): IdentiteAgent => ({ source: 'pe
 const identiteEnv = (): IdentiteAgent => ({ source: 'env', user: SYLVAIN });
 
 // ─── Faux client Supabase ───────────────────────────────────────────────────
-// Chaînes utilisées par resoudrePerimetre :
-// from('agencies').select() (await),
-// from('user_roles').select().eq().limit() (await),
-// from('agency_members').select().eq() (await).
+// Chaînes utilisées par resoudrePerimetre (v2.2) :
+// from('agencies').select() (await, clé d'environnement seulement),
+// from('agency_members').select().eq() (await, clés personnelles).
+// La table `user_roles` reste simulée à dessein : les fixtures peuvent
+// y déclarer un rôle super_admin pour prouver que la règle v2.2
+// l'ignore pour les clés personnelles (le code ne la lit plus).
 
 function creerFauxDb(options: {
   agences?: string[];
@@ -80,17 +84,34 @@ describe('resoudrePerimetre', () => {
     expect(p.agencyIds).toEqual(TOUTES);
   });
 
-  it('détenteur super_admin par son rôle : périmètre complet', async () => {
+  it('détenteur super_admin par son rôle, en clé personnelle : restreint à ses agency_members (règle v2.2)', async () => {
     const db = creerFauxDb({ roles: { [AUTRE.id]: 'super_admin' }, membres: { [AUTRE.id]: [CF] } });
     const p = await resoudrePerimetre(db, identitePersonne(AUTRE));
-    expect(p.illimite).toBe(true);
-    expect(p.agencyIds).toEqual(TOUTES);
+    expect(p.illimite).toBe(false);
+    expect(p.agencyIds).toEqual([CF]);
   });
 
-  it('détenteur super_admin par son e-mail (Sylvain en clé personnelle) : périmètre complet', async () => {
+  it('e-mail du super_admin historique, mais en clé personnelle : restreint à ses agency_members (règle v2.2)', async () => {
     const db = creerFauxDb({ roles: {}, membres: { [SYLVAIN.id]: [CF] } });
     const p = await resoudrePerimetre(db, identitePersonne(SYLVAIN));
-    expect(p.illimite).toBe(true);
+    expect(p.illimite).toBe(false);
+    expect(p.agencyIds).toEqual([CF]);
+  });
+
+  it('cas réel de Mélanie : super_admin web + membre d’Immosphera seule → périmètre = Immosphera, le reste refusé', async () => {
+    // Donnée confirmée en production le 2026-12-16 : user_roles vaut
+    // super_admin pour Mélanie, agency_members ne contient plus
+    // qu'Immosphera. Sa clé personnelle ne doit voir qu'Immosphera.
+    const db = creerFauxDb({ roles: { [MELANIE.id]: 'super_admin' }, membres: { [MELANIE.id]: [IMMOSPHERA] } });
+    const p = await resoudrePerimetre(db, identitePersonne(MELANIE));
+    expect(p.illimite).toBe(false);
+    // whoami renvoie perimetre.agencyIds : restreint à Immosphera.
+    expect(p.agencyIds).toEqual([IMMOSPHERA]);
+    expect(agenceAutorisee(p, IMMOSPHERA)).toBe(true);
+    expect(agenceAutorisee(p, CF)).toBe(false);
+    expect(agenceAutorisee(p, NOVAVISIO)).toBe(false);
+    expect(agenceDemandee(p, CF)).toEqual({ ok: false });
+    expect(agenceDemandee(p, IMMOSPHERA)).toEqual({ ok: true, agencyId: IMMOSPHERA });
   });
 
   it('détentrice standard : exactement ses agences agency_members (whoami restreint)', async () => {
@@ -160,13 +181,13 @@ describe('agenceDemandee (paramètre agency_id des lectures)', () => {
 
 // ─── Garde de câblage dans api/agent.ts ─────────────────────────────────────
 // Le dispatch doit résoudre le périmètre une fois et le passer aux
-// handlers ; la version d'API doit refléter le cloisonnement v2.1.
+// handlers ; la version d'API doit refléter le cloisonnement v2.2.
 
 describe('câblage du périmètre dans agent.ts', () => {
   const source = readFileSync(new URL('./agent.ts', import.meta.url), 'utf8');
 
-  it('version v2.1 annoncée', () => {
-    expect(source).toContain("agent-v2.1-2026-12-16");
+  it('version v2.2 annoncée', () => {
+    expect(source).toContain("agent-v2.2-2026-12-16");
   });
   it('le périmètre est résolu dans le handler et whoami le renvoie', () => {
     expect(source).toContain('resoudrePerimetre(');

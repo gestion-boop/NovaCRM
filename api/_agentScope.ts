@@ -4,7 +4,8 @@ import type { IdentiteAgent } from './_agentKeys.js';
  * Périmètre de données d'une clé pour POST /api/agent (v2.1,
  * 2026-12-16 — demande explicite de Sylvain : « il faut que ça
  * concerne vraiment l'utilisateur », après constat que la v2 résolvait
- * l'identité du détenteur mais laissait l'accès aux données global).
+ * l'identité du détenteur mais laissait l'accès aux données global ;
+ * règle durcie en v2.2 le même jour, voir ci-dessous).
  *
  * Source de vérité du rattachement personne ↔ agences : la table
  * `agency_members` — c'est elle que l'application elle-même utilise
@@ -17,29 +18,33 @@ import type { IdentiteAgent } from './_agentKeys.js';
  * (un `agencyId` par personne) n'est que de l'habillage et ne fait
  * pas foi pour les droits.
  *
- * Règle de périmètre (miroir du principe des policies du CRM :
- * « super_admin partout, sinon membre de l'agence ») :
- * - clé historique d'environnement (Sylvain) : périmètre complet ;
- * - détenteur super_admin (même règle que `isSuperAdminUser` dans
- *   api/_supabaseAdmin.ts : e-mail du super_admin ou ligne
- *   `user_roles` de rôle `super_admin`) : périmètre complet ;
- * - sinon : exactement les agences de ses lignes `agency_members`
- *   (liste vide = aucun accès aux données d'agence, fail closed).
+ * Règle de périmètre (v2.2, 2026-12-16 — décision de Sylvain après
+ * confirmation par la donnée que le rôle web `super_admin` de
+ * Mélanie, gérante Immosphera, donnait à sa clé personnelle le
+ * périmètre complet malgré des `agency_members` réduits à sa seule
+ * agence) :
+ * - clé historique d'environnement (Sylvain) : périmètre complet —
+ *   c'est la SEULE voie illimitée ;
+ * - clé personnelle : TOUJOURS exactement les agences des lignes
+ *   `agency_members` de son détenteur (liste vide = aucun accès aux
+ *   données d'agence, fail closed), même si le détenteur est
+ *   super_admin sur le web (e-mail ou ligne `user_roles`). Le statut
+ *   d'admin web ne déborde donc jamais sur le périmètre d'une clé
+ *   personnelle ; `user_roles` n'est même plus consulté ici.
  *
  * Le client Supabase est injecté (`db`), comme dans _agentKeys.ts,
  * pour rendre la logique testable unitairement.
  */
 
 export interface PerimetreAgent {
-  /** true = aucun cloisonnement (clé d'environnement ou super_admin). */
+  /** true = aucun cloisonnement (clé d'environnement historique
+   * uniquement — jamais pour une clé personnelle). */
   illimite: boolean;
   /** Agences du périmètre. Si `illimite`, contient toutes les agences
    * connues (pour l'affichage, ex. whoami) ; les contrôles, eux, se
    * fient au drapeau `illimite`, pas à cette liste. */
   agencyIds: string[];
 }
-
-const SUPER_ADMIN_EMAIL = 's.grazia@conseilfinances.fr';
 
 async function toutesLesAgences(db: any): Promise<string[]> {
   const { data } = await db.from('agencies').select('id');
@@ -51,16 +56,7 @@ export async function resoudrePerimetre(db: any, identite: IdentiteAgent): Promi
   if (identite.source === 'env') {
     return { illimite: true, agencyIds: await toutesLesAgences(db) };
   }
-  const user = identite.user;
-  let superAdmin = String(user.email || '').toLowerCase() === SUPER_ADMIN_EMAIL;
-  if (!superAdmin) {
-    const { data } = await db.from('user_roles').select('role').eq('user_id', user.id).limit(1);
-    superAdmin = (data || [])[0]?.role === 'super_admin';
-  }
-  if (superAdmin) {
-    return { illimite: true, agencyIds: await toutesLesAgences(db) };
-  }
-  const { data } = await db.from('agency_members').select('agency_id').eq('user_id', user.id);
+  const { data } = await db.from('agency_members').select('agency_id').eq('user_id', identite.user.id);
   return { illimite: false, agencyIds: (data || []).map((m: any) => String(m.agency_id)) };
 }
 
