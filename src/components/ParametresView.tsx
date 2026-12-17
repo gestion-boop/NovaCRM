@@ -2560,9 +2560,20 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
 
       case 'quick-actions': {
         if (!actionsRapides) return null;
+        // Maquette validée par Sylvain le 17/12/2026 : panneau rangé en
+        // SOCIÉTÉ (cartes logo + nom) → APPARENCE (Mode jour/nuit, Skin)
+        // → AIDE ; icônes de ligne dans des pastilles dorées.
+        const enteteSection = (titre: string) => (
+          <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">{titre}</p>
+        );
+        const pastilleIcone = (Icone: React.ComponentType<{ className?: string }>) => (
+          <span className="w-10 h-10 rounded-full border border-[#F7BC5F]/40 bg-[#F7BC5F]/10 flex items-center justify-center shrink-0">
+            <Icone className="w-5 h-5 text-[#F7BC5F]" />
+          </span>
+        );
         const ligne = (Icone: React.ComponentType<{ className?: string }>, titre: string, desc: string, action: () => void, label: string) => (
           <div key={titre} className="py-4 flex items-center gap-4">
-            <Icone className="w-5 h-5 text-slate-400" />
+            {pastilleIcone(Icone)}
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-white">{titre}</p>
               <p className="text-xs text-slate-400 mt-0.5">{desc}</p>
@@ -2571,29 +2582,65 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
           </div>
         );
         return (
-          <div className="space-y-5">
+          <div className="space-y-7">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Société</p>
+              {enteteSection('Société')}
               <AgencyLogoSwitcher
+                variant="cartes"
                 agencies={agencesDisponibles(AGENCIES, userProfile)}
                 selectedId={selectedAgency.id}
                 onSelect={(agency) => onSelectAgency(agency)}
               />
             </div>
-            <div className="divide-y divide-[#173d40]">
-              <div className="py-4 flex items-center gap-4">
-                <Palette className="w-5 h-5 text-slate-400" />
-                <div className="flex-1">
-                  <p className="text-sm font-semibold text-white">Mode jour / nuit</p>
-                  <p className="text-xs text-slate-400 mt-0.5">{actionsRapides.isDarkMode ? 'Mode nuit actif' : 'Mode jour actif'}</p>
+            <div>
+              {enteteSection('Apparence')}
+              <div className="divide-y divide-[#173d40]">
+                <div className="py-4 flex items-center gap-4">
+                  {pastilleIcone(Palette)}
+                  <div className="flex-1">
+                    <p className="text-sm font-semibold text-white">Mode jour / nuit</p>
+                    <p className="text-xs text-slate-400 mt-0.5">{actionsRapides.isDarkMode ? 'Mode nuit actif' : 'Mode jour actif'}</p>
+                  </div>
+                  <Toggle checked={!actionsRapides.isDarkMode} onChange={() => actionsRapides.onToggleTheme()} />
                 </div>
-                <Toggle checked={!actionsRapides.isDarkMode} onChange={() => actionsRapides.onToggleTheme()} />
+                <div className="py-4 flex items-center gap-4 flex-wrap">
+                  {pastilleIcone(Shapes)}
+                  <div className="flex-1 min-w-[150px]">
+                    <p className="text-sm font-semibold text-white">Skin — Forme des icônes</p>
+                    <p className="text-xs text-slate-400 mt-0.5">Tuiles de l'accueil, pour la société active.</p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0" role="group" aria-label="Forme des icônes de l'accueil">
+                    {([['round', 'Rondes'], ['square', 'Rectangulaires']] as Array<[FormeIcones, string]>).map(([valeur, libelle]) => {
+                      const actif = formeIcones === valeur;
+                      return (
+                        <button
+                          key={valeur}
+                          type="button"
+                          aria-pressed={actif}
+                          onClick={() => choisirFormeIcones(valeur)}
+                          className={`px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer ${
+                            actif
+                              ? 'bg-[#F7BC5F] text-slate-950 border-[#F7BC5F]'
+                              : 'bg-white/[0.04] text-slate-300 border-white/15 hover:border-white/30'
+                          }`}
+                        >
+                          {libelle}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
-              {ligne(Sparkles, 'Tutoriel', 'Revoir la visite guidée de NovaCRM.', actionsRapides.onOpenTutorial, 'Ouvrir')}
-              {ligne(Camera, 'Réserver la caméra', 'Réserver la caméra 360.', actionsRapides.onOpenCameraReservation, 'Ouvrir')}
-              {ligne(Mic, 'Dictée vocale client', 'Dicter une note vers une fiche client.', actionsRapides.onOpenClientDictation, 'Ouvrir')}
-              {currentUser?.uid === '4f6eea64-ce42-40ff-b0cd-bbd68cb5ca29' && ligne(Zap, "Diagnostic d'écran", "Affiche les dimensions réelles de la page (plein écran, Safari, appareil pliable).", () => { basculerDiagnosticEcran(); }, 'Afficher / masquer')}
-              {isAdmin && ligne(Upload, 'Import SQL', 'Importer des fiches depuis un fichier SQL.', actionsRapides.onOpenSqlImport, 'Ouvrir')}
+            </div>
+            <div>
+              {enteteSection('Aide')}
+              <div className="divide-y divide-[#173d40]">
+                {ligne(Sparkles, 'Tutoriel', 'Revoir la visite guidée de NovaCRM.', actionsRapides.onOpenTutorial, 'Ouvrir')}
+                {ligne(Camera, 'Réserver la caméra', 'Réserver la caméra 360.', actionsRapides.onOpenCameraReservation, 'Ouvrir')}
+                {ligne(Mic, 'Dictée vocale client', 'Dicter une note vers une fiche client.', actionsRapides.onOpenClientDictation, 'Ouvrir')}
+                {currentUser?.uid === '4f6eea64-ce42-40ff-b0cd-bbd68cb5ca29' && ligne(Zap, "Diagnostic d'écran", "Affiche les dimensions réelles de la page (plein écran, Safari, appareil pliable).", () => { basculerDiagnosticEcran(); }, 'Afficher / masquer')}
+                {isAdmin && ligne(Upload, 'Import SQL', 'Importer des fiches depuis un fichier SQL.', actionsRapides.onOpenSqlImport, 'Ouvrir')}
+              </div>
             </div>
           </div>
         );
@@ -3159,12 +3206,10 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
                   </div>
                 </div>
                 <div className="flex items-center gap-2.5 self-end sm:self-auto shrink-0">
-                  {selectedAgency && (
-                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/10 text-xs font-semibold text-slate-300 shadow-sm backdrop-blur-md">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
-                      <span>{selectedAgency.name}</span>
-                    </div>
-                  )}
+                  {/* Pilule « société active » retirée le 17/12/2026
+                      (maquette validée par Sylvain) : elle doublait le
+                      sélecteur Société du panneau Actions rapides. Le ×
+                      de fermeture, lui, est conservé seul. */}
                   {onClose && (
                     <button
                       type="button"
