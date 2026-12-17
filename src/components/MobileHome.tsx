@@ -50,6 +50,7 @@ import {
   type VisibiliteTuiles,
 } from '@/lib/tuilesPartagees';
 import { lireMasquees, definirAgenceMasquees } from '@/lib/tuilesMasquees';
+import { useFormeIconesAccueil, classeArrondiTuile, type FormeIcones } from '@/lib/formeIconesAccueil';
 import { supabase } from '@/lib/supabase';
 import { useSwipeBack } from '@/hooks/useSwipeBack';
 
@@ -205,6 +206,9 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
   const { currentUser, userProfile, activeAgency, setActiveAgency } = useAuth();
   definirAgenceMasquees(activeAgency?.id);
   const { isUpdatePending } = useAppUpdateStatus();
+  // Skin personnel (Paramètres → Skin) : forme des tuiles de cet accueil,
+  // propre à l'utilisateur et à la société active.
+  const { formeIcones } = useFormeIconesAccueil(currentUser?.uid, activeAgency?.id);
 
   // ── Date et heure ─────────────────────────────────────────────────────
   const [now, setNow] = useState(new Date());
@@ -932,7 +936,7 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
 
       <MobileHomeShortcutBar palette={palette} unreadChat={unreadMessagesCount} unreadMail={unreadMailCount}
         agendaSignal={agendaSignal} unreadAlerts={unreadNotificationsCount} updatePending={isUpdatePending}
-        onNavigate={openHomeShortcut} onOpenNotifications={onOpenNotifications} />
+        onNavigate={openHomeShortcut} onOpenNotifications={onOpenNotifications} formeIcones={formeIcones} />
 
       {/* Mes espaces */}
       <div className="space-y-2.5">
@@ -1027,6 +1031,7 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
                           space={space}
                           index={i}
                           editMode={editMode}
+                          formeIcones={formeIcones}
                           onActivate={() => {
                             if (editMode) return;
                             // Dossier verrouillé (façon dossier iPhone) : s'ouvre
@@ -1056,7 +1061,7 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
                         />
                       );
                     }
-                    return <EmptyGridCell key={cellSlotIds[i]} slotId={cellSlotIds[i]} editMode={editMode} />;
+                    return <EmptyGridCell key={cellSlotIds[i]} slotId={cellSlotIds[i]} editMode={editMode} formeIcones={formeIcones} />;
                   });
 
                   if (collapsed) {
@@ -1067,7 +1072,7 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
                         onClick={() => setShowAllSpaces(true)}
                         className={`${SPACE_TILE_CLASS} text-[#F9C977] hover:text-white active:scale-95 transition-all`}
                       >
-                        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#122e33] to-[#0a1c1f] border border-[#F7BC5F]/35 flex items-center justify-center shrink-0 shadow-[0_6px_16px_-4px_rgba(0,0,0,0.5)] relative overflow-hidden">
+                        <div className={`w-16 h-16 ${classeArrondiTuile(formeIcones, 'rounded-2xl')} bg-gradient-to-br from-[#122e33] to-[#0a1c1f] border border-[#F7BC5F]/35 flex items-center justify-center shrink-0 shadow-[0_6px_16px_-4px_rgba(0,0,0,0.5)] relative overflow-hidden`}>
                           <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/15 to-transparent pointer-events-none" />
                           <ChevronDown className="w-6 h-6 text-[#F7BC5F]" />
                         </div>
@@ -1084,7 +1089,7 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
                     onClick={() => setShowAllSpaces(false)}
                     className={`${SPACE_TILE_CLASS} text-slate-400 hover:text-white active:scale-95 transition-all`}
                   >
-                    <div className="w-16 h-16 rounded-2xl bg-[#0b2125] border border-teal-500/25 flex items-center justify-center shrink-0 relative overflow-hidden shadow-[0_6px_16px_-4px_rgba(0,0,0,0.5)]">
+                    <div className={`w-16 h-16 ${classeArrondiTuile(formeIcones, 'rounded-2xl')} bg-[#0b2125] border border-teal-500/25 flex items-center justify-center shrink-0 relative overflow-hidden shadow-[0_6px_16px_-4px_rgba(0,0,0,0.5)]`}>
                       <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/10 to-transparent pointer-events-none" />
                       <ChevronUp className="w-6 h-6 text-slate-300" />
                     </div>
@@ -1102,7 +1107,7 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
                     // cours n'a pas encore atteint cette colonne.
                     className={`${SPACE_TILE_CLASS} text-teal-300 hover:text-white col-start-3 active:scale-95 transition-all`}
                   >
-                    <div className="w-16 h-16 rounded-2xl border-2 border-dashed border-teal-500/40 bg-teal-500/5 flex items-center justify-center shrink-0">
+                    <div className={`w-16 h-16 ${classeArrondiTuile(formeIcones, 'rounded-2xl')} border-2 border-dashed border-teal-500/40 bg-teal-500/5 flex items-center justify-center shrink-0`}>
                       <Plus className="w-6 h-6 text-teal-300" />
                     </div>
                     <span className={SPACE_LABEL_CLASS}>Ajouter</span>
@@ -1167,7 +1172,7 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
                     }}
                     className="flex flex-col items-center justify-start gap-2 py-3 rounded-2xl bg-white/5 hover:bg-white/10 active:scale-95 transition-all cursor-pointer group"
                   >
-                    <div className={`w-12 h-12 shrink-0 rounded-2xl bg-gradient-to-br ${c.gradient} flex items-center justify-center shadow-md relative overflow-hidden border border-white/10 group-hover:border-white/20 transition-all`}>
+                    <div className={`w-12 h-12 shrink-0 ${classeArrondiTuile(formeIcones, 'rounded-2xl')} bg-gradient-to-br ${c.gradient} flex items-center justify-center shadow-md relative overflow-hidden border border-white/10 group-hover:border-white/20 transition-all`}>
                       <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/20 to-transparent pointer-events-none" />
                       <c.icon className="w-5 h-5 text-white drop-shadow-sm" />
                     </div>
@@ -1187,6 +1192,7 @@ interface SpaceTileProps {
   space: SpaceDef;
   index: number;
   editMode: boolean;
+  formeIcones: FormeIcones;
   onActivate: () => void;
   onStartPress: (e: React.PointerEvent) => void;
   onMovePress: (e: React.PointerEvent) => void;
@@ -1197,16 +1203,16 @@ interface SpaceTileProps {
 // Case vide de la grille libre : ne fait rien au clic et ne se saisit pas
 // (pas de `listeners`/`attributes`), mais reste une cible valide pour
 // qu'une tuile glissée dessus vienne s'y placer.
-const EmptyGridCell: React.FC<{ slotId: string; editMode: boolean }> = ({ slotId, editMode }) => {
+const EmptyGridCell: React.FC<{ slotId: string; editMode: boolean; formeIcones: FormeIcones }> = ({ slotId, editMode, formeIcones }) => {
   const { setNodeRef } = useSortable({ id: slotId });
   return (
     <div ref={setNodeRef} className={SPACE_TILE_CLASS}>
-      {editMode && <div className="w-16 h-16 rounded-2xl border border-dashed border-teal-500/30 bg-white/[0.02]" />}
+      {editMode && <div className={`w-16 h-16 ${classeArrondiTuile(formeIcones, 'rounded-2xl')} border border-dashed border-teal-500/30 bg-white/[0.02]`} />}
     </div>
   );
 };
 
-const SpaceTile: React.FC<SpaceTileProps> = ({ space, index, editMode, onActivate, onStartPress, onMovePress, onCancelPress, onHide }) => {
+const SpaceTile: React.FC<SpaceTileProps> = ({ space, index, editMode, formeIcones, onActivate, onStartPress, onMovePress, onCancelPress, onHide }) => {
   // `transition` de dnd-kit anime déjà le déplacement de CHAQUE tuile vers
   // sa nouvelle position dès que `visibleIds` change (réordonné en direct
   // dans onDragOver) — c'est ce qui produit l'effet "glisse pour laisser la
@@ -1240,7 +1246,7 @@ const SpaceTile: React.FC<SpaceTileProps> = ({ space, index, editMode, onActivat
         transition,
         animationDelay: `${(index % 5) * 40}ms`,
       }}
-      className={`${SPACE_TILE_CLASS} cursor-pointer active:scale-95 rounded-2xl touch-manipulation ${
+      className={`${SPACE_TILE_CLASS} cursor-pointer active:scale-95 ${classeArrondiTuile(formeIcones, 'rounded-2xl')} touch-manipulation ${
         editMode && !isDragging ? 'animate-jiggle' : ''
       } ${
         isDragging
@@ -1270,7 +1276,7 @@ const SpaceTile: React.FC<SpaceTileProps> = ({ space, index, editMode, onActivat
           </button>
         )
       )}
-      <div className={`w-16 h-16 shrink-0 rounded-2xl bg-gradient-to-br ${space.gradient} flex items-center justify-center relative shadow-[0_8px_20px_-6px_rgba(0,0,0,0.6)] border border-white/10 overflow-hidden`}>
+      <div className={`w-16 h-16 shrink-0 ${classeArrondiTuile(formeIcones, 'rounded-2xl')} bg-gradient-to-br ${space.gradient} flex items-center justify-center relative shadow-[0_8px_20px_-6px_rgba(0,0,0,0.6)] border border-white/10 overflow-hidden`}>
         <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/20 to-transparent pointer-events-none" />
         {space.isFolder && space.children?.length ? (
           // Aperçu façon dossier iPhone : mini-grille des 4 premières icônes

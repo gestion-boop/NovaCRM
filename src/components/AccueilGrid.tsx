@@ -47,6 +47,7 @@ import { EVENEMENT_OUVRIR_DOSSIER_ACCUEIL, consommerOuvrirDossierAccueil } from 
 import agencyImmosphera from '@/assets/agency-immosphera.png';
 import novagenLogo from '@/assets/novagen-logo.png';
 import { chargerMasqueesDepuisServeur, masquerTuile, lireMasquees, reafficherTuile, definirAgenceMasquees } from '@/lib/tuilesMasquees';
+import { useFormeIconesAccueil, classesGrandeTuile, type FormeIcones } from '@/lib/formeIconesAccueil';
 import NovaMascotte from './NovaMascotte';
 import { NAV_ITEMS } from './Sidebar';
 import { getCachedAccessToken, requestWorkspaceAccessToken, fetchGoogleCalendarEvents } from '@/lib/workspace';
@@ -763,6 +764,8 @@ interface SortableTileProps {
   tile: TileItemNode;
   count: number;
   isDragTarget: boolean;
+  // Skin personnel (Paramètres → Skin) : forme des tuiles de l'accueil.
+  formeIcones?: FormeIcones;
   onActivate: () => void;
   onOpenPalette: () => void;
   onEdit?: () => void;
@@ -817,20 +820,20 @@ const extractTileAccentColor = (gradient: string | undefined): string => {
   return match ? match[1] : '#F7BC5F';
 };
 
-const EmptyRootCell: React.FC<{ id: string }> = ({ id }) => {
+const EmptyRootCell: React.FC<{ id: string; formeIcones?: FormeIcones }> = ({ id, formeIcones = 'square' }) => {
   const { setNodeRef, isOver } = useSortable({ id });
   return (
     <div
       ref={setNodeRef}
       aria-hidden="true"
-      className={`h-40 sm:h-48 md:h-52 rounded-2xl sm:rounded-3xl border-2 border-dashed transition-colors ${
+      className={`${classesGrandeTuile(formeIcones)} border-2 border-dashed transition-colors ${
         isOver ? 'border-[#F7BC5F]/60 bg-[#F7BC5F]/5' : 'border-transparent'
       }`}
     />
   );
 };
 
-const SortableTile: React.FC<SortableTileProps> = ({ tile, count, isDragTarget, onActivate, onOpenPalette, onEdit, isSuperAdmin, onToggleLock, onQuickAdd, onOpenActionsMenu }) => {
+const SortableTile: React.FC<SortableTileProps> = ({ tile, count, isDragTarget, formeIcones = 'square', onActivate, onOpenPalette, onEdit, isSuperAdmin, onToggleLock, onQuickAdd, onOpenActionsMenu }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging, active } = useSortable({ id: tile.id });
   // Un glisser est en cours quelque part dans la grille : les effets de
   // survol (rebond, halo) des autres tuiles sont coupés le temps du geste —
@@ -890,7 +893,7 @@ const SortableTile: React.FC<SortableTileProps> = ({ tile, count, isDragTarget, 
       // maintenant AUSSI au survol (hover:shadow-[...] remplace l'ancien
       // hover:shadow-lg générique, qui n'utilisait pas la couleur propre
       // à la tuile).
-      className={`relative group h-40 sm:h-48 md:h-52 rounded-2xl sm:rounded-3xl bg-gradient-to-br ${tile.gradient} p-3 sm:p-5 flex flex-col items-center justify-center text-center cursor-pointer transition-all duration-200 border border-t-white/35 border-l-white/20 border-r-black/30 border-b-black/50 shadow-[0_12px_24px_-8px_rgba(0,0,0,0.65),inset_0_1px_2px_rgba(255,255,255,0.35)] select-none overflow-hidden ${
+      className={`relative group ${classesGrandeTuile(formeIcones)} bg-gradient-to-br ${tile.gradient} p-3 sm:p-5 flex flex-col items-center justify-center text-center cursor-pointer transition-all duration-200 border border-t-white/35 border-l-white/20 border-r-black/30 border-b-black/50 shadow-[0_12px_24px_-8px_rgba(0,0,0,0.65),inset_0_1px_2px_rgba(255,255,255,0.35)] select-none overflow-hidden ${
         isDragging || dragEnCours
           ? 'z-10 pointer-events-none'
           : isDragTarget
@@ -1028,11 +1031,14 @@ const SortableTile: React.FC<SortableTileProps> = ({ tile, count, isDragTarget, 
 // Calque de déplacement (dnd-kit DragOverlay) : copie identique à la tuile
 // au repos (même dégradé, même bord, même ombre). Un liseré doré ou un
 // agrandissement la faisait changer d'aspect pendant le passage.
-const TuileFantome: React.FC<{ tile: TileItemNode; sousTuile?: boolean }> = ({ tile, sousTuile }) => {
+const TuileFantome: React.FC<{ tile: TileItemNode; sousTuile?: boolean; formeIcones?: FormeIcones }> = ({ tile, sousTuile, formeIcones = 'square' }) => {
   const Icon = ICON_MAP[tile.iconName] || LayoutGrid;
+  // En mode rond, la copie suit la forme de la tuile saisie (le calque a
+  // exactement sa taille, donc un cercle parfait).
+  const arrondi = formeIcones === 'round' ? 'rounded-full' : sousTuile ? 'rounded-2xl' : 'rounded-2xl sm:rounded-3xl';
   return (
     <div
-      className={`${sousTuile ? 'rounded-2xl p-4' : 'rounded-2xl sm:rounded-3xl p-3 sm:p-5'} w-full h-full bg-gradient-to-br ${tile.gradient} flex flex-col items-center justify-center text-center border border-t-white/35 border-l-white/20 border-r-black/30 border-b-black/50 shadow-[0_12px_24px_-8px_rgba(0,0,0,0.65),inset_0_1px_2px_rgba(255,255,255,0.35)] cursor-grabbing overflow-hidden relative`}
+      className={`${arrondi} ${sousTuile ? 'p-4' : 'p-3 sm:p-5'} w-full h-full bg-gradient-to-br ${tile.gradient} flex flex-col items-center justify-center text-center border border-t-white/35 border-l-white/20 border-r-black/30 border-b-black/50 shadow-[0_12px_24px_-8px_rgba(0,0,0,0.65),inset_0_1px_2px_rgba(255,255,255,0.35)] cursor-grabbing overflow-hidden relative`}
     >
       <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/20 via-white/5 to-transparent rounded-t-2xl sm:rounded-t-3xl pointer-events-none z-10" />
       <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/40 to-transparent rounded-b-2xl sm:rounded-b-3xl pointer-events-none z-10" />
@@ -1073,6 +1079,7 @@ interface SortableSubTileProps {
   subItem: TileItemNode;
   count: number;
   isDragTarget: boolean;
+  formeIcones?: FormeIcones;
   onActivate: () => void;
   // Signalé : impossible de modifier (logo/couleur) ou verrouiller une
   // tuile une fois qu'elle est dans un dossier — ce composant n'avait tout
@@ -1085,7 +1092,7 @@ interface SortableSubTileProps {
   onOpenActionsMenu?: (e: React.MouseEvent) => void;
 }
 
-const SortableSubTile: React.FC<SortableSubTileProps> = ({ subItem, count, isDragTarget, onActivate, onOpenPalette, onEdit, isSuperAdmin, onToggleLock, onOpenActionsMenu }) => {
+const SortableSubTile: React.FC<SortableSubTileProps> = ({ subItem, count, isDragTarget, formeIcones = 'square', onActivate, onOpenPalette, onEdit, isSuperAdmin, onToggleLock, onOpenActionsMenu }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging, active } = useSortable({ id: subItem.id });
   const dragEnCours = active !== null;
   const SubIcon = ICON_MAP[subItem.iconName] || LayoutGrid;
@@ -1105,7 +1112,7 @@ const SortableSubTile: React.FC<SortableSubTileProps> = ({ subItem, count, isDra
         transition: isDragging ? 'none' : transform ? (transition || 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)') : undefined,
         opacity: isDragging ? 0 : undefined,
       }}
-      className={`relative group h-40 sm:h-48 md:h-52 rounded-2xl sm:rounded-3xl bg-gradient-to-br ${subItem.gradient} p-4 flex flex-col items-center justify-center text-center cursor-pointer transition-all duration-200 border border-t-white/35 border-l-white/20 border-r-black/30 border-b-black/50 shadow-[0_12px_24px_-8px_rgba(0,0,0,0.65),inset_0_1px_2px_rgba(255,255,255,0.35)] select-none overflow-hidden ${
+      className={`relative group ${classesGrandeTuile(formeIcones)} bg-gradient-to-br ${subItem.gradient} p-4 flex flex-col items-center justify-center text-center cursor-pointer transition-all duration-200 border border-t-white/35 border-l-white/20 border-r-black/30 border-b-black/50 shadow-[0_12px_24px_-8px_rgba(0,0,0,0.65),inset_0_1px_2px_rgba(255,255,255,0.35)] select-none overflow-hidden ${
         isDragging || dragEnCours
           ? 'z-10 pointer-events-none'
           : isDragTarget
@@ -1346,6 +1353,9 @@ export const AccueilGrid: React.FC<AccueilGridProps> = ({
   const { agencies, activeAgency, isSuperAdmin, currentUser, userProfile } = useAuth() as any;
   // Tuiles masquées cloisonnées par société : posé AVANT toute lecture de la liste.
   definirAgenceMasquees(activeAgency?.id);
+  // Skin personnel (Paramètres → Skin) : forme des tuiles de cet accueil,
+  // propre à l'utilisateur et à la société active.
+  const { formeIcones } = useFormeIconesAccueil(currentUser?.uid, activeAgency?.id);
   const isAdmin = Boolean(isSuperAdmin || userProfile?.role === 'super_admin' || userProfile?.role === 'admin');
   const peutVoirNovagen = Boolean(isSuperAdmin || userProfile?.role === 'super_admin' || (currentUser?.uid && NOVAGEN_UIDS_AUTORISES.has(currentUser.uid)));
   // Vraie sélection globale, jamais substituée — voir le commentaire sur
@@ -4075,7 +4085,7 @@ export const AccueilGrid: React.FC<AccueilGridProps> = ({
   // l'arbre React du DndContext qui l'inclut, donc dans son contexte.
   const calqueDeplacement = createPortal(
     <DragOverlay zIndex={1000} dropAnimation={null}>
-      {tuileEnDeplacement ? <TuileFantome tile={tuileEnDeplacement} sousTuile={Boolean(activeFolder)} /> : null}
+      {tuileEnDeplacement ? <TuileFantome tile={tuileEnDeplacement} sousTuile={Boolean(activeFolder)} formeIcones={formeIcones} /> : null}
     </DragOverlay>,
     document.body
   );
@@ -4281,18 +4291,19 @@ export const AccueilGrid: React.FC<AccueilGridProps> = ({
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-5 gap-3.5 sm:gap-4.5 max-w-7xl mx-auto w-full z-10 pb-1">
             {gridItems.map((tile, gridIndex) => (
               !tile ? (
-                <EmptyRootCell key={`__empty-${gridIndex}__`} id={`__empty-${gridIndex}__`} />
+                <EmptyRootCell key={`__empty-${gridIndex}__`} id={`__empty-${gridIndex}__`} formeIcones={formeIcones} />
               ) : tile.id === 'nova-lock-spacer' ? (
                 // Case invisible, non cliquable, non déplaçable — réserve
                 // juste sa place dans la grille (cf. commentaire sur cette
                 // entrée dans INITIAL_TILES plus haut).
-                <div key={tile.id} className="h-40 sm:h-48 md:h-52" aria-hidden="true" />
+                <div key={tile.id} className={classesGrandeTuile(formeIcones)} aria-hidden="true" />
               ) : (
               <SortableTile
                 key={tile.id}
                 tile={tile}
                 count={resolveTotalCount(tile, liveStats)}
                 isDragTarget={mergeIntentId === tile.id}
+                formeIcones={formeIcones}
                 onActivate={() => activerTuile(tile)}
                 onOpenPalette={() => setPaletteTileId(tile.id)}
                 // Signalé : le super admin doit pouvoir modifier le logo/nom/
@@ -4327,6 +4338,7 @@ export const AccueilGrid: React.FC<AccueilGridProps> = ({
                 tile={moreTile}
                 count={moreTile.badgeCount}
                 isDragTarget={false}
+                formeIcones={formeIcones}
                 onActivate={() => setOpenFolderStack([...openFolderStack, moreTile])}
                 onOpenPalette={() => {}}
               />
@@ -4463,6 +4475,7 @@ export const AccueilGrid: React.FC<AccueilGridProps> = ({
                     subItem={subItem}
                     count={resolveTotalCount(subItem, liveStats)}
                     isDragTarget={mergeIntentId === subItem.id}
+                    formeIcones={formeIcones}
                     onActivate={() => {
                       if (subItem.isFolder) {
                         setOpenFolderStack([...openFolderStack, subItem]);

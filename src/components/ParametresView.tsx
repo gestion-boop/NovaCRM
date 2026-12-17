@@ -10,7 +10,7 @@ import {
   Image as ImageIcon, Code2, Volume2, Smartphone, CalendarClock, LogOut, CheckCircle2,
   Loader2, Building2, RefreshCw, X, Eye, EyeOff, Copy, ExternalLink, Link, Check,
   Sliders, Upload, Layers, Send, Power, PowerOff, Clock, Ban, UserPlus, MailCheck, Zap, Search,
-  Menu as MenuIcon, Mic, Smile
+  Menu as MenuIcon, Mic, Smile, Shapes, MessageSquare, Calendar
 } from 'lucide-react';
 import { creerAccumulateurDictee } from '@/lib/dictee';
 import { AGENCIES, Agency } from '@/types';
@@ -20,6 +20,7 @@ import AgencyLogoSwitcher from './AgencyLogoSwitcher';
 import { agencesCibleAnnonce, agenceUniqueAnnonce } from '@/lib/agencesAnnonce';
 import { AgencesAnnonce, NiveauxAnnonce, type NiveauAnnonce } from '@/components/annonces/ChoixAnnonce';
 import { reafficherTuile, lireMasquees, definirAgenceMasquees } from '@/lib/tuilesMasquees';
+import { useFormeIconesAccueil, type FormeIcones } from '@/lib/formeIconesAccueil';
 import { ecrireHorodatageLocal } from '@/lib/dispositionAccueil';
 import { matchesAgency } from '@/hooks/useContacts';
 import { toast } from 'sonner';
@@ -54,7 +55,7 @@ interface ParametresViewProps {
 // la gestion des utilisateurs est désormais centralisée dans Équipe (onglet
 // "Gestion des utilisateurs", EquipeView.tsx), suite logique du ticket #153
 // qui avait déjà retiré les boutons de création d'ici.
-type SectionId = 'quick-actions' | 'drive' | 'profile' | 'announcements' | 'notifications' | 'mail' | 'export' | 'event-titles' | 'sidebar-order' | 'contact-types' | 'appearance' | 'home-tiles' | 'automations' | 'pipeline-automations' | 'corbeille-clients' | 'journal-clients';
+type SectionId = 'quick-actions' | 'drive' | 'profile' | 'announcements' | 'notifications' | 'mail' | 'export' | 'event-titles' | 'sidebar-order' | 'contact-types' | 'appearance' | 'skin' | 'home-tiles' | 'automations' | 'pipeline-automations' | 'corbeille-clients' | 'journal-clients';
 type SectionConfig = { id: SectionId; label: string; icon: React.ComponentType<{ className?: string }>; adminOnly?: boolean };
 
 type UserRow = {
@@ -87,6 +88,7 @@ const DEFAULT_SECTIONS: SectionConfig[] = [
   { id: 'pipeline-automations', label: 'Automatisations pipeline', icon: Zap, adminOnly: true },
   { id: 'mail', label: 'Mail', icon: Mail },
   { id: 'appearance', label: 'Apparence', icon: Palette },
+  { id: 'skin', label: 'Skin', icon: Shapes },
   { id: 'sidebar-order', label: 'Ordre des onglets', icon: LayoutGrid },
   { id: 'contact-types', label: 'Types de contact', icon: ContactRound },
   { id: 'event-titles', label: 'Titres des tâches et rendez-vous', icon: ListChecks },
@@ -228,6 +230,8 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
   definirAgenceMasquees(activeAgency?.id);
   const isAdmin = userProfile?.role === 'super_admin';
   const uid = currentUser?.uid;
+  // Skin : forme des icônes de l'accueil, choix personnel par société.
+  const { formeIcones, choisirFormeIcones } = useFormeIconesAccueil(uid, activeAgency?.id);
   const [openSection, setOpenSection] = useState<SectionId | null>(openProfileRequested ? 'profile' : null);
   useEffect(() => {
     if (!openProfileRequested) return;
@@ -2590,6 +2594,74 @@ export default function ParametresView({ selectedAgency, onSelectAgency, onClose
               {ligne(Mic, 'Dictée vocale client', 'Dicter une note vers une fiche client.', actionsRapides.onOpenClientDictation, 'Ouvrir')}
               {currentUser?.uid === '4f6eea64-ce42-40ff-b0cd-bbd68cb5ca29' && ligne(Zap, "Diagnostic d'écran", "Affiche les dimensions réelles de la page (plein écran, Safari, appareil pliable).", () => { basculerDiagnosticEcran(); }, 'Afficher / masquer')}
               {isAdmin && ligne(Upload, 'Import SQL', 'Importer des fiches depuis un fichier SQL.', actionsRapides.onOpenSqlImport, 'Ouvrir')}
+            </div>
+          </div>
+        );
+      }
+
+      case 'skin': {
+        // Aperçu fidèle à l'accueil : mêmes dégradés que les vraies tuiles
+        // (rangée de raccourcis mobile), pictogrammes blancs, libellé dessous.
+        const apercuSkin: Array<{ Icon: React.ComponentType<{ className?: string }>; gradient: string; label: string }> = [
+          { Icon: MessageSquare, gradient: 'from-[#00B4DB] via-[#0083B0] to-[#005C8A]', label: 'Chat' },
+          { Icon: Mail, gradient: 'from-[#1E3A8A] via-[#1E293B] to-[#0F172A]', label: 'Mail' },
+          { Icon: Calendar, gradient: 'from-[#059669] via-[#047857] to-[#064E3B]', label: 'Agenda' },
+          { Icon: Bell, gradient: 'from-[#8B1E3F] via-[#63142A] to-[#3B0A18]', label: 'Rappels' },
+        ];
+        const optionsSkin: Array<{ value: FormeIcones; label: string; desc: string }> = [
+          { value: 'round', label: 'Icônes rondes', desc: 'Les tuiles de votre accueil deviennent des cercles.' },
+          { value: 'square', label: 'Icônes rectangulaires', desc: 'L’aspect actuel de votre accueil, inchangé.' },
+        ];
+        return (
+          <div className="space-y-5">
+            <div className="space-y-3">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                <Shapes className="w-4 h-4 text-[#F7BC5F]" /> Forme des icônes de l'accueil
+              </label>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                Choisissez la forme des tuiles de votre accueil. L'effet est immédiat.
+                Ce choix est personnel : il s'applique à votre accueil pour la société
+                active{activeAgency?.name ? ` (${activeAgency.name})` : ''} et ne change rien pour les autres utilisateurs.
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {optionsSkin.map(({ value, label, desc }) => {
+                  const selectionne = formeIcones === value;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => choisirFormeIcones(value)}
+                      aria-pressed={selectionne}
+                      className={`p-4 rounded-xl border text-left transition-all ${
+                        selectionne
+                          ? 'border-[#F7BC5F] bg-[#F7BC5F]/10 shadow-md ring-1 ring-[#F7BC5F]/30'
+                          : 'border-[#1c4448] bg-[#071f21] hover:border-slate-500'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between mb-3">
+                        <div className="flex gap-2.5">
+                          {apercuSkin.map(({ Icon, gradient, label: libelle }) => (
+                            <div key={libelle} className="flex flex-col items-center gap-1">
+                              <span className={`w-11 h-11 ${value === 'round' ? 'rounded-full' : 'rounded-xl'} bg-gradient-to-br ${gradient} border border-white/10 shadow-md flex items-center justify-center relative overflow-hidden`}>
+                                <span className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/20 to-transparent pointer-events-none" />
+                                <Icon className="w-5 h-5 text-white relative" />
+                              </span>
+                              <span className="text-[9px] font-semibold text-slate-300">{libelle}</span>
+                            </div>
+                          ))}
+                        </div>
+                        {selectionne && (
+                          <span className="w-5 h-5 shrink-0 rounded-full bg-[#F7BC5F] text-[#07191b] flex items-center justify-center font-bold text-xs">
+                            ✓
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-sm font-semibold text-white">{label}</p>
+                      <p className="text-xs text-slate-400 mt-1 leading-relaxed">{desc}</p>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         );

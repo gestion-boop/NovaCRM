@@ -1,4 +1,5 @@
 import { Bell, Calendar, Mail, MessageSquare } from 'lucide-react';
+import { classeArrondiTuile, type FormeIcones } from '@/lib/formeIconesAccueil';
 
 type Palette = { ink: string; accent: string; wash: string; active: string; border: string; surface: string; fill?: string; onFill?: string };
 const GOLD: Palette = { ink: '#6b4309', accent: '#a16b20', wash: '#fffaf0', active: '#f9e9c2', border: '#e8d1a2', surface: '#fffdf8' };
@@ -72,6 +73,9 @@ type Props = {
   updatePending: boolean;
   onNavigate: (nav: string) => void;
   onOpenNotifications?: () => void;
+  // Skin personnel de l'utilisateur (Paramètres → Skin) : forme des
+  // pastilles de cette rangée. Absent = rectangulaire (aspect actuel).
+  formeIcones?: FormeIcones;
 };
 
 const GRADIENTS: Record<string, string> = {
@@ -81,7 +85,8 @@ const GRADIENTS: Record<string, string> = {
   notifications: 'from-[#8B1E3F] via-[#63142A] to-[#3B0A18]',
 };
 
-export function MobileHomeShortcutBar({ palette, unreadChat, unreadMail, agendaSignal, unreadAlerts, updatePending, onNavigate, onOpenNotifications }: Props) {
+export function MobileHomeShortcutBar({ palette, unreadChat, unreadMail, agendaSignal, unreadAlerts, updatePending, onNavigate, onOpenNotifications, formeIcones = 'square' }: Props) {
+  const rond = formeIcones === 'round';
   const items = [
     { id: 'chat', tone: 'blue' as const, label: 'Chat', Icon: MessageSquare, count: unreadChat, detail: unreadChat ? `${unreadChat} non lu(s)` : '' },
     { id: 'mail-unread', tone: 'purple' as const, label: 'Mails', Icon: Mail, count: unreadMail, detail: unreadMail ? `${unreadMail} non lu(s)` : '' },
@@ -96,11 +101,13 @@ export function MobileHomeShortcutBar({ palette, unreadChat, unreadMail, agendaS
       const accessibleLabel = [label, detail].filter(Boolean).join(' · ');
       return <button key={id} type="button" aria-label={accessibleLabel} title={accessibleLabel}
         onClick={() => bell ? (onOpenNotifications ? onOpenNotifications() : onNavigate('rappels')) : onNavigate(id)}
-        className="relative grid h-14 min-w-0 place-items-center rounded-2xl transition active:scale-[.96] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+        className={`relative grid h-14 min-w-0 place-items-center ${classeArrondiTuile(formeIcones, 'rounded-2xl')} transition active:scale-[.96] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2`}
         style={{ color: palette.ink, outlineColor: palette.accent }}>
-        {/* Pastilles colorées d'avant (dégradé + reflet), tout le bloc reste tactile. */}
-        <span aria-hidden="true" className={`pointer-events-none relative grid h-[52px] place-items-center overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br ${GRADIENTS[id]} shadow-[0_6px_16px_-4px_rgba(0,0,0,0.5)]`}
-          style={{ width: 'min(calc(100% - 8px), 4.25rem)' }}>
+        {/* Pastilles colorées d'avant (dégradé + reflet), tout le bloc reste tactile.
+            Skin « Icônes rondes » : la pastille devient un cercle parfait
+            (largeur = hauteur de 52 px), même dégradé, même pictogramme. */}
+        <span aria-hidden="true" className={`pointer-events-none relative grid h-[52px] place-items-center overflow-hidden ${classeArrondiTuile(formeIcones, 'rounded-2xl')} border border-white/10 bg-gradient-to-br ${GRADIENTS[id]} shadow-[0_6px_16px_-4px_rgba(0,0,0,0.5)]`}
+          style={{ width: rond ? '52px' : 'min(calc(100% - 8px), 4.25rem)' }}>
           <span className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/20 to-transparent" />
           <span className="relative grid size-8 place-items-center"><Icon aria-hidden="true" className="size-[23px]" strokeWidth={2} style={{ color: '#fff' }} />
             {count > 0 && <span aria-hidden="true" className="absolute -right-2 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full px-0.5 text-[10px] font-black"
